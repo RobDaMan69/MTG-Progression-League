@@ -167,16 +167,6 @@ export async function saveDeck(leagueId: string, cards: { name: string; qty: num
   return { ok: true };
 }
 
-/** Creator: close pack opening early and start deck building. */
-export async function startBuilding(leagueId: string): Promise<Result> {
-  if (!uuid(leagueId)) return { ok: false, error: 'Unknown league.' };
-  const s = await supabaseServer();
-  const { error } = await s.rpc('start_building', { p_league: leagueId });
-  if (error) return { ok: false, error: friendly(error) };
-  revalidatePath(`/leagues/${leagueId}`, 'layout');
-  return { ok: true };
-}
-
 /** Creator: lock every deck and move the round to matches. */
 export async function lockDecks(leagueId: string): Promise<Result> {
   if (!uuid(leagueId)) return { ok: false, error: 'Unknown league.' };

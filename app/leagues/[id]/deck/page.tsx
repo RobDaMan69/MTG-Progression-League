@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getBasics, getDeck, getLeague } from '@/lib/leagueData';
+import { getBasics, getDeck, getLeague, getRoundProgress } from '@/lib/leagueData';
 import { getCollection } from '@/lib/collection';
 import { deckSize } from '@/lib/deck';
 import DeckBuilder, { DeckListView } from '@/components/DeckBuilder';
@@ -45,21 +45,18 @@ export default async function DeckPage({
     </section>
   );
 
-  if (isMe && league.round.state === 'opening')
+  if (isMe && (league.round.state === 'opening' || league.round.state === 'building')) {
+    const progress = league.round.state === 'opening' ? (await getRoundProgress(id)).get(league.me) : null;
+    const unopened = progress ? progress.allowed - progress.opened : 0;
     return (
       <>
         {switcher}
-        <section>
-          Deck building starts when everyone has opened their packs for round {round}.{' '}
-          <Link href={`/leagues/${id}/open`}>Open your packs</Link>.
-        </section>
-      </>
-    );
-
-  if (isMe && league.round.state === 'building')
-    return (
-      <>
-        {switcher}
+        {unopened > 0 && (
+          <section>
+            You still have {unopened} unopened pack{unopened === 1 ? '' : 's'} this round.{' '}
+            <Link href={`/leagues/${id}/open`}>Open them</Link> to build with those cards too.
+          </section>
+        )}
         <DeckBuilder
           leagueId={id}
           round={round}
@@ -72,6 +69,7 @@ export default async function DeckPage({
         />
       </>
     );
+  }
 
   // Locked, or someone else's deck.
   return (
@@ -88,7 +86,7 @@ export default async function DeckPage({
           <>
             <h2 style={{ marginTop: 0 }}>
               {isMe ? 'Your' : `${viewing.name}’s`} round {deck.round} deck ({deckSize(deck.cards)} cards)
-              {league.round.state !== 'building' && deck.round === round ? ' · locked' : ''}
+              {league.round.state !== 'building' && league.round.state !== 'opening' && deck.round === round ? ' · locked' : ''}
             </h2>
             <p>
               <CopyDeck deck={deck.cards} />

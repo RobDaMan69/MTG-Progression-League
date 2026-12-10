@@ -22,13 +22,18 @@ select test.as_user('alice');
 select start_league((select v from d where k = 'league'));
 insert into d select 'LP', id from league_packs where league_id = (select v from d where k = 'league');
 
--- No decks while packs are being opened.
-select test.must_fail($$select save_deck((select v from d where k = 'league'), '[{"name":"Island","qty":5}]')$$, 'only be changed while the round is in deck building');
+-- Decks can be saved while packs are still being opened: Bob saves basics before opening anything.
+select test.as_user('bob');
+select save_deck((select v from d where k = 'league'), '[{"name":"Island","qty":5}]');
+select test.must_fail($$select save_deck((select v from d where k = 'league'), '[{"name":"X1","qty":1},{"name":"Island","qty":4}]')$$, 'haven’t pulled X1');
+select test.as_user('alice');
 
 -- Bob opens his pack; Alice hasn't yet, so the round is still opening.
 select test.as_user('bob');
 select open_pack((select v from d where k = 'league'), (select v from d where k = 'LP'), gen_random_uuid());
 select test.ok((select state from rounds where league_id = (select v from d where k = 'league')) = 'opening', 'still opening');
+select save_deck((select v from d where k = 'league'), '[{"name":"X1","qty":1},{"name":"Island","qty":4}]');
+select test.ok((select count(*) from deck_cards where card_name = 'X1') = 1, 'built with new pulls while others still open');
 select test.must_fail($$select start_building((select v from d where k = 'league'))$$, 'only the league creator');
 
 -- Alice opens hers: everyone is done, so deck building starts by itself.
@@ -66,6 +71,7 @@ select lock_decks((select v from d where k = 'league'));
 select test.ok((select state from rounds where league_id = (select v from d where k = 'league')) = 'playing', 'decks locked, playing');
 select test.ok((select count(*) from decks where league_id = (select v from d where k = 'league')) = 2, 'bob''s deck visible after lock');
 select test.ok((select count(*) from pulls where league_id = (select v from d where k = 'league')) = 6, 'bob''s pulls visible after lock');
-select test.must_fail($$select save_deck((select v from d where k = 'league'), '[{"name":"Swamp","qty":5}]')$$, 'only be changed while the round is in deck building');
+select test.must_fail($$select save_deck((select v from d where k = 'league'), '[{"name":"Swamp","qty":5}]')$$, 'locked for this round');
+select test.must_fail($$select lock_decks((select v from d where k = 'league'))$$, 'already locked');
 reset role;
 select 'deck tests passed';

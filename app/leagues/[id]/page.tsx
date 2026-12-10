@@ -39,8 +39,8 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
           </h2>
           {league.round.state === 'opening' && (
             <p>
-              <Link href={`/leagues/${id}/open`}>Open your packs</Link>, then look through your{' '}
-              <Link href={`/leagues/${id}/collection`}>collection</Link>.
+              <Link href={`/leagues/${id}/open`}>Open your packs</Link> and <Link href={`/leagues/${id}/deck`}>build your deck</Link>.
+              You can start building before you’ve opened everything, and change your deck until decks lock.
             </p>
           )}
           {league.round.state === 'building' && (
@@ -77,6 +77,7 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
                 <span className="muted">
                   {' '}
                   · opened {progress.get(p.id)!.opened} of {progress.get(p.id)!.allowed} packs
+                  {progress.get(p.id)!.hasDeck ? ' · deck saved' : ''}
                 </span>
               )}
               {progress?.get(p.id) && league.round?.state === 'building' && (

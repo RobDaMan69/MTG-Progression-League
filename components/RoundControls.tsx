@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { lockDecks, startBuilding } from '@/app/leagues/actions';
+import { lockDecks } from '@/app/leagues/actions';
 
 /** Creator buttons that move the round along. */
 export default function RoundControls({
@@ -24,34 +24,20 @@ export default function RoundControls({
     if (!r.ok) setMsg(r.error ?? 'Something went wrong.');
   };
 
-  if (state === 'opening')
-    return (
-      <p>
-        Deck building starts by itself once everyone has opened their packs.{' '}
-        <button
-          disabled={busy}
-          onClick={() =>
-            run(
-              () => startBuilding(leagueId),
-              notOpened.length
-                ? `${notOpened.join(', ')} still ha${notOpened.length === 1 ? 's' : 've'} unopened packs, which they’ll lose. Start deck building anyway?`
-                : 'Start deck building now?',
-            )
-          }
-        >
-          Start deck building now
-        </button>{' '}
-        <span className="error">{msg}</span>
-      </p>
-    );
-
-  if (state === 'building')
+  if (state === 'opening' || state === 'building')
     return (
       <p>
         {noDeck.length ? `Waiting for decks from ${noDeck.join(', ')}.` : 'Everyone has saved a deck.'}{' '}
         <button
           disabled={busy || noDeck.length > 0}
-          onClick={() => run(() => lockDecks(leagueId), 'Lock all decks for this round? Nobody can change their deck after this.')}
+          onClick={() =>
+            run(
+              () => lockDecks(leagueId),
+              (notOpened.length
+                ? `${notOpened.join(', ')} still ha${notOpened.length === 1 ? 's' : 've'} unopened packs, which will be lost. `
+                : '') + 'Lock all decks for this round? Nobody can change their deck or open packs after this.',
+            )
+          }
         >
           Lock decks
         </button>{' '}

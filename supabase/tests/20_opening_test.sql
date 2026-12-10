@@ -141,6 +141,8 @@ select test.ok((select allowed from round_progress((select v from o where k = 'l
 select test.ok((select count(*) from pulls where league_id = (select v from o where k = 'league')) = 0, 'bob''s pulls hidden before lock');
 select test.ok((select count(*) from opened_packs where league_id = (select v from o where k = 'league')) = 0, 'bob''s packs hidden before lock');
 
+select test.must_fail($$select lock_decks((select v from o where k = 'league'))$$, 'waiting for decks from: bobby, alice');
+
 reset role;
 update rounds set state = 'playing' where league_id = (select v from o where k = 'league');
 set role authenticated;
