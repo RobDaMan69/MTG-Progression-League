@@ -1,5 +1,5 @@
 -- Step 3 tests: the database pack roller, starting a league, opening packs.
--- Uses the helpers and users from leagues_test.sql.
+-- Uses the helpers and users from 10_leagues_test.sql.
 reset role;
 
 -- ---------------------------------------------------------------- roller

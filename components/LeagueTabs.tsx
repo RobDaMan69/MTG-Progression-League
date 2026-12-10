@@ -6,7 +6,7 @@ export default function LeagueTabs({ id, started }: { id: string; started: boole
   const path = usePathname();
   const tabs = [
     ['', 'Overview'],
-    ...(started ? [['/open', 'Open packs'], ['/collection', 'Collection']] : []),
+    ...(started ? [['/open', 'Open packs'], ['/collection', 'Collection'], ['/deck', 'Deck']] : []),
     ['/settings', 'Settings'],
     ['/packs', 'Packs'],
   ];

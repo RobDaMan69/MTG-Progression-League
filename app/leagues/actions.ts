@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { friendly, type Result } from '@/lib/errors';
+import { fillCardDetails } from '@/lib/cardCache';
 import { DEFAULT_SETTINGS, normalizeSettings, settingsProblems } from '@/lib/settings';
 
 const denied = { message: 'permission denied' };
@@ -114,6 +115,11 @@ export async function startLeague(leagueId: string): Promise<Result> {
   const s = await supabaseServer();
   const { error } = await s.rpc('start_league', { p_league: leagueId });
   if (error) return { ok: false, error: friendly(error) };
+  const { data: cards } = await s
+    .from('league_pack_cards')
+    .select('card_name, league_packs!inner(league_id)')
+    .eq('league_packs.league_id', leagueId);
+  await fillCardDetails((cards ?? []).map((c) => c.card_name));
   revalidatePath(`/leagues/${leagueId}`, 'layout');
   return { ok: true };
 }
@@ -146,4 +152,37 @@ export async function openPack(
       img: (Array.isArray(p.cards) ? p.cards[0] : p.cards)?.img ?? '',
     })),
   };
+}
+
+/** Save your deck for this round. The database validates it (save_deck). */
+export async function saveDeck(leagueId: string, cards: { name: string; qty: number }[]): Promise<Result> {
+  if (!uuid(leagueId)) return { ok: false, error: 'Unknown league.' };
+  const clean = (Array.isArray(cards) ? cards : [])
+    .filter((c) => c && typeof c.name === 'string' && Number.isInteger(c.qty) && c.qty > 0)
+    .map((c) => ({ name: c.name, qty: c.qty }));
+  const s = await supabaseServer();
+  const { error } = await s.rpc('save_deck', { p_league: leagueId, p_cards: clean });
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath(`/leagues/${leagueId}`, 'layout');
+  return { ok: true };
+}
+
+/** Creator: close pack opening early and start deck building. */
+export async function startBuilding(leagueId: string): Promise<Result> {
+  if (!uuid(leagueId)) return { ok: false, error: 'Unknown league.' };
+  const s = await supabaseServer();
+  const { error } = await s.rpc('start_building', { p_league: leagueId });
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath(`/leagues/${leagueId}`, 'layout');
+  return { ok: true };
+}
+
+/** Creator: lock every deck and move the round to matches. */
+export async function lockDecks(leagueId: string): Promise<Result> {
+  if (!uuid(leagueId)) return { ok: false, error: 'Unknown league.' };
+  const s = await supabaseServer();
+  const { error } = await s.rpc('lock_decks', { p_league: leagueId });
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath(`/leagues/${leagueId}`, 'layout');
+  return { ok: true };
 }

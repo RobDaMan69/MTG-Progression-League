@@ -1,6 +1,6 @@
 import 'server-only';
 import { supabaseServer } from './supabase/server';
-import { cardDetails } from './scryfall';
+import { fillCardDetails } from './cardCache';
 import type { Rarity } from './packs';
 
 export interface CollectionCard {
@@ -26,24 +26,6 @@ export interface OpenedPack {
 
 const one = (x: any) => (Array.isArray(x) ? x[0] : x);
 
-/** Fill in type, colors and mana cost for cached cards that lack them. */
-async function ensureDetails(names: string[]) {
-  if (!names.length) return;
-  const db = await supabaseServer();
-  const { data } = await db.from('cards').select('name').in('name', names).is('type_line', null);
-  const missing = (data ?? []).map((c) => c.name);
-  if (!missing.length) return;
-  try {
-    const found = await cardDetails(missing);
-    for (const d of found) {
-      const { name, ...rest } = d;
-      await db.from('cards').update(rest).eq('name', name);
-    }
-  } catch {
-    // Filters just show less until next time; the collection itself still works.
-  }
-}
-
 /** A player's pulls in a league, as far as the visitor may see them. */
 export async function getCollection(leagueId: string, userId: string) {
   const db = await supabaseServer();
@@ -57,7 +39,7 @@ export async function getCollection(leagueId: string, userId: string) {
   let { data: pulls } = await select();
   const names = [...new Set((pulls ?? []).filter((p: any) => one(p.cards)?.type_line == null).map((p: any) => p.card_name))];
   if (names.length) {
-    await ensureDetails(names);
+    await fillCardDetails(names);
     ({ data: pulls } = await select());
   }
   const { data: packs } = await db

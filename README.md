@@ -45,7 +45,19 @@ Packs are still saved in the browser. To bring packs over from the prototype, us
 - Who can see whose pulls follows the league's visibility setting, per round (`can_see_pulls`).
 - Collection filters use type, colors and mana cost, fetched from Scryfall's collection
   endpoint the first time a card is shown and cached in `cards`.
-- Not yet: moving a round past opening (step 4) and catch-up packs (step 5, needs standings).
+- Card details (type, colors, mana cost) are fetched when a card is added to a pack and when a
+  league starts (`lib/cardCache.ts`), with a name search for cards Scryfall's bulk lookup misses.
+
+## Step 4: decks
+
+- `supabase/migrations/0005_decks.sql`: `decks` (one per player per round) and `deck_cards`.
+  `save_deck()` validates on the server: round in deck building, minimum size, and no more
+  copies than pulled (free basics aside). Basic lands are seeded into the card cache.
+- Round flow: opening -> building (automatically when everyone has opened every pack, or the
+  creator's `start_building()`) -> playing (creator's `lock_decks()`, once every player has a deck).
+- `lib/deck.ts`: the same checks in the browser for instant feedback, grouping, text export.
+- Decks follow the same visibility rule as collections.
+- Not yet: pairings, results and standings (step 5), and catch-up packs (need standings).
 
 ## Tests
 

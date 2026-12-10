@@ -103,5 +103,43 @@ export async function getLeaguePacks(leagueId: string, started = false): Promise
 export async function getRoundProgress(leagueId: string) {
   const db = await supabaseServer();
   const { data } = await db.rpc('round_progress', { p_league: leagueId });
-  return new Map(((data ?? []) as any[]).map((r) => [r.user_id as string, { opened: Number(r.opened), allowed: r.allowed as number }]));
+  return new Map(
+    ((data ?? []) as any[]).map((r) => [
+      r.user_id as string,
+      { opened: Number(r.opened), allowed: r.allowed as number, hasDeck: !!r.has_deck },
+    ]),
+  );
+}
+
+/**
+ * A player's deck for a round (as far as the visitor may see it). Falls back to
+ * their latest earlier deck, marked `from`, as a starting point.
+ */
+export async function getDeck(leagueId: string, userId: string, round: number) {
+  const db = await supabaseServer();
+  const { data } = await db
+    .from('decks')
+    .select('round, submitted_at, deck_cards(card_name, qty)')
+    .eq('league_id', leagueId)
+    .eq('user_id', userId)
+    .lte('round', round)
+    .order('round', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    round: data.round as number,
+    submittedAt: data.submitted_at as string,
+    cards: Object.fromEntries(((data as any).deck_cards ?? []).map((c: any) => [c.card_name, c.qty])) as Record<string, number>,
+  };
+}
+
+/** Image and type of the basic lands, for free basics. */
+export async function getBasics() {
+  const db = await supabaseServer();
+  const { data } = await db
+    .from('cards')
+    .select('name, img, type_line, cmc, colors, mana_cost')
+    .in('name', ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes']);
+  return data ?? [];
 }

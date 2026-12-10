@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { parsePack } from '@/lib/backup';
 import { friendly, type Result } from '@/lib/errors';
+import { fillCardDetails } from '@/lib/cardCache';
 
 const uuid = (x: unknown): x is string => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x);
 
@@ -19,6 +20,7 @@ export async function savePackType(id: string | null, pack: unknown): Promise<Re
   const s = await supabaseServer();
   const { data, error } = await s.rpc('save_pack_type', { p_id: id, p_pack: clean });
   if (error) return { ok: false, error: friendly(error) };
+  await fillCardDetails(clean.cards.map((c) => c.name));
   revalidatePath('/');
   return { ok: true, id: data as string };
 }

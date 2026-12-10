@@ -19,6 +19,10 @@ export interface CardInfo {
   img: string; // "normal" image
   art: string; // "art_crop" image, for pack covers
   artist: string;
+  type_line?: string;
+  mana_cost?: string;
+  cmc?: number;
+  colors?: string[];
 }
 
 /** Gameplay data for collection filters (any printing has the same). */
@@ -79,7 +83,7 @@ export function oldestPrinting(name: string): Promise<CardInfo | null> {
   const clean = name.replace(/"/g, '').trim();
   return cached('oldest:' + clean.toLowerCase(), async () => {
     const list = await search(`!"${clean}" game:paper -border:gold`, 'unique=prints&order=released&dir=asc');
-    return list.length ? toInfo(list[0]) : null;
+    return list.length ? { ...toInfo(list[0]), ...toDetails(list[0]) } : null;
   });
 }
 
@@ -102,13 +106,24 @@ function toDetails(c: any): CardDetails {
   };
 }
 
-/** Types, colors and mana costs for many cards, 75 per request. */
+/**
+ * Types, colors and mana costs for many cards: Scryfall's collection endpoint,
+ * 75 names per request, then a name search for any it doesn't find (some
+ * double-faced cards, like "Heartwood Crafter // Soul Tether").
+ */
 export async function cardDetails(names: string[]): Promise<CardDetails[]> {
   const out: CardDetails[] = [];
+  const missing: string[] = [];
   for (let i = 0; i < names.length; i += 75) {
     const res = await politeFetch('/cards/collection', { identifiers: names.slice(i, i + 75).map((name) => ({ name })) });
     if (!res.ok) throw new ScryfallError(`Scryfall error ${res.status}`, res.status);
-    out.push(...((await res.json()).data ?? []).map(toDetails));
+    const body = await res.json();
+    out.push(...(body.data ?? []).map(toDetails));
+    missing.push(...(body.not_found ?? []).map((x: any) => x.name).filter(Boolean));
+  }
+  for (const name of missing) {
+    const list = await search(`!"${name.replace(/"/g, '')}" game:paper`, 'unique=cards');
+    if (list.length) out.push({ ...toDetails(list[0]), name });
   }
   return out;
 }

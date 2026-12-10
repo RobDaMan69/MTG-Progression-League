@@ -21,7 +21,19 @@ const SORTS = {
 } as const;
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-export default function CollectionView({ cards, packs }: { cards: CollectionCard[]; packs: OpenedPack[] }) {
+export default function CollectionView({
+  cards,
+  packs,
+  pick,
+  used,
+}: {
+  cards: CollectionCard[];
+  packs?: OpenedPack[];
+  /** Deck builder: click a card to add one copy. */
+  pick?: (c: CollectionCard) => void;
+  /** Deck builder: copies of each card already in the deck. */
+  used?: Record<string, number>;
+}) {
   const [q, setQ] = useState('');
   const [rarity, setRarity] = useState<Rarity | ''>('');
   const [colors, setColors] = useState<string[]>([]);
@@ -54,13 +66,14 @@ export default function CollectionView({ cards, packs }: { cards: CollectionCard
   }, [cards, q, rarity, colors, type, sort]);
 
   if (!cards.length) return <section>No cards yet. Packs you open show up here.</section>;
+  const left = (c: CollectionCard) => c.count - (used?.[c.name] ?? 0);
 
   return (
     <>
       <section>
         <p>
           <strong>
-            {total} cards from {packs.length} pack{packs.length === 1 ? '' : 's'}
+            {total} cards{packs ? ` from ${packs.length} pack${packs.length === 1 ? '' : 's'}` : ' in your collection'}
           </strong>{' '}
           ·{' '}
           {RARITIES.filter((r) => counts[r]).map((r, i) => (
@@ -113,15 +126,31 @@ export default function CollectionView({ cards, packs }: { cards: CollectionCard
           Showing {shown.length} of {cards.length} different cards.
         </p>
         <div className="grid">
-          {shown.map((c) => (
-            <div key={c.name} className="owned">
-              <img src={c.img} alt={c.name} loading="lazy" />
-              {c.count > 1 && <span className="count">×{c.count}</span>}
-              <div className={'tag ' + c.rarity}>{capital(c.rarity)}</div>
-            </div>
-          ))}
+          {shown.map((c) =>
+            pick ? (
+              <button
+                key={c.name}
+                className={'owned pick' + (left(c) <= 0 ? ' spent' : '')}
+                disabled={left(c) <= 0}
+                onClick={() => pick(c)}
+                title={left(c) > 0 ? `Add ${c.name} to your deck` : `All your copies of ${c.name} are in your deck`}
+              >
+                <img src={c.img} alt={c.name} loading="lazy" />
+                <span className="count">
+                  {left(c)}/{c.count}
+                </span>
+              </button>
+            ) : (
+              <div key={c.name} className="owned">
+                <img src={c.img} alt={c.name} loading="lazy" />
+                {c.count > 1 && <span className="count">×{c.count}</span>}
+                <div className={'tag ' + c.rarity}>{capital(c.rarity)}</div>
+              </div>
+            ),
+          )}
         </div>
       </section>
+      {packs && (
       <section>
         <h2>Opened packs</h2>
         {packs.map((p) => (
@@ -140,6 +169,7 @@ export default function CollectionView({ cards, packs }: { cards: CollectionCard
           </details>
         ))}
       </section>
+      )}
     </>
   );
 }

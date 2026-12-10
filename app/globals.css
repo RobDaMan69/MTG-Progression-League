@@ -57,3 +57,17 @@ a.packlink:hover .booster{transform:scale(.9)}
 .chip{border:1px solid var(--line);border-radius:14px;padding:1px 10px}
 details{margin:6px 0}
 summary{cursor:pointer}
+button.owned.pick{background:none;border:0;padding:0;color:inherit;cursor:pointer;text-align:left}
+button.owned.pick:hover img{outline:3px solid var(--go)}
+button.owned.spent{opacity:.35;cursor:default}
+.builder{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.builder>aside{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
+@media(max-width:760px){.builder{grid-template-columns:1fr}.builder>aside{position:static;max-height:none}}
+.decklist h3{margin:10px 0 2px;font-size:1rem}
+.decklist ul{list-style:none;margin:0;padding:0}
+.decklist li{display:flex;align-items:center;gap:6px;padding:1px 0}
+.decklist li .n{min-width:1.6em;text-align:right;font-weight:bold}
+.decklist li .name{flex:1}
+.decklist button.step{padding:0 7px;line-height:1.4}
+.ok{color:var(--go)}
+.grid.basics{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}

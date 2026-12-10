@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getLeague, getLeaguePacks, getRoundProgress } from '@/lib/leagueData';
 import { settingsProblems } from '@/lib/settings';
 import StartLeague from '@/components/StartLeague';
+import RoundControls from '@/components/RoundControls';
 import { describeSettings } from '@/lib/describe';
 import { LeagueActions, PlayerButton, InviteBox } from '@/components/LeagueControls';
 
@@ -42,6 +43,26 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
               <Link href={`/leagues/${id}/collection`}>collection</Link>.
             </p>
           )}
+          {league.round.state === 'building' && (
+            <p>
+              <Link href={`/leagues/${id}/deck`}>Build your deck</Link> from your collection and save it. You can change it until
+              decks lock.
+            </p>
+          )}
+          {league.round.state === 'playing' && (
+            <p>
+              Decks are locked. Match pairings and result reporting come in the next update. Meanwhile you can{' '}
+              <Link href={`/leagues/${id}/deck`}>copy your deck list</Link> for Cockatrice or SpellTable.
+            </p>
+          )}
+          {league.isCreator && (
+            <RoundControls
+              leagueId={id}
+              state={league.round.state}
+              notOpened={league.players.filter((p) => { const g = progress?.get(p.id); return g && g.opened < g.allowed; }).map((p) => p.name)}
+              noDeck={league.players.filter((p) => !progress?.get(p.id)?.hasDeck).map((p) => p.name)}
+            />
+          )}
         </section>
       )}
       <section>
@@ -57,6 +78,9 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
                   {' '}
                   · opened {progress.get(p.id)!.opened} of {progress.get(p.id)!.allowed} packs
                 </span>
+              )}
+              {progress?.get(p.id) && league.round?.state === 'building' && (
+                <span className="muted"> · {progress.get(p.id)!.hasDeck ? 'deck saved' : 'building a deck'}</span>
               )}{' '}
               {league.inSetup && league.isCreator && p.id !== league.me && <PlayerButton leagueId={id} userId={p.id} label="Remove" />}
             </li>
