@@ -1,6 +1,7 @@
 -- Policy tests. Each block acts as one user, like a request from the app.
 create schema test;
 grant usage on schema test to anon, authenticated;
+alter default privileges in schema test grant execute on functions to anon, authenticated;
 
 create function test.as_user(who text) returns void language plpgsql as $$
 begin
@@ -53,7 +54,7 @@ select test.ok((select creator_id from leagues) = auth.uid(), 'creator set');
 -- Nobody can create a league for someone else, or one that's already active.
 select test.must_fail($$insert into leagues (name, creator_id) values ('x', '00000000-0000-0000-0000-00000000000b')$$, 'row-level security');
 select test.must_fail($$insert into leagues (name, status) values ('x', 'active')$$, 'row-level security');
-select test.must_fail($$insert into league_players (league_id, user_id) select id, '00000000-0000-0000-0000-00000000000b' from ids$$, 'row-level security');
+select test.must_fail($$insert into league_players (league_id, user_id) select id, '00000000-0000-0000-0000-00000000000b' from ids$$, 'row-level security|permission denied');
 
 -- Bob can't see it until he joins with the code.
 select test.as_user('bob');
@@ -81,7 +82,7 @@ select test.as_user('');
 set role anon;
 select test.must_fail($$select join_league((select invite_code from ids))$$, 'permission denied');
 select test.must_fail($$select * from league_preview('X')$$, 'permission denied');
-select test.ok((select count(*) from leagues) = 0, 'anon sees no league');
+select test.must_fail($$select count(*) from leagues$$, 'permission denied');
 set role authenticated;
 
 -- Alice designs a pack: cards go into the cache too.

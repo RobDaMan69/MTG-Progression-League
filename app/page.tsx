@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { currentUser, supabaseServer } from '@/lib/supabase/server';
-import { createLeague } from './leagues/actions';
+import CreateLeagueForm from '@/components/CreateLeagueForm';
 import JoinForm from '@/components/JoinForm';
 import NameForm from '@/components/NameForm';
 
@@ -25,7 +25,7 @@ export default async function Home() {
     );
 
   const db = await supabaseServer();
-  const { data: leagues } = await db
+  const { data: leagues, error } = await db
     .from('leagues')
     .select('id, name, status, creator_id, league_players(count)')
     .order('created_at', { ascending: false });
@@ -34,6 +34,7 @@ export default async function Home() {
     <>
       <h1>Your leagues</h1>
       <section>
+        {error && <p className="error">Your leagues couldn’t be loaded: {error.message}</p>}
         {leagues?.length ? (
           <ul className="plain">
             {leagues.map((l: any) => (
@@ -52,12 +53,7 @@ export default async function Home() {
       </section>
       <section>
         <h2>Start a league</h2>
-        <form action={createLeague}>
-          <label>
-            Name <input name="name" required maxLength={80} placeholder="Friday night league" />
-          </label>{' '}
-          <button>Create league</button>
-        </form>
+        <CreateLeagueForm />
         <h2>Join a league</h2>
         <JoinForm />
       </section>
