@@ -1,6 +1,6 @@
 import PackWorkshop from '@/components/PackWorkshop';
 
-export const metadata = { title: 'Pack workshop' };
+export const metadata = { title: 'Pack workshop · Progression League' };
 
 export default function WorkshopPage() {
   return (

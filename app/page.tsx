@@ -5,6 +5,7 @@ import JoinForm from '@/components/JoinForm';
 import NameForm from '@/components/NameForm';
 import PackLibrary from '@/components/PackLibrary';
 import { getMyPacks } from '@/lib/leagueData';
+import { nextStep } from '@/lib/todo';
 
 const STATUS = { setup: 'Setting up', active: 'In progress', complete: 'Finished' } as Record<string, string>;
 
@@ -29,10 +30,11 @@ export default async function Home() {
   const db = await supabaseServer();
   const { data: leagues, error } = await db
     .from('leagues')
-    .select('id, name, status, creator_id, league_players(count)')
+    .select('*, league_players(count)')
     .order('created_at', { ascending: false });
 
   const packs = await getMyPacks();
+  const steps = await Promise.all((leagues ?? []).map((l: any) => nextStep(l, user.id)));
 
   return (
     <>
@@ -45,12 +47,17 @@ export default async function Home() {
         {error && <p className="error">Your leagues couldn’t be loaded: {error.message}</p>}
         {leagues?.length ? (
           <ul className="plain">
-            {leagues.map((l: any) => (
+            {leagues.map((l: any, i: number) => (
               <li key={l.id}>
                 <Link href={`/leagues/${l.id}`}>{l.name}</Link>{' '}
                 <span className="muted">
                   {STATUS[l.status]} · {l.league_players?.[0]?.count ?? 0} players
                   {l.creator_id === user.id ? ' · you run it' : ''}
+                </span>
+                <br />
+                <span className={steps[i].yours ? 'todo' : 'muted'}>
+                  {steps[i].yours ? '→ ' : ''}
+                  {steps[i].text}
                 </span>
               </li>
             ))}

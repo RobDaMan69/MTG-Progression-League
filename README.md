@@ -81,6 +81,17 @@ Packs are still saved in the browser. To bring packs over from the prototype, us
 - Matches tab: your matches with report and confirm, the standings, every round's results, and
   the creator's fix controls.
 
+## Step 6: invites and polish
+
+- `supabase/migrations/0009_public_invites.sql`: invite links show the league (name, who
+  invited you, players so far) before signing in; sign-in returns to the invite, where the new
+  player sets their name and joins. Joining still needs an account.
+- Invite box: copy link, copy a ready-made invite message, or share on phones.
+- Home page: each league shows your next step (open packs, lock your deck, report or
+  confirm matches) or what you're waiting for (`lib/todo.ts`).
+- Page titles, friendly error / not-found pages, a phone-friendly layout, and the Wizards
+  Fan Content Policy notice with Scryfall credit in the footer.
+
 ## Tests
 
 ```bash

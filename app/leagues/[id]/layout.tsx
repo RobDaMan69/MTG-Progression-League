@@ -2,6 +2,11 @@ import { notFound } from 'next/navigation';
 import { getLeague } from '@/lib/leagueData';
 import LeagueTabs from '@/components/LeagueTabs';
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const league = await getLeague((await params).id);
+  return { title: league ? `${league.name} · Progression League` : 'Progression League' };
+}
+
 export default async function LeagueLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
   const league = await getLeague(id);

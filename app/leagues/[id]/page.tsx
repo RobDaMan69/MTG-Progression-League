@@ -131,7 +131,7 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
           ))}
         </ul>
         {short && league.inSetup && <p className="muted">At least {s.minPlayers} players are needed to start.</p>}
-        {league.inSetup && <InviteBox leagueId={id} code={league.invite_code} link={`${origin}/join/${league.invite_code}`} canRenew={league.isCreator} />}
+        {league.inSetup && <InviteBox leagueId={id} leagueName={league.name} code={league.invite_code} link={`${origin}/join/${league.invite_code}`} canRenew={league.isCreator} />}
       </section>
       <section>
         <h2>Rules</h2>

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { deleteLeague, newInviteCode, removePlayer } from '@/app/leagues/actions';
 
 export function PlayerButton({ leagueId, userId, label }: { leagueId: string; userId: string; label: string }) {
@@ -21,24 +21,53 @@ export function PlayerButton({ leagueId, userId, label }: { leagueId: string; us
   );
 }
 
-export function InviteBox({ leagueId, code, link, canRenew }: { leagueId: string; code: string; link: string; canRenew: boolean }) {
+export function InviteBox({
+  leagueId,
+  leagueName,
+  code,
+  link,
+  canRenew,
+}: {
+  leagueId: string;
+  leagueName: string;
+  code: string;
+  link: string;
+  canRenew: boolean;
+}) {
   const [msg, setMsg] = useState('');
+  const [canShare, setCanShare] = useState(false);
+  useEffect(() => setCanShare(typeof navigator !== 'undefined' && 'share' in navigator), []);
+  const text = `Join my Magic progression league “${leagueName}”: ${link}`;
+  const copy = async (what: string, done: string) => {
+    try {
+      await navigator.clipboard.writeText(what);
+      setMsg(done);
+    } catch {
+      setMsg('Couldn’t copy. Select the link and copy it yourself.');
+    }
+  };
   return (
     <>
       <h3>Invite players</h3>
       <p>
-        Send your friends this link: <a href={link}>{link}</a>{' '}
-        <button
-          onClick={async () => {
-            await navigator.clipboard.writeText(link);
-            setMsg('Link copied.');
-          }}
-        >
-          Copy link
-        </button>
+        Send your friends this link: <a href={link}>{link}</a>
       </p>
       <p>
-        Or they can enter the code <code className="invite">{code}</code> on the home page.
+        <button onClick={() => copy(link, 'Link copied.')}>Copy link</button>{' '}
+        <button onClick={() => copy(text, 'Message copied. Paste it into Discord or a text.')}>Copy invite message</button>{' '}
+        {canShare && (
+          <button
+            onClick={() =>
+              navigator.share({ title: leagueName, text: `Join my Magic progression league “${leagueName}”`, url: link }).catch(() => {})
+            }
+          >
+            Share…
+          </button>
+        )}
+      </p>
+      <p className="muted">
+        They can open the link before signing in. Or they can enter the code <code className="invite">{code}</code> on the
+        home page.
       </p>
       {canRenew && (
         <p>
@@ -47,7 +76,7 @@ export function InviteBox({ leagueId, code, link, canRenew }: { leagueId: string
             onClick={async () => {
               if (!confirm('Make a new code? The old link and code will stop working.')) return;
               const r = await newInviteCode(leagueId);
-              setMsg(r.ok ? 'New code made.' : r.error);
+              setMsg(r.ok ? 'New code made. Send the new link.' : r.error);
             }}
           >
             Make a new code

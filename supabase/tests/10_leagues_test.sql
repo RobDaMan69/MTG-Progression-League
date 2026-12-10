@@ -79,11 +79,13 @@ select join_league((select invite_code from ids));
 select test.as_user('dave');
 select test.must_fail($$select join_league((select invite_code from ids))$$, 'full');
 
--- Signed-out visitors can't join or peek.
+-- Signed-out visitors can't join or list leagues; with a code they see the invite (0009).
+grant select on ids to anon;
 select test.as_user('');
 set role anon;
 select test.must_fail($$select join_league((select invite_code from ids))$$, 'permission denied');
-select test.must_fail($$select * from league_preview('X')$$, 'permission denied');
+select test.ok((select count(*) from league_preview('X')) = 0, 'wrong code: nothing');
+select test.ok((select creator_name from league_preview((select invite_code from ids))) = 'alice', 'invite preview signed out');
 select test.must_fail($$select count(*) from leagues$$, 'permission denied');
 set role authenticated;
 
