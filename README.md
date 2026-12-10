@@ -26,10 +26,26 @@ Packs are still saved in the browser. To bring packs over from the prototype, us
   `/packs/[id]` edits one). A league's creator chooses which of their packs players may open
   (`league_pack_types`). `pack_types.odds` is a JSON column (guaranteed + weight per rarity)
   rather than a separate `pack_type_odds` table.
-- Step 3 must copy a league's chosen packs when it starts, so later edits to a pack don't
-  change a league in progress.
+- Starting a league (`start_league`) copies its chosen packs into `league_packs`, so later
+  edits to a pack don't change a league in progress.
 - `/workshop` is the step 1 sandbox for signed-out visitors, saved in the browser. The home
   page offers to add those packs to your collection.
+
+## Step 3: starting a league, opening packs, collections
+
+- `supabase/migrations/0004_rounds_and_opening.sql`: rounds, the league's pack copies,
+  opened packs and pulls. Players can only read these; every write goes through
+  `start_league()` and `open_pack()`.
+- The real pack roll happens in the database (`roll_indexes`), because the app only has the
+  public key: if the server rolled in TypeScript and then saved, a player could save cards
+  directly. It follows the same rules as `lib/roll.ts`, which still powers the test opener,
+  and `supabase/tests/opening_test.sql` repeats the roller tests against it.
+- `open_pack()` takes a request id made once per click; repeating it returns the same pack,
+  so a double-click, retry or refresh never rolls twice.
+- Who can see whose pulls follows the league's visibility setting, per round (`can_see_pulls`).
+- Collection filters use type, colors and mana cost, fetched from Scryfall's collection
+  endpoint the first time a card is shown and cached in `cards`.
+- Not yet: moving a round past opening (step 4) and catch-up packs (step 5, needs standings).
 
 ## Tests
 

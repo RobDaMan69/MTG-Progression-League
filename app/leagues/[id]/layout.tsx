@@ -9,7 +9,7 @@ export default async function LeagueLayout({ children, params }: { children: Rea
   return (
     <>
       <h1>{league.name}</h1>
-      <LeagueTabs id={id} />
+      <LeagueTabs id={id} started={!league.inSetup} />
       {children}
     </>
   );

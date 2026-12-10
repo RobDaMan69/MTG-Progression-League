@@ -6,7 +6,7 @@ import SettingsForm from '@/components/SettingsForm';
 export default async function SettingsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const league = (await getLeague(id))!;
-  const packs = await getLeaguePacks(id);
+  const packs = await getLeaguePacks(id, !league.inSetup);
 
   if (!league.isCreator || !league.inSetup)
     return (

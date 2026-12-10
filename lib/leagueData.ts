@@ -11,10 +11,16 @@ export async function getLeague(id: string) {
   if (!user.user) return null;
   const { data: l } = await db
     .from('leagues')
-    .select('id, name, creator_id, status, invite_code, settings, created_at')
+    .select('id, name, creator_id, status, invite_code, settings, created_at, current_round')
     .eq('id', id)
     .maybeSingle();
   if (!l) return null;
+  const { data: round } = await db
+    .from('rounds')
+    .select('number, state')
+    .eq('league_id', id)
+    .eq('number', l.current_round)
+    .maybeSingle();
   const { data: players } = await db
     .from('league_players')
     .select('user_id, joined_at, profiles(display_name)')
@@ -26,6 +32,7 @@ export async function getLeague(id: string) {
     isCreator: l.creator_id === user.user.id,
     me: user.user.id,
     inSetup: l.status === 'setup',
+    round: round as { number: number; state: 'opening' | 'building' | 'playing' | 'complete' } | null,
     players: (players ?? []).map((p: any) => ({
       id: p.user_id as string,
       name: (Array.isArray(p.profiles) ? p.profiles[0] : p.profiles)?.display_name ?? 'Player',
@@ -73,13 +80,28 @@ export async function getPack(id: string) {
   return { pack: toPack(data), mine: data.owner_id === user.user?.id };
 }
 
-/** The packs a league's players may open. */
-export async function getLeaguePacks(leagueId: string): Promise<Pack[]> {
+/** The packs a league's players may open: the chosen packs during setup, the league's own copies after it starts. */
+export async function getLeaguePacks(leagueId: string, started = false): Promise<Pack[]> {
   const db = await supabaseServer();
+  if (started) {
+    const { data } = await db
+      .from('league_packs')
+      .select('id, name, size, odds, cover_art, cover_artist, position, league_pack_cards(card_name, rarity, position, cards(img))')
+      .eq('league_id', leagueId)
+      .order('position');
+    return (data ?? []).map((t: any) => toPack({ ...t, pack_type_cards: t.league_pack_cards }));
+  }
   const { data } = await db
     .from('league_pack_types')
     .select(`added_at, pack_types(${PACK_FIELDS})`)
     .eq('league_id', leagueId)
     .order('added_at');
   return (data ?? []).map((r: any) => one(r.pack_types)).filter(Boolean).map(toPack);
+}
+
+/** Packs opened / allowed this round, per player (counts only). */
+export async function getRoundProgress(leagueId: string) {
+  const db = await supabaseServer();
+  const { data } = await db.rpc('round_progress', { p_league: leagueId });
+  return new Map(((data ?? []) as any[]).map((r) => [r.user_id as string, { opened: Number(r.opened), allowed: r.allowed as number }]));
 }

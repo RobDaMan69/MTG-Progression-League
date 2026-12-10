@@ -7,12 +7,40 @@ import PackWrapper from './PackWrapper';
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+export type Roll = () => Promise<{ cards: Card[]; note?: string } | { error: string }>;
+
+/** A test roll in the browser, for the pack designer. */
+const testRoll = (pack: Pack): Roll => async () => {
+  const cards = rollPack(pack.cards, pack.size, pack.odds);
+  return {
+    cards,
+    note: cards.length < pack.size ? `Only ${cards.length} of ${pack.size} cards could be filled. Add more cards or adjust the odds.` : '',
+  };
+};
+
 /**
- * Test-pack opener. Rolls in the browser for now: step 3 moves real
- * pack opening to the server. Remount (key) to reset when the pack changes.
+ * Pack opening: the wrapper shakes, the top rips off and the cards spin out.
+ * Without `roll` it opens a test pack in the browser; with `roll` the cards come from the server.
  */
-export default function Opener({ pack }: { pack: Pack }) {
-  const [stage, setStage] = useState<'idle' | 'ripping' | 'cards'>('idle');
+export default function Opener({
+  pack,
+  roll,
+  label = 'Open a test pack',
+  disabled = false,
+  plain = false,
+  once = false,
+  onOpened,
+}: {
+  pack: Pack;
+  roll?: Roll;
+  label?: string;
+  disabled?: boolean;
+  plain?: boolean;
+  /** Hide the button after a successful open (real packs open once). */
+  once?: boolean;
+  onOpened?: () => void;
+}) {
+  const [stage, setStage] = useState<'idle' | 'waiting' | 'ripping' | 'cards'>('idle');
   const [pull, setPull] = useState<Card[]>([]);
   const [note, setNote] = useState('');
   const box = useRef<HTMLDivElement>(null);
@@ -20,15 +48,19 @@ export default function Opener({ pack }: { pack: Pack }) {
   const bottom = useRef<HTMLDivElement>(null);
   const cardsBox = useRef<HTMLDivElement>(null);
 
-  const open = () => {
-    const out = rollPack(pack.cards, pack.size, pack.odds);
-    setNote(
-      out.length < pack.size
-        ? `Only ${out.length} of ${pack.size} cards could be filled. Add more cards or adjust the odds.`
-        : '',
-    );
-    setPull(out);
+  const open = async () => {
+    setStage('waiting');
+    setNote('');
+    const r = await (roll ?? testRoll(pack))();
+    if ('error' in r) {
+      setNote(r.error);
+      setStage('idle');
+      return;
+    }
+    setNote(r.note ?? '');
+    setPull(r.cards);
     setStage(reducedMotion() ? 'cards' : 'ripping');
+    onOpened?.();
   };
 
   useEffect(() => {
@@ -44,8 +76,7 @@ export default function Opener({ pack }: { pack: Pack }) {
         { duration: 500, easing: 'ease-in', fill: 'forwards' },
       ).finished;
       if (!live) return;
-      await bt.animate({ transform: ['none', 'translateY(60px)'], opacity: [1, 0] }, { duration: 350, fill: 'forwards' })
-        .finished;
+      await bt.animate({ transform: ['none', 'translateY(60px)'], opacity: [1, 0] }, { duration: 350, fill: 'forwards' }).finished;
       if (live) setStage('cards');
     })().catch(() => {}); // animations are cancelled on unmount
     return () => {
@@ -63,12 +94,16 @@ export default function Opener({ pack }: { pack: Pack }) {
     );
   }, [stage, pull]);
 
-  return (
-    <section>
-      <button onClick={open} disabled={stage === 'ripping'}>
-        Open a test pack
-      </button>
-      <p role="status">{note}</p>
+  const body = (
+    <>
+      {!(once && (stage === 'ripping' || stage === 'cards')) && (
+        <button onClick={open} disabled={disabled || stage === 'waiting' || stage === 'ripping'}>
+          {stage === 'waiting' ? 'Opening…' : label}
+        </button>
+      )}
+      <p role="status" className={note && roll ? 'error' : ''}>
+        {note}
+      </p>
       <div className="grid" ref={cardsBox}>
         {stage === 'ripping' && <PackWrapper pack={pack} boxRef={box} topRef={top} bottomRef={bottom} />}
         {stage === 'cards' &&
@@ -79,6 +114,7 @@ export default function Opener({ pack }: { pack: Pack }) {
             </div>
           ))}
       </div>
-    </section>
+    </>
   );
+  return plain ? body : <section>{body}</section>;
 }

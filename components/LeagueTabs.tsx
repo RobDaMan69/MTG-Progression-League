@@ -2,10 +2,11 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-export default function LeagueTabs({ id }: { id: string }) {
+export default function LeagueTabs({ id, started }: { id: string; started: boolean }) {
   const path = usePathname();
   const tabs = [
     ['', 'Overview'],
+    ...(started ? [['/open', 'Open packs'], ['/collection', 'Collection']] : []),
     ['/settings', 'Settings'],
     ['/packs', 'Packs'],
   ];

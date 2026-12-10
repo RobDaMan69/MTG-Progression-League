@@ -21,13 +21,27 @@ export interface CardInfo {
   artist: string;
 }
 
+/** Gameplay data for collection filters (any printing has the same). */
+export interface CardDetails {
+  name: string;
+  type_line: string;
+  mana_cost: string;
+  cmc: number;
+  colors: string[];
+}
+
 let next = 0;
-async function politeFetch(path: string): Promise<Response> {
+async function politeFetch(path: string, body?: unknown): Promise<Response> {
   const now = Date.now();
   const wait = Math.max(0, next - now);
   next = Math.max(now, next) + GAP_MS;
   if (wait) await new Promise((r) => setTimeout(r, wait));
-  return fetch(API + path, { headers: HEADERS, cache: 'no-store' });
+  return fetch(API + path, {
+    headers: body ? { ...HEADERS, 'Content-Type': 'application/json' } : HEADERS,
+    method: body ? 'POST' : 'GET',
+    body: body ? JSON.stringify(body) : undefined,
+    cache: 'no-store',
+  });
 }
 
 export class ScryfallError extends Error {
@@ -75,4 +89,26 @@ export function searchCards(term: string): Promise<CardInfo[]> {
   if (!words.length || words.join('').length < 3) return Promise.resolve([]);
   const q = words.map((w) => `name:"${w}"`).join(' ') + ' game:paper not:reprint -border:gold';
   return cached('search:' + q.toLowerCase(), async () => (await search(q, 'order=name')).slice(0, 12).map(toInfo));
+}
+
+function toDetails(c: any): CardDetails {
+  const face = c.card_faces?.[0] ?? {};
+  return {
+    name: c.name,
+    type_line: c.type_line ?? face.type_line ?? '',
+    mana_cost: c.mana_cost ?? face.mana_cost ?? '',
+    cmc: typeof c.cmc === 'number' ? c.cmc : 0,
+    colors: c.colors ?? face.colors ?? [],
+  };
+}
+
+/** Types, colors and mana costs for many cards, 75 per request. */
+export async function cardDetails(names: string[]): Promise<CardDetails[]> {
+  const out: CardDetails[] = [];
+  for (let i = 0; i < names.length; i += 75) {
+    const res = await politeFetch('/cards/collection', { identifiers: names.slice(i, i + 75).map((name) => ({ name })) });
+    if (!res.ok) throw new ScryfallError(`Scryfall error ${res.status}`, res.status);
+    out.push(...((await res.json()).data ?? []).map(toDetails));
+  }
+  return out;
 }

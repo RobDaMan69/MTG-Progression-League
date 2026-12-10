@@ -107,3 +107,43 @@ export async function renameMe(name: string): Promise<Result> {
   revalidatePath('/', 'layout');
   return { ok: true };
 }
+
+/** The creator starts the league: rules lock, packs are copied, round 1 opens. */
+export async function startLeague(leagueId: string): Promise<Result> {
+  if (!uuid(leagueId)) return { ok: false, error: 'Unknown league.' };
+  const s = await supabaseServer();
+  const { error } = await s.rpc('start_league', { p_league: leagueId });
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath(`/leagues/${leagueId}`, 'layout');
+  return { ok: true };
+}
+
+/**
+ * Open one pack. The database checks, rolls and saves in one transaction.
+ * `requestId` is made once per click: sending it again returns the same cards.
+ */
+export async function openPack(
+  leagueId: string,
+  packId: string,
+  requestId: string,
+): Promise<Result<{ cards: { name: string; img: string; rarity: 'common' | 'uncommon' | 'rare' | 'mythic' }[] }>> {
+  if (!uuid(leagueId) || !uuid(packId) || !uuid(requestId)) return { ok: false, error: 'Unknown pack.' };
+  const s = await supabaseServer();
+  const { data: opened, error } = await s.rpc('open_pack', { p_league: leagueId, p_pack: packId, p_request: requestId });
+  if (error) return { ok: false, error: friendly(error) };
+  const { data: pulls, error: e2 } = await s
+    .from('pulls')
+    .select('card_name, rarity, position, cards(img)')
+    .eq('opened_pack_id', opened as string)
+    .order('position');
+  if (e2) return { ok: false, error: friendly(e2) };
+  revalidatePath(`/leagues/${leagueId}`, 'layout');
+  return {
+    ok: true,
+    cards: (pulls ?? []).map((p: any) => ({
+      name: p.card_name,
+      rarity: p.rarity,
+      img: (Array.isArray(p.cards) ? p.cards[0] : p.cards)?.img ?? '',
+    })),
+  };
+}
