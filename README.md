@@ -10,8 +10,8 @@ See `CLAUDE.md` for the full brief. `pack-workshop.html` is the original prototy
   (User-Agent and Accept headers, at most 10 requests/second, in-memory cache for now).
 - `components/`: the workshop UI, ported from the prototype.
 
-Packs are still saved in the browser (same storage key as the prototype, so packs
-made there carry over when opened on the same site). Logins and the database come in step 2.
+Packs are still saved in the browser. To bring packs over from the prototype, use
+"Download backup" there and "Restore backup" here. Logins and the database come in step 2.
 
 ## Run it
 
