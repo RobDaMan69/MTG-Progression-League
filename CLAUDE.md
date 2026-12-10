@@ -9,7 +9,7 @@ A website where a group of friends run a progression league. Players open packs 
 1. The creator makes a league, configures it (see Settings) and invites players.
 2. Each round, every player chooses packs from the pack types the creator designed (land, artifact, aggro, ramp, control, etc.) and opens them.
 3. Cards go into the player's collection. They build a deck from it (minimum 40 cards).
-4. Decks lock. The site assigns random opponents. Players play and report results; the opponent confirms.
+4. Each player locks their own deck. Once everyone has, the site assigns random opponents. Players play and report results; the opponent confirms.
 5. When the round is complete, the next round of packs unlocks.
 6. The first player to reach the win target wins the league.
 
@@ -27,7 +27,7 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 - Match format: single game or best of three
 - Tiebreak rule when two players reach the win target in the same round
 - Optional catch-up packs for players who are behind
-- Whether players can see each other's collections and decks (default: only after decks lock)
+- Whether players can see each other's collections (default: a round's cards once that round ends). Other players' decks from a round are only ever visible once that round ends (all its matches played), or at league end if the league hides everything until then.
 
 ## Pack design (already prototyped)
 
@@ -66,7 +66,7 @@ A collection is all of a player's `pulls`. Standings are a count of confirmed wi
 
 - **Pack opening happens on the server, in one transaction.** Check the player has packs left, roll, save the pulls, return them. A refresh or double-click must never give a second roll.
 - Deck submission is validated on the server: minimum size, and no more copies of a card than the player pulled.
-- Round state moves `setup, opening, building, playing, complete`. Reject actions that don't match the current state.
+- Round state moves `setup, opening, building, playing, complete`. Reject actions that don't match the current state. Players may build and save decks during opening; a locked deck is final; the round moves to playing when every player has locked.
 - Players cannot read each other's pools or decks early. Writes to pulls and results go through server code only.
 - Pairings: shuffle and use a round-robin schedule so no one repeats an opponent within the opponents-per-round limit.
 - The creator can fix a wrongly reported result.

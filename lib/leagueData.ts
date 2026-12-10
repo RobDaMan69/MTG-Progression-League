@@ -106,7 +106,7 @@ export async function getRoundProgress(leagueId: string) {
   return new Map(
     ((data ?? []) as any[]).map((r) => [
       r.user_id as string,
-      { opened: Number(r.opened), allowed: r.allowed as number, hasDeck: !!r.has_deck },
+      { opened: Number(r.opened), allowed: r.allowed as number, hasDeck: !!r.has_deck, locked: !!r.deck_locked },
     ]),
   );
 }
@@ -119,7 +119,7 @@ export async function getDeck(leagueId: string, userId: string, round: number) {
   const db = await supabaseServer();
   const { data } = await db
     .from('decks')
-    .select('round, submitted_at, deck_cards(card_name, qty)')
+    .select('round, submitted_at, locked_at, deck_cards(card_name, qty)')
     .eq('league_id', leagueId)
     .eq('user_id', userId)
     .lte('round', round)
@@ -130,6 +130,7 @@ export async function getDeck(leagueId: string, userId: string, round: number) {
   return {
     round: data.round as number,
     submittedAt: data.submitted_at as string,
+    locked: !!data.locked_at,
     cards: Object.fromEntries(((data as any).deck_cards ?? []).map((c: any) => [c.card_name, c.qty])) as Record<string, number>,
   };
 }

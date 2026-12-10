@@ -10,8 +10,8 @@ export const TIEBREAK_LABELS: Record<LeagueSettings['tiebreak'], string> = {
 };
 
 export const VISIBILITY_LABELS: Record<LeagueSettings['visibility'], string> = {
-  always: 'Always',
-  after_lock: 'Only after decks lock each round',
+  always: 'Collections always; decks once each round ends',
+  after_lock: 'Once each round ends',
   after_league: 'Only after the league ends',
 };
 

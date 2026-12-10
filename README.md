@@ -54,10 +54,11 @@ Packs are still saved in the browser. To bring packs over from the prototype, us
   `save_deck()` validates on the server: round in deck building, minimum size, and no more
   copies than pulled (free basics aside). Basic lands are seeded into the card cache.
 - Round flow: opening -> building (automatically when everyone has opened every pack) ->
-  playing (creator's `lock_decks()`, once every player has a deck). Since migration 0006,
-  players can save decks during opening too, and the creator can lock from either state.
+  playing (when every player has locked their own deck with `lock_my_deck()`, migration 0007).
+  Players can save decks during opening too.
+- Other players' decks from a round are visible once that round is complete (`can_see_deck`);
+  collections follow the league's visibility setting, by round (`can_see_pulls`).
 - `lib/deck.ts`: the same checks in the browser for instant feedback, grouping, text export.
-- Decks follow the same visibility rule as collections.
 - Not yet: pairings, results and standings (step 5), and catch-up packs (need standings).
 
 ## Tests

@@ -22,7 +22,7 @@ export default async function CollectionPage({
     league.status === 'complete' || v === 'always'
       ? null
       : v === 'after_lock'
-        ? 'Other players’ cards from each round show up once decks lock for that round.'
+        ? 'Other players’ cards from each round show up once that round ends.'
         : 'Other players’ collections show up when the league ends.';
 
   return (

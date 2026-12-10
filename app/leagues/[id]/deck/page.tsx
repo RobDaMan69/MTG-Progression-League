@@ -45,8 +45,12 @@ export default async function DeckPage({
     </section>
   );
 
-  if (isMe && (league.round.state === 'opening' || league.round.state === 'building')) {
-    const progress = league.round.state === 'opening' ? (await getRoundProgress(id)).get(league.me) : null;
+  const building = league.round.state === 'opening' || league.round.state === 'building';
+  const progressAll = building ? await getRoundProgress(id) : null;
+  const waitingFor = league.players.filter((p) => !progressAll?.get(p.id)?.locked).map((p) => p.name);
+
+  if (isMe && building && !(deck?.round === round && deck.locked)) {
+    const progress = league.round.state === 'opening' ? progressAll?.get(league.me) : null;
     const unopened = progress ? progress.allowed - progress.opened : 0;
     return (
       <>
@@ -66,6 +70,7 @@ export default async function DeckPage({
           startedFrom={deck && deck.round !== round ? deck.round : null}
           submitted={!!deck && deck.round === round}
           rules={{ minDeckSize: league.settings.minDeckSize, freeBasics: league.settings.freeBasics }}
+          unopened={unopened}
         />
       </>
     );
@@ -80,14 +85,21 @@ export default async function DeckPage({
           <p>
             {isMe
               ? 'You didn’t submit a deck this round.'
-              : `${viewing.name}’s deck isn’t visible yet. Decks show up according to the league’s privacy setting.`}
+              : `${viewing.name}’s deck isn’t visible yet. Other players’ decks from a round show up once that round ends.`}
           </p>
         ) : (
           <>
             <h2 style={{ marginTop: 0 }}>
               {isMe ? 'Your' : `${viewing.name}’s`} round {deck.round} deck ({deckSize(deck.cards)} cards)
-              {league.round.state !== 'building' && league.round.state !== 'opening' && deck.round === round ? ' · locked' : ''}
+              {deck.locked ? ' · locked' : ''}
             </h2>
+            {isMe && building && deck.locked && (
+              <p>
+                {waitingFor.length
+                  ? `Waiting for ${waitingFor.join(', ')} to lock ${waitingFor.length === 1 ? 'their deck' : 'their decks'}. Matches start once everyone has.`
+                  : 'Everyone has locked. Matches are starting.'}
+              </p>
+            )}
             <p>
               <CopyDeck deck={deck.cards} />
             </p>

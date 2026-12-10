@@ -141,13 +141,19 @@ select test.ok((select allowed from round_progress((select v from o where k = 'l
 select test.ok((select count(*) from pulls where league_id = (select v from o where k = 'league')) = 0, 'bob''s pulls hidden before lock');
 select test.ok((select count(*) from opened_packs where league_id = (select v from o where k = 'league')) = 0, 'bob''s packs hidden before lock');
 
-select test.must_fail($$select lock_decks((select v from o where k = 'league'))$$, 'waiting for decks from: bobby, alice');
+select test.must_fail($$select lock_my_deck((select v from o where k = 'league'))$$, 'save your deck before locking');
 
+-- Default visibility: other players' cards from a round show once that round ends.
 reset role;
 update rounds set state = 'playing' where league_id = (select v from o where k = 'league');
 set role authenticated;
 select test.as_user('alice');
-select test.ok((select count(*) from pulls where league_id = (select v from o where k = 'league')) = 5, 'bob''s pulls visible after lock');
+select test.ok((select count(*) from pulls where league_id = (select v from o where k = 'league')) = 0, 'bob''s pulls still hidden while playing');
+reset role;
+update rounds set state = 'complete' where league_id = (select v from o where k = 'league');
+set role authenticated;
+select test.as_user('alice');
+select test.ok((select count(*) from pulls where league_id = (select v from o where k = 'league')) = 5, 'bob''s pulls visible after the round ends');
 select test.must_fail($$select open_pack((select v from o where k = 'league'), (select v from o where k = 'LA'), gen_random_uuid())$$, 'opening is closed');
 
 -- Round allowance: last number repeats.

@@ -58,20 +58,34 @@ select save_deck((select v from d where k = 'league'), '[{"name":"X1","qty":1},{
 select test.ok((select string_agg(card_name || ':' || qty, ',' order by card_name) from deck_cards) = 'Forest:2,X1:1,X2:1,X3:1', 'deck replaced');
 select test.must_fail($$insert into deck_cards (deck_id, card_name, qty) select id, 'X1', 9 from decks$$, 'permission denied');
 
--- Alice can't see Bob's deck before lock, and can't lock without her own deck.
+-- Bob locks his deck. Then he can't change it, and the round waits for Alice.
+select test.ok((select count(*) from decks where locked_at is not null) = 0, 'nothing locked yet');
+select lock_my_deck((select v from d where k = 'league'));
+select lock_my_deck((select v from d where k = 'league'));
+select test.ok((select locked_at is not null from decks where user_id = auth.uid()), 'bob''s deck locked');
+select test.must_fail($$select save_deck((select v from d where k = 'league'), '[{"name":"Swamp","qty":5}]')$$, 'your deck is locked');
+select test.ok((select state from rounds where league_id = (select v from d where k = 'league')) = 'building', 'still building: alice hasn''t locked');
+
+-- Alice can't see Bob's deck, and can't lock without saving one.
 select test.as_user('alice');
 select test.ok((select count(*) from decks where user_id <> auth.uid()) = 0, 'decks hidden before lock');
-select test.ok((select bool_or(has_deck) from round_progress((select v from d where k = 'league'))), 'progress shows bob has a deck');
-select test.must_fail($$select lock_decks((select v from d where k = 'league'))$$, 'still waiting for decks from: alice');
+select test.ok((select bool_or(deck_locked) from round_progress((select v from d where k = 'league'))), 'progress shows bob locked');
+select test.must_fail($$select lock_my_deck((select v from d where k = 'league'))$$, 'save your deck before locking');
 select save_deck((select v from d where k = 'league'), '[{"name":"X3","qty":1},{"name":"Swamp","qty":4}]');
-select test.as_user('bob');
-select test.must_fail($$select lock_decks((select v from d where k = 'league'))$$, 'only the league creator');
-select test.as_user('alice');
-select lock_decks((select v from d where k = 'league'));
-select test.ok((select state from rounds where league_id = (select v from d where k = 'league')) = 'playing', 'decks locked, playing');
-select test.ok((select count(*) from decks where league_id = (select v from d where k = 'league')) = 2, 'bob''s deck visible after lock');
-select test.ok((select count(*) from pulls where league_id = (select v from d where k = 'league')) = 6, 'bob''s pulls visible after lock');
+select save_deck((select v from d where k = 'league'), '[{"name":"X3","qty":1},{"name":"Swamp","qty":3},{"name":"Plains","qty":1}]');
+select lock_my_deck((select v from d where k = 'league'));
+select test.ok((select state from rounds where league_id = (select v from d where k = 'league')) = 'playing', 'everyone locked: playing');
 select test.must_fail($$select save_deck((select v from d where k = 'league'), '[{"name":"Swamp","qty":5}]')$$, 'locked for this round');
-select test.must_fail($$select lock_decks((select v from d where k = 'league'))$$, 'already locked');
+select test.must_fail($$select lock_my_deck((select v from d where k = 'league'))$$, 'already locked');
+
+-- Locked decks stay hidden from other players until the round ends.
+select test.ok((select count(*) from decks where league_id = (select v from d where k = 'league')) = 1, 'bob''s deck hidden while playing');
+reset role;
+update rounds set state = 'complete' where league_id = (select v from d where k = 'league');
+set role authenticated;
+select test.as_user('alice');
+select test.ok((select count(*) from decks where league_id = (select v from d where k = 'league')) = 2, 'bob''s deck visible after the round');
+select test.ok((select count(*) from deck_cards dc join decks dd on dd.id = dc.deck_id where dd.league_id = (select v from d where k = 'league')) = 7, 'with its cards');
+select test.ok((select count(*) from pulls where league_id = (select v from d where k = 'league')) = 6, 'bob''s pulls visible after the round');
 reset role;
 select 'deck tests passed';

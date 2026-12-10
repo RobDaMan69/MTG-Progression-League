@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CollectionCard } from '@/lib/collection';
 import { BASICS, GROUPS, deckProblems, deckSize, deckText, groupOf, isBasic, type DeckList } from '@/lib/deck';
-import { saveDeck } from '@/app/leagues/actions';
+import { lockMyDeck, saveDeck } from '@/app/leagues/actions';
 import CollectionView from './CollectionView';
 
 interface Info {
@@ -77,6 +77,7 @@ export default function DeckBuilder({
   startedFrom,
   submitted,
   rules,
+  unopened,
 }: {
   leagueId: string;
   round: number;
@@ -87,6 +88,8 @@ export default function DeckBuilder({
   startedFrom: number | null;
   submitted: boolean;
   rules: { minDeckSize: number; freeBasics: boolean };
+  /** Packs this player hasn't opened yet this round. */
+  unopened: number;
 }) {
   const [deck, setDeck] = useState<DeckList>(initial);
   const [saved, setSaved] = useState(submitted && startedFrom == null);
@@ -128,8 +131,19 @@ export default function DeckBuilder({
       Object.entries(deck).map(([name, qty]) => ({ name, qty })),
     );
     setBusy(false);
-    setMsg(r.ok ? 'Deck saved. You can keep changing it until decks lock.' : r.error);
+    setMsg(r.ok ? 'Deck saved. You can keep changing it until you lock it.' : r.error);
     if (r.ok) setSaved(true);
+  };
+
+  const lock = async () => {
+    const warn = unopened
+      ? `You still have ${unopened} unopened pack${unopened === 1 ? '' : 's'}. You can still open them until everyone has locked, but those cards can’t go in this round’s deck. `
+      : '';
+    if (!confirm(warn + 'Lock your deck for this round? You can’t change it afterwards.')) return;
+    setBusy(true);
+    const r = await lockMyDeck(leagueId);
+    setBusy(false);
+    if (!r.ok) setMsg(r.error);
   };
 
   return (
@@ -168,8 +182,15 @@ export default function DeckBuilder({
           {startedFrom != null && (
             <p className="muted">Starting from your round {startedFrom} deck. Save it to use it this round.</p>
           )}
-          <button onClick={save} disabled={busy || problems.length > 0}>
+          <button onClick={save} disabled={busy || problems.length > 0 || saved}>
             {saved ? 'Saved' : 'Save deck'}
+          </button>{' '}
+          <button
+            onClick={lock}
+            disabled={busy || !saved}
+            title={saved ? 'Lock this deck for the round' : 'Save your deck first'}
+          >
+            Lock my deck
           </button>{' '}
           <button
             className="link"
