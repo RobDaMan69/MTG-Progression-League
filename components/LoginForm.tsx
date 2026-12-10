@@ -8,9 +8,9 @@ export default function LoginForm({ next, error }: { next: string; error?: strin
   const [busy, setBusy] = useState(false);
   const back = () => `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
-  const discord = async () => {
+  const oauth = async (provider: 'discord' | 'google') => {
     setBusy(true);
-    const { error } = await supabaseBrowser().auth.signInWithOAuth({ provider: 'discord', options: { redirectTo: back() } });
+    const { error } = await supabaseBrowser().auth.signInWithOAuth({ provider, options: { redirectTo: back() } });
     if (error) {
       setMsg(error.message);
       setBusy(false);
@@ -28,8 +28,11 @@ export default function LoginForm({ next, error }: { next: string; error?: strin
   return (
     <>
       <p>
-        <button onClick={discord} disabled={busy}>
+        <button onClick={() => oauth('discord')} disabled={busy}>
           Sign in with Discord
+        </button>{' '}
+        <button onClick={() => oauth('google')} disabled={busy}>
+          Sign in with Google
         </button>
       </p>
       <p>or get a sign-in link by email:</p>
