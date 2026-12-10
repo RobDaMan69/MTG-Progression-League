@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { freshPack, type Pack } from '@/lib/packs';
 import { parseBackup } from '@/lib/backup';
 import { downloadBackup } from '@/lib/download';
-import { savePackType } from '@/app/packs/actions';
+import { createMasterPack, savePackType } from '@/app/packs/actions';
 import { BROWSER_KEY } from './PackWorkshop';
 import PackWrapper from './PackWrapper';
 
@@ -59,6 +59,7 @@ export default function PackLibrary({ packs }: { packs: Pack[] }) {
           <Link key={p.id} href={`/packs/${p.id}`} className="packlink" title={`Edit ${p.name}`}>
             <PackWrapper pack={p} />
             <span className="muted">
+              {p.master ? 'Every card from your packs · ' : ''}
               {p.size} per pack · {p.cards.length} cards
             </span>
           </Link>
@@ -68,7 +69,24 @@ export default function PackLibrary({ packs }: { packs: Pack[] }) {
       <p>
         <button onClick={newPack} disabled={busy}>
           New pack
-        </button>
+        </button>{' '}
+        {packs.length > 0 && !packs.some((p) => p.master) && (
+          <button
+            disabled={busy}
+            title="A pack with one copy of every card from all your packs, kept up to date"
+            onClick={async () => {
+              setBusy(true);
+              const r = await createMasterPack();
+              if (r.ok) router.push(`/packs/${r.id}`);
+              else {
+                setMsg(r.error);
+                setBusy(false);
+              }
+            }}
+          >
+            Make a Master Pack
+          </button>
+        )}
       </p>
       {browserPacks.length > 0 && (
         <p>

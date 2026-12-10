@@ -224,3 +224,13 @@ export async function setResult(
   revalidatePath(`/leagues/${leagueId}`, 'layout');
   return { ok: true };
 }
+
+/** Use a craft: a rare or mythic from a pack you've opened this round. */
+export async function craftCard(leagueId: string, packId: string, card: string): Promise<Result> {
+  if (!uuid(leagueId) || !uuid(packId) || typeof card !== 'string' || !card) return { ok: false, error: 'Unknown card.' };
+  const s = await supabaseServer();
+  const { error } = await s.rpc('craft_card', { p_league: leagueId, p_pack: packId, p_card: card });
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath(`/leagues/${leagueId}`, 'layout');
+  return { ok: true };
+}

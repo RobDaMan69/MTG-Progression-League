@@ -24,6 +24,8 @@ export interface Pack {
   cover?: Cover;
   odds: Odds;
   cards: Card[];
+  /** The Master Pack: its cards are every card from the owner's other packs, kept up to date. */
+  master?: boolean;
 }
 
 export const freshPack = (): Pack => ({

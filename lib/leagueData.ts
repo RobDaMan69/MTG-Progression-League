@@ -54,7 +54,8 @@ export async function getLeague(id: string) {
   };
 }
 
-const PACK_FIELDS = 'id, owner_id, name, size, odds, cover_art, cover_artist, position, created_at, pack_type_cards(card_name, rarity, position, cards(img))';
+// '*' so pages still load before the Master Pack migration (0010) has run.
+const PACK_FIELDS = '*, pack_type_cards(card_name, rarity, position, cards(img))';
 const one = (x: any) => (Array.isArray(x) ? x[0] : x);
 
 function toPack(t: any): Pack {
@@ -67,6 +68,7 @@ function toPack(t: any): Pack {
     cards: [...(t.pack_type_cards ?? [])]
       .sort((a: any, b: any) => a.position - b.position)
       .map((c: any) => ({ name: c.card_name, rarity: c.rarity as Rarity, img: one(c.cards)?.img ?? '' })),
+    ...(t.is_master ? { master: true } : {}),
   };
 }
 

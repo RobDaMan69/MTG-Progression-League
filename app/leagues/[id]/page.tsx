@@ -1,4 +1,5 @@
 import { headers } from 'next/headers';
+import { supabaseServer } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { getLeague, getLeaguePacks, getRoundProgress } from '@/lib/leagueData';
 import { packsForRound, settingsProblems } from '@/lib/settings';
@@ -26,6 +27,17 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
       )
     : [];
   const playoff = league.round?.kind === 'playoff';
+  const craftsLeft = league.inSetup
+    ? 0
+    : (
+        await (await supabaseServer())
+          .from('crafts')
+          .select('id')
+          .eq('league_id', id)
+          .eq('user_id', league.me)
+          .eq('round', league.current_round)
+          .is('card_name', null)
+      ).data?.length ?? 0;
   const STATE: Record<string, string> = {
     opening: 'Opening packs',
     building: 'Building decks',
@@ -59,10 +71,16 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
             const extra = (progress.get(league.me)?.allowed ?? 0) - packsForRound(s, league.round.number);
             return extra > 0 ? (
               <p>
-                You’re behind the leader, so you get {extra} catch-up pack{extra === 1 ? '' : 's'} this round.
+                You get {extra} extra pack{extra === 1 ? '' : 's'} this round. See <Link href={`/leagues/${id}/open`}>Open packs</Link>.
               </p>
             ) : null;
           })()}
+          {craftsLeft > 0 && !progress?.get(league.me)?.locked && (league.round.state === 'opening' || league.round.state === 'building') && (
+            <p>
+              You lost every match last round, so you can craft {craftsLeft === 1 ? 'a rare or mythic' : `${craftsLeft} rares or mythics`} from
+              a pack you open this round. Go to <Link href={`/leagues/${id}/open`}>Open packs</Link>, and craft before you lock your deck.
+            </p>
+          )}
           {league.round.state === 'building' && (
             <p>
               <Link href={`/leagues/${id}/deck`}>Build your deck</Link>, save it, and lock it when you’re happy with it.

@@ -33,3 +33,12 @@ export async function deletePackType(id: string): Promise<Result> {
   revalidatePath('/');
   return { ok: true };
 }
+
+/** Make your Master Pack (every card from all your packs), or open the one you have. */
+export async function createMasterPack(): Promise<Result<{ id: string }>> {
+  const s = await supabaseServer();
+  const { data, error } = await s.rpc('create_master_pack');
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath('/');
+  return { ok: true, id: data as string };
+}

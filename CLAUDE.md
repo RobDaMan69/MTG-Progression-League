@@ -27,11 +27,13 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 - Match format: single game or best of three
 - Tiebreak rule when two players reach the win target in the same round
 - Optional catch-up packs for players who are behind
+- Round rewards, given the next round: winning every match in a round (x-0) earns extra packs (default 1); losing every match (0-x) earns crafts (default 1). A craft is any rare or mythic from the card list of a pack the player opened that round, and must be used before they lock their deck. Byes don't count; playoffs give no rewards. 0 turns either off.
 - Whether players can see each other's collections (default: a round's cards once that round ends). Other players' decks from a round are only ever visible once that round ends (all its matches played), or at league end if the league hides everything until then.
 
 ## Pack design (already prototyped)
 
 - Each pack type has a name, cards per pack, a card list, and optional cover art.
+- Each designer can have one **Master Pack**: its card list is one copy of every card from all their other packs, kept in sync automatically (a card in several packs takes its rarity from the earliest pack). Its name, size, odds and art are editable; its cards are not.
 - Every card has a rarity: common, uncommon, rare or mythic. The creator sets it per card.
 - Each rarity has a **guaranteed count** and a **weight**. Guaranteed cards are drawn first. Remaining slots pick a rarity in proportion to the weights, then a random card of that rarity. No duplicates within a pack. If a rarity runs out, skip it and renormalize.
 - Cover art is the Scryfall `art_crop` of a chosen card, with the artist credited, styled like a glossy plastic wrapper.

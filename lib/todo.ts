@@ -34,6 +34,16 @@ export async function nextStep(l: LeagueRow, me: string): Promise<{ text: string
 
   if (state === 'opening' || state === 'building') {
     const left = p ? Number(p.allowed) - Number(p.opened) : 0;
+    const { data: crafts } = await db
+      .from('crafts')
+      .select('id')
+      .eq('league_id', l.id)
+      .eq('user_id', me)
+      .eq('round', l.current_round)
+      .is('card_name', null);
+    const craft = crafts?.length && p && !p.deck_locked ? `, craft ${crafts.length} card${crafts.length === 1 ? '' : 's'}` : '';
+    if (state === 'opening' && left > 0) return { text: `${r}open ${left} pack${left === 1 ? '' : 's'}${craft}`, yours: true };
+    if (craft) return { text: `${r}${craft.slice(2)}, then lock your deck`, yours: true };
     if (state === 'opening' && left > 0) return { text: `${r}open ${left} pack${left === 1 ? '' : 's'}`, yours: true };
     if (p && !p.deck_locked) return { text: `${r}${p.has_deck ? 'lock your deck' : 'build and lock your deck'}`, yours: true };
     return { text: `${r}waiting for others to lock their decks`, yours: false };

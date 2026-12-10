@@ -41,6 +41,12 @@ export function describeSettings(s: LeagueSettings, packTypes: { name: string }[
     s.catchUp.enabled
       ? `Catch-up: players ${plural(s.catchUp.behindBy, 'win')} or more behind the leader get ${plural(s.catchUp.packs, 'extra pack')} next round.`
       : 'No catch-up packs.',
+    s.rewards.unbeatenPacks
+      ? `Win every match in a round (x-0): ${plural(s.rewards.unbeatenPacks, 'extra pack')} next round.`
+      : 'No extra packs for going unbeaten.',
+    s.rewards.winlessCrafts
+      ? `Lose every match in a round (0-x): craft ${s.rewards.winlessCrafts === 1 ? 'any rare or mythic' : `${s.rewards.winlessCrafts} rares or mythics`} from the packs you open next round.`
+      : 'No crafting for going winless.',
     `Other players’ collections and decks are visible: ${VISIBILITY_LABELS[s.visibility].toLowerCase()}.`,
   ];
 }

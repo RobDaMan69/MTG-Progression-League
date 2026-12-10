@@ -92,6 +92,16 @@ Packs are still saved in the browser. To bring packs over from the prototype, us
 - Page titles, friendly error / not-found pages, a phone-friendly layout, and the Wizards
   Fan Content Policy notice with Scryfall credit in the footer.
 
+## Rewards and the Master Pack
+
+- `supabase/migrations/0010_rewards_and_master_pack.sql`.
+- When a round ends, `grant_round_rewards()` gives x-0 players extra packs next round
+  (`round_bonus`, with the reason) and 0-x players crafts (`crafts`). `craft_card()` checks the
+  craft, that the player opened that pack this round and hasn't locked, and that the card is a
+  rare or mythic in it, then adds it to their pulls (marked `crafted`).
+- `create_master_pack()` makes the designer's Master Pack; `sync_master_pack()` rebuilds its
+  cards whenever a pack is saved or deleted.
+
 ## Tests
 
 ```bash

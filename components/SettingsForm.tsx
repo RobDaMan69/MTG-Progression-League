@@ -259,6 +259,17 @@ export default function SettingsForm({
               extra pack(s) next round.
             </p>
           )}
+          <p>
+            Players who win every match in a round (x-0) get{' '}
+            <Num label="Extra packs for x-0" value={s.rewards.unbeatenPacks} range={LIMITS.rewards} onChange={(n) => set({ rewards: { ...s.rewards, unbeatenPacks: n } })} />{' '}
+            extra pack(s) next round.
+          </p>
+          <p>
+            Players who lose every match in a round (0-x) can craft{' '}
+            <Num label="Crafts for 0-x" value={s.rewards.winlessCrafts} range={LIMITS.rewards} onChange={(n) => set({ rewards: { ...s.rewards, winlessCrafts: n } })} />{' '}
+            card(s) next round: any rare or mythic from a pack they open that round.
+          </p>
+          <p className="muted">Set either to 0 to turn it off. Byes don’t count, and playoffs give no rewards.</p>
         </fieldset>
 
         <fieldset>

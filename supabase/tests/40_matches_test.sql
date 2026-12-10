@@ -94,7 +94,8 @@ set role authenticated;
 select test.as_user('alice');
 with x as (insert into leagues (name, settings) values ('Match test',
   '{"minPlayers":2,"maxPlayers":4,"packsByRound":[1],"minDeckSize":3,"winsToWin":2,"opponentsPerRound":3,
-    "matchFormat":"bo3","tiebreak":"head_to_head","catchUp":{"enabled":true,"behindBy":1,"packs":2}}') returning id)
+    "matchFormat":"bo3","tiebreak":"head_to_head","catchUp":{"enabled":true,"behindBy":1,"packs":2},
+    "rewards":{"unbeatenPacks":0,"winlessCrafts":0}}') returning id)
 insert into m select 'league', id from x;
 insert into m select 'P', save_pack_type(null, $j${"name":"Fixed","size":3,
   "odds":{"common":{"g":3,"w":1},"uncommon":{"g":0,"w":0},"rare":{"g":0,"w":0},"mythic":{"g":0,"w":0}},

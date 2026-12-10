@@ -21,6 +21,10 @@ export interface LeagueSettings {
   matchFormat: 'bo1' | 'bo3';
   tiebreak: 'playoff' | 'head_to_head' | 'fewest_losses' | 'shared';
   catchUp: { enabled: boolean; behindBy: number; packs: number };
+  /** Rewards for a round's record, given in the next round. 0 turns one off.
+   *  unbeatenPacks: extra packs for winning every match (x-0).
+   *  winlessCrafts: crafts (any rare or mythic from a pack you open) for losing every match (0-x). */
+  rewards: { unbeatenPacks: number; winlessCrafts: number };
   visibility: 'always' | 'after_lock' | 'after_league';
 }
 
@@ -39,6 +43,7 @@ export const DEFAULT_SETTINGS: LeagueSettings = {
   matchFormat: 'bo1',
   tiebreak: 'head_to_head',
   catchUp: { enabled: false, behindBy: 3, packs: 1 },
+  rewards: { unbeatenPacks: 1, winlessCrafts: 1 },
   visibility: 'after_lock',
 };
 
@@ -51,6 +56,7 @@ export const LIMITS = {
   deck: [1, 200],
   behindBy: [1, 50],
   catchUpPacks: [1, 10],
+  rewards: [0, 5],
   perType: [1, 50],
 } as const;
 
@@ -78,6 +84,7 @@ export function normalizeSettings(raw: unknown): LeagueSettings {
     ? s.packsByRound.slice(0, LIMITS.rounds).map((n: unknown) => int(n, LIMITS.packs, 0))
     : [];
   const catchUp = s.catchUp && typeof s.catchUp === 'object' ? s.catchUp : {};
+  const rewards = s.rewards && typeof s.rewards === 'object' ? s.rewards : {};
   return {
     minPlayers: int(s.minPlayers, LIMITS.players, d.minPlayers),
     maxPlayers: int(s.maxPlayers, LIMITS.players, d.maxPlayers),
@@ -96,6 +103,10 @@ export function normalizeSettings(raw: unknown): LeagueSettings {
       enabled: bool(catchUp.enabled, d.catchUp.enabled),
       behindBy: int(catchUp.behindBy, LIMITS.behindBy, d.catchUp.behindBy),
       packs: int(catchUp.packs, LIMITS.catchUpPacks, d.catchUp.packs),
+    },
+    rewards: {
+      unbeatenPacks: int(rewards.unbeatenPacks, LIMITS.rewards, d.rewards.unbeatenPacks),
+      winlessCrafts: int(rewards.winlessCrafts, LIMITS.rewards, d.rewards.winlessCrafts),
     },
     visibility: pick(s.visibility, CHOICES.visibility, d.visibility),
   };
