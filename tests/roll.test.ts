@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import { rollPack } from '../lib/roll';
+import { RARITIES, type Odds, type Rarity } from '../lib/packs';
+
+/** Small seeded generator so tests are repeatable. */
+function seeded(seed: number) {
+  return () => {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const make = (counts: Partial<Record<Rarity, number>>) =>
+  RARITIES.flatMap((r) =>
+    Array.from({ length: counts[r] ?? 0 }, (_, i) => ({ name: `${r}-${i}`, rarity: r })),
+  );
+
+const odds = (o: Partial<Record<Rarity, [number, number]>>): Odds =>
+  Object.fromEntries(RARITIES.map((r) => [r, { g: o[r]?.[0] ?? 0, w: o[r]?.[1] ?? 0 }])) as Odds;
+
+const DEFAULT = odds({ common: [10, 70], uncommon: [3, 20], rare: [1, 8], mythic: [0, 2] });
+const count = (cards: { rarity: Rarity }[], r: Rarity) => cards.filter((c) => c.rarity === r).length;
+
+describe('rollPack', () => {
+  it('fills the pack and honours every guaranteed count', () => {
+    const pool = make({ common: 40, uncommon: 20, rare: 10, mythic: 5 });
+    const rng = seeded(1);
+    for (let n = 0; n < 500; n++) {
+      const out = rollPack(pool, 15, DEFAULT, rng);
+      expect(out).toHaveLength(15);
+      expect(count(out, 'common')).toBeGreaterThanOrEqual(10);
+      expect(count(out, 'uncommon')).toBeGreaterThanOrEqual(3);
+      expect(count(out, 'rare') + count(out, 'mythic')).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('never repeats a card within a pack', () => {
+    const pool = make({ common: 12, uncommon: 4, rare: 2, mythic: 1 });
+    const rng = seeded(2);
+    for (let n = 0; n < 500; n++) {
+      const out = rollPack(pool, 15, DEFAULT, rng);
+      expect(new Set(out.map((c) => c.name)).size).toBe(out.length);
+    }
+  });
+
+  it('does not change the card list passed in', () => {
+    const pool = make({ common: 20, rare: 3 });
+    const copy = structuredClone(pool);
+    rollPack(pool, 10, DEFAULT, seeded(3));
+    expect(pool).toEqual(copy);
+  });
+
+  it('draws guaranteed cards first, in rarity order, before weighted slots', () => {
+    const pool = make({ common: 10, uncommon: 10, rare: 10 });
+    const out = rollPack(pool, 5, odds({ common: [2, 1], rare: [1, 0], uncommon: [0, 0] }), seeded(4));
+    expect(out.slice(0, 2).every((c) => c.rarity === 'common')).toBe(true);
+    expect(out[2].rarity).toBe('rare');
+    // Only common has weight, so the rest are common.
+    expect(out.slice(3).every((c) => c.rarity === 'common')).toBe(true);
+  });
+
+  it('caps guarantees at the pack size', () => {
+    const out = rollPack(make({ common: 30, uncommon: 10 }), 5, odds({ common: [10, 1], uncommon: [3, 1] }), seeded(5));
+    expect(out).toHaveLength(5);
+    expect(count(out, 'common')).toBe(5);
+  });
+
+  it('caps a guarantee at the cards available and fills the rest by weight', () => {
+    const out = rollPack(make({ common: 30, rare: 1 }), 6, odds({ common: [0, 1], rare: [3, 1] }), seeded(6));
+    expect(out).toHaveLength(6);
+    expect(count(out, 'rare')).toBe(1);
+  });
+
+  it('skips a rarity that runs out and renormalizes the weights', () => {
+    // Mythic has a big weight but no cards: every weighted slot must go elsewhere.
+    const pool = make({ common: 50, uncommon: 50 });
+    const rng = seeded(7);
+    for (let n = 0; n < 200; n++) {
+      const out = rollPack(pool, 10, odds({ common: [0, 1], uncommon: [0, 1], mythic: [0, 1000] }), rng);
+      expect(out).toHaveLength(10);
+    }
+  });
+
+  it('never draws a weight-0 rarity in the weighted slots', () => {
+    const rng = seeded(8);
+    for (let n = 0; n < 200; n++) {
+      const out = rollPack(make({ common: 50, mythic: 50 }), 10, odds({ common: [0, 1], mythic: [0, 0] }), rng);
+      expect(count(out, 'mythic')).toBe(0);
+    }
+  });
+
+  it('returns a short pack when the pool cannot fill it', () => {
+    expect(rollPack(make({ common: 3, rare: 1 }), 15, DEFAULT, seeded(9))).toHaveLength(4);
+    expect(rollPack([], 15, DEFAULT, seeded(9))).toEqual([]);
+    // Cards exist but every rarity with cards has weight 0 and no guarantee.
+    expect(rollPack(make({ mythic: 5 }), 3, odds({ common: [0, 1] }), seeded(9))).toEqual([]);
+  });
+
+  it('matches the weights: rare 7 vs mythic 1 gives a mythic about 1 in 8', () => {
+    const pool = make({ rare: 20, mythic: 5 });
+    const rng = seeded(10);
+    const N = 40000;
+    let mythics = 0;
+    for (let n = 0; n < N; n++) mythics += count(rollPack(pool, 1, odds({ rare: [0, 7], mythic: [0, 1] }), rng), 'mythic');
+    expect(mythics / N).toBeGreaterThan(0.115);
+    expect(mythics / N).toBeLessThan(0.135);
+  });
+
+  it('copes with an rng that returns values at the edges', () => {
+    const pool = make({ common: 5, rare: 5 });
+    expect(rollPack(pool, 4, DEFAULT, () => 0.9999999999)).toHaveLength(4);
+    expect(rollPack(pool, 4, DEFAULT, () => 0)).toHaveLength(4);
+  });
+});

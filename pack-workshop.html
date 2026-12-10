@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pack workshop</title>
+<style>
+:root{--bg:#e7e9e4;--panel:#fff;--ink:#1d2621;--line:#aab3ac;--go:#245c46;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#17201c;--panel:#222d28;--ink:#e6ebe7;--line:#4a5a52;--go:#3f8a6b;color-scheme:dark}}
+body{margin:0 auto;max-width:960px;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,serif}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:5px 8px}
+button{background:var(--go);color:#fff;border:0;cursor:pointer}
+textarea{width:100%;box-sizing:border-box}
+input[type=number]{width:5em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.grid img{width:100%;border-radius:4.5%}
+.grid select{width:70%}
+td,th{padding:3px 10px 3px 0;text-align:left}
+.tag{text-align:center;font-weight:bold;font-size:1.1rem;margin-top:4px}
+.common{color:var(--ink)}.uncommon{color:#5f7f91}.rare{color:#9a7714}.mythic{color:#c4491b}
+@media(prefers-color-scheme:dark){.uncommon{color:#a9c8da}.rare{color:#e0bc4f}.mythic{color:#f58245}}
+.booster{grid-column:1/-1;justify-self:center;position:relative;width:180px;height:260px;margin:24px 0}
+.half{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px;box-sizing:border-box;border-radius:8px;color:#fff;font-weight:bold;font-size:1.4rem;background:linear-gradient(135deg,#245c46,#7fb39c 45%,#1d4435)}
+.top{clip-path:polygon(0 0,100% 0,100% 22%,80% 27%,60% 21%,40% 27%,20% 21%,0 26%)}
+.bottom{clip-path:polygon(0 26%,20% 21%,40% 27%,60% 21%,80% 27%,100% 22%,100% 100%,0 100%)}
+.half{background-size:cover;background-position:center;align-items:end;text-shadow:0 2px 4px #000;overflow:hidden}
+.half::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#fff9 0 3px,#0006 3px 6px) top/100% 14px no-repeat,repeating-linear-gradient(90deg,#fff9 0 3px,#0006 3px 6px) bottom/100% 14px no-repeat,linear-gradient(90deg,#0008,#fff5 8%,transparent 18%,transparent 78%,#fff4 90%,#0008),linear-gradient(160deg,transparent 30%,#fff3 38%,transparent 44%,transparent 62%,#fff2 66%,transparent 72%)}
+.half::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,#fff9 50%,transparent 60%);background-size:300% 100%;animation:shine 3s ease-in-out infinite}
+@keyframes shine{from{background-position:100% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){.half::after{animation:none}}
+.half span{position:relative;z-index:1;margin-bottom:10px}
+.half small{display:block;font-size:.65rem;font-weight:normal}
+</style>
+</head>
+<body>
+<h1>Pack workshop</h1>
+<section>
+  <select id="packs" aria-label="Pack"></select>
+  <button id="add">New pack</button>
+  <button id="del">Delete pack</button>
+  <p><label>Name <input id="name"></label> <label>Cards per pack <input id="size" type="number" min="1"></label></p>
+  <div id="preview"></div>
+  <p>To set the pack art, search for a card below and click “Use as pack art”.</p>
+  <table id="odds"></table>
+  <p>“Guaranteed” cards come first. The remaining cards pick a rarity using the weights.</p>
+</section>
+<section>
+  <label>Search cards <input id="q" type="search" placeholder="Start typing a name" autocomplete="off"></label>
+  <label>Add as <select id="newR"></select></label>
+  <p id="found" role="status"></p>
+  <div id="results" class="grid"></div>
+  <hr>
+  <label for="list">Card names, one per line</label>
+  <textarea id="list" rows="6" placeholder="Savannah Lions&#10;Lightning Bolt"></textarea>
+  <button id="import">Add cards</button>
+  <p id="status" role="status"></p>
+  <div id="cards" class="grid"></div>
+</section>
+<section>
+  <button id="open">Open a test pack</button>
+  <div id="pull" class="grid"></div>
+</section>
+<section>
+  <button id="save">Download backup</button>
+  <label>Restore backup <input id="load" type="file" accept=".json"></label>
+</section>
+<script>
+const R=['common','uncommon','rare','mythic'], KEY='packWorkshop';
+const $=id=>document.getElementById(id);
+const fresh=()=>({name:'New pack',size:15,odds:{common:{g:10,w:70},uncommon:{g:3,w:20},rare:{g:1,w:8},mythic:{g:0,w:2}},cards:[]});
+let data=[fresh()], cur=0;
+try{data=JSON.parse(localStorage.getItem(KEY))||data}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){$('status').textContent='Could not save in this browser. Download a backup.'}};
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const rarityOptions=s=>{s.replaceChildren(...R.map(r=>el('option',{value:r,textContent:r})));return s};
+rarityOptions($('newR'));
+
+function render(){
+  const p=data[cur];
+  $('packs').replaceChildren(...data.map((x,i)=>el('option',{value:i,textContent:x.name,selected:i===cur})));
+  $('name').value=p.name; $('size').value=p.size;
+  $('odds').replaceChildren(el('tr',{},...['Rarity','Guaranteed','Weight'].map(t=>el('th',{textContent:t}))),
+    ...R.map(r=>el('tr',{},el('td',{textContent:r}),...['g','w'].map(k=>el('td',{},el('input',{type:'number',min:0,value:p.odds[r][k],ariaLabel:r+(k==='g'?' guaranteed':' weight'),onchange:e=>{p.odds[r][k]=Math.max(0,+e.target.value);store()}}))))));
+  $('cards').replaceChildren(...p.cards.map((c,i)=>el('div',{},
+    el('img',{src:c.img,alt:c.name,loading:'lazy'}),
+    rarityOptions(el('select',{ariaLabel:'Rarity of '+c.name,onchange:e=>{c.rarity=e.target.value;store()}})),
+    el('button',{textContent:'✕',ariaLabel:'Remove '+c.name,onclick:()=>{p.cards.splice(i,1);store();render()}}))));
+  [...$('cards').querySelectorAll('select')].forEach((s,i)=>s.value=p.cards[i].rarity);
+  $('pull').replaceChildren();
+  $('preview').replaceChildren(makePack(p));
+}
+
+async function oldest(name){
+  const q=`!"${name}" game:paper -border:gold`;
+  const res=await fetch('https://api.scryfall.com/cards/search?unique=prints&order=released&dir=asc&q='+encodeURIComponent(q));
+  if(!res.ok) throw new Error(res.status===404?'not found':'Scryfall error '+res.status);
+  const c=(await res.json()).data[0];
+  return {name:c.name,img:(c.image_uris||c.card_faces[0].image_uris).normal};
+}
+
+let timer, latest=0;
+$('q').oninput=()=>{
+  clearTimeout(timer);
+  const id=++latest, term=$('q').value.replace(/[":()!]/g,' ').trim();
+  $('results').replaceChildren(); $('found').textContent='';
+  if(term.length<3)return;
+  timer=setTimeout(async()=>{
+    $('found').textContent='Searching';
+    try{
+      const words=term.split(/\s+/).map(w=>`name:"${w}"`).join(' ');
+      const res=await fetch('https://api.scryfall.com/cards/search?order=name&q='+encodeURIComponent(words+' game:paper not:reprint -border:gold'));
+      if(!res.ok&&res.status!==404)throw 0;
+      const list=res.ok?(await res.json()).data.slice(0,12):[];
+      if(id!==latest)return;
+      $('found').textContent=list.length?'':'No cards found.';
+      $('results').replaceChildren(...list.map(c=>{
+        const img=(c.image_uris||c.card_faces[0].image_uris).normal;
+        const btn=el('button',{textContent:'Add',onclick:()=>{
+          const p=data[cur];
+          if(!p.cards.some(x=>x.name===c.name))p.cards.push({name:c.name,img,rarity:$('newR').value});
+          store();render();btn.textContent='Added';
+        }});
+        const art=el('button',{textContent:'Use as pack art',onclick:()=>{
+          data[cur].cover={art:img.replace('/normal/','/art_crop/'),artist:c.artist||c.card_faces[0].artist};
+          store();render();
+        }});
+        return el('div',{},el('img',{src:img,alt:c.name}),btn,' ',art);
+      }));
+    }catch(e){if(id===latest)$('found').textContent='Search failed. Wait a moment and type again.'}
+  },600);
+};
+
+$('import').onclick=async()=>{
+  const p=data[cur], rarity=$('newR').value, failed=[];
+  const names=$('list').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  $('import').disabled=true;
+  for(const [i,n] of names.entries()){
+    $('status').textContent=`Looking up ${i+1} of ${names.length}`;
+    try{
+      const c=await oldest(n);
+      if(!p.cards.some(x=>x.name===c.name)) p.cards.push({...c,rarity});
+    }catch(e){failed.push(`${n} (${e.message})`)}
+    await new Promise(r=>setTimeout(r,550)); // respect Scryfall's rate limit
+  }
+  $('import').disabled=false;
+  $('list').value=failed.map(f=>f.replace(/ \([^()]*\)$/,'')).join('\n');
+  $('status').textContent=failed.length?'Could not add: '+failed.join(', '):'Cards added.';
+  store();render();
+};
+
+function roll(p){
+  const pool={};
+  R.forEach(r=>pool[r]=p.cards.filter(c=>c.rarity===r));
+  const out=[];
+  const take=r=>out.push(pool[r].splice(Math.floor(Math.random()*pool[r].length),1)[0]);
+  R.forEach(r=>{for(let i=0;i<p.odds[r].g&&pool[r].length&&out.length<p.size;i++)take(r)});
+  while(out.length<p.size){
+    const live=R.filter(r=>pool[r].length&&p.odds[r].w>0);
+    if(!live.length)break;
+    let x=Math.random()*live.reduce((s,r)=>s+p.odds[r].w,0);
+    take(live.find(r=>(x-=p.odds[r].w)<0)||live.at(-1));
+  }
+  return out;
+}
+
+function makePack(p){
+  const half=side=>{
+    const label=el('span',{},p.name);
+    if(p.cover)label.append(el('small',{textContent:'Art by '+p.cover.artist+', © Wizards of the Coast'}));
+    const h=el('div',{className:'half '+side},label);
+    if(p.cover)h.style.backgroundImage=`url("${p.cover.art}")`;
+    return h;
+  };
+  return el('div',{className:'booster'},half('bottom'),half('top'));
+}
+
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+async function reveal(p,cards){
+  const box=$('pull');
+  if(!still.matches){
+    const pack=makePack(p), [bottom,top]=pack.children;
+    box.replaceChildren(pack);
+    pack.scrollIntoView({block:'center',behavior:'smooth'});
+    await pack.animate({transform:[0,-4,4,-6,6,0].map(d=>`rotate(${d}deg)`)},{duration:700}).finished;
+    await top.animate({transform:['none','translate(90px,-110px) rotate(40deg)'],opacity:[1,0]},{duration:500,easing:'ease-in',fill:'forwards'}).finished;
+    await bottom.animate({transform:['none','translateY(60px)'],opacity:[1,0]},{duration:350,fill:'forwards'}).finished;
+    if(!pack.isConnected)return; // switched packs mid-animation
+  }
+  box.replaceChildren(...cards);
+  if(!still.matches)cards.forEach((c,i)=>c.animate(
+    {transform:['translateY(-80px) scale(.2) rotateY(720deg)','none'],opacity:[0,1]},
+    {duration:900,delay:i*90,easing:'ease-out',fill:'backwards'}));
+}
+
+$('open').onclick=async()=>{
+  const p=data[cur], out=roll(p);
+  const cards=out.map(c=>el('div',{},el('img',{src:c.img,alt:c.name}),el('div',{className:'tag '+c.rarity,textContent:c.rarity[0].toUpperCase()+c.rarity.slice(1)})));
+  $('status').textContent=out.length<p.size?`Only ${out.length} of ${p.size} cards could be filled. Add more cards or adjust the odds.`:'';
+  if(out.length<p.size) alert($('status').textContent);
+  $('open').disabled=true;
+  try{await reveal(p,cards)}finally{$('open').disabled=false}
+};
+$('packs').onchange=e=>{cur=+e.target.value;render()};
+$('add').onclick=()=>{cur=data.push(fresh())-1;store();render()};
+$('del').onclick=()=>{if(!confirm('Delete this pack?'))return;data.splice(cur,1);if(!data.length)data=[fresh()];cur=0;store();render()};
+$('name').onchange=e=>{data[cur].name=e.target.value;store();render()};
+$('size').onchange=e=>{data[cur].size=Math.max(1,+e.target.value);store()};
+$('save').onclick=()=>el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(data)])),download:'packs.json'}).click();
+$('load').onchange=async e=>{
+  try{
+    const d=JSON.parse(await e.target.files[0].text());
+    if(!d[0].cards||!d[0].odds)throw 0;
+    data=d;cur=0;store();render();
+  }catch(err){$('status').textContent='That file is not a pack backup.'}
+};
+render();
+</script>
+</body>
+</html>

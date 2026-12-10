@@ -1,0 +1,93 @@
+# Magic: The Gathering Progression League
+
+A website where a group of friends run a progression league. Players open packs designed by the league creator, build 40-card decks, play real games elsewhere (in person, Cockatrice or SpellTable), and report results on the site. The site runs the league, not the games.
+
+`pack-workshop.html` in this folder is a finished prototype of the pack designer and pack opener. Reuse its logic and look; do not start from scratch on those parts.
+
+## How a league works
+
+1. The creator makes a league, configures it (see Settings) and invites players.
+2. Each round, every player chooses packs from the pack types the creator designed (land, artifact, aggro, ramp, control, etc.) and opens them.
+3. Cards go into the player's collection. They build a deck from it (minimum 40 cards).
+4. Decks lock. The site assigns random opponents. Players play and report results; the opponent confirms.
+5. When the round is complete, the next round of packs unlocks.
+6. The first player to reach the win target wins the league.
+
+## League settings (all chosen by the creator, all editable until the league starts)
+
+Nothing about the rules should be hard-coded. Store every value below on the league record.
+
+- Number of players (min and max) and an invite link or code
+- Packs opened in round 1, and packs opened in each later round (allow a different number per round)
+- Which pack types are available, and whether each player can pick any of them or is limited per round
+- Cards per pack (per pack type)
+- Wins needed to win the league (default 10)
+- Opponents per round (default 3), and what to do with odd player counts (extra match or a bye)
+- Minimum deck size (default 40), and whether basic lands are free and unlimited
+- Match format: single game or best of three
+- Tiebreak rule when two players reach the win target in the same round
+- Optional catch-up packs for players who are behind
+- Whether players can see each other's collections and decks (default: only after decks lock)
+
+## Pack design (already prototyped)
+
+- Each pack type has a name, cards per pack, a card list, and optional cover art.
+- Every card has a rarity: common, uncommon, rare or mythic. The creator sets it per card.
+- Each rarity has a **guaranteed count** and a **weight**. Guaranteed cards are drawn first. Remaining slots pick a rarity in proportion to the weights, then a random card of that rarity. No duplicates within a pack. If a rarity runs out, skip it and renormalize.
+- Cover art is the Scryfall `art_crop` of a chosen card, with the artist credited, styled like a glossy plastic wrapper.
+- Opening animation: wrapper shakes, top rips off, cards fly out spinning, each labeled with its rarity. Respect `prefers-reduced-motion`.
+
+## Scryfall rules
+
+- Card art is the **oldest available printing**. Query: `!"Name" game:paper -border:gold` with `unique=prints&order=released&dir=asc`, take the first result.
+- Live search bar: type 3 or more letters, debounce about 600 ms, show card images with an "Add" button under each. Search with `name:"word"` per word and `game:paper not:reprint -border:gold`.
+- Cache card data (name, image URLs, artist) in the database after the first lookup. Do not call Scryfall on every page load.
+- Be polite: at most 10 requests per second, send a descriptive `User-Agent` and an `Accept` header from server code.
+- Show the artist credit when displaying cropped art. Check Wizards' Fan Content Policy before charging money for anything.
+
+## Tech stack
+
+- Next.js with TypeScript, deployed on Vercel
+- Supabase (Postgres and auth) with row-level security
+- GitHub repository
+
+## Data model (starting point)
+
+```
+users, leagues (with settings), league_players,
+cards, pack_types, pack_type_cards (rarity per card), pack_type_odds (guaranteed and weight per rarity),
+opened_packs, pulls, decks, deck_cards,
+matches (round, player_a, player_b, winner, confirmed)
+```
+
+A collection is all of a player's `pulls`. Standings are a count of confirmed wins.
+
+## Rules that must hold
+
+- **Pack opening happens on the server, in one transaction.** Check the player has packs left, roll, save the pulls, return them. A refresh or double-click must never give a second roll.
+- Deck submission is validated on the server: minimum size, and no more copies of a card than the player pulled.
+- Round state moves `setup, opening, building, playing, complete`. Reject actions that don't match the current state.
+- Players cannot read each other's pools or decks early. Writes to pulls and results go through server code only.
+- Pairings: shuffle and use a round-robin schedule so no one repeats an opponent within the opponents-per-round limit.
+- The creator can fix a wrongly reported result.
+
+## Build order (do one step at a time and test before moving on)
+
+1. Port the pack designer and opener from `pack-workshop.html` into the app, still without logins, and import its JSON backup format.
+2. Add logins, leagues and the full settings screen.
+3. Save pack opening and collections per player, server side.
+4. Deck builder with validation and locking.
+5. Pairings, result reporting and confirmation, standings, and the win condition.
+6. Invite flow and polish.
+
+Write the pack roller as a plain function with tests first. Everything else depends on it.
+
+## Backup format from the prototype
+
+An array of pack objects:
+
+```
+{ name, size, cover: { art, artist } | undefined,
+  odds: { common: {g, w}, uncommon: {g, w}, rare: {g, w}, mythic: {g, w} },
+  cards: [{ name, img, rarity }] }
+```
