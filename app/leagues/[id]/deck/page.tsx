@@ -4,6 +4,7 @@ import { getCollection } from '@/lib/collection';
 import { deckSize } from '@/lib/deck';
 import DeckBuilder, { DeckListView } from '@/components/DeckBuilder';
 import CopyDeck from '@/components/CopyDeck';
+import DeckVisual from '@/components/DeckVisual';
 
 export default async function DeckPage({
   params,
@@ -76,44 +77,48 @@ export default async function DeckPage({
     );
   }
 
-  // Locked, or someone else's deck.
-  return (
-    <>
-      {switcher}
-      <section>
-        {!deck ? (
+  // Locked, or someone else's deck: the cards in the middle, the text list on the right.
+  if (!deck)
+    return (
+      <>
+        {switcher}
+        <section>
           <p>
             {isMe
               ? 'You didn’t submit a deck this round.'
               : `${viewing.name}’s deck isn’t visible yet. Other players’ decks from a round show up once that round ends.`}
           </p>
-        ) : (
-          <>
-            <h2 style={{ marginTop: 0 }}>
-              {isMe ? 'Your' : `${viewing.name}’s`} round {deck.round} deck ({deckSize(deck.cards)} cards)
-              {deck.locked ? ' · locked' : ''}
-            </h2>
-            {isMe && building && deck.locked && (
-              <p>
-                {waitingFor.length
-                  ? `Waiting for ${waitingFor.join(', ')} to lock ${waitingFor.length === 1 ? 'their deck' : 'their decks'}. Matches start once everyone has.`
-                  : 'Everyone has locked. Matches are starting.'}
-              </p>
-            )}
+        </section>
+      </>
+    );
+  return (
+    <>
+      {switcher}
+      {isMe && building && deck.locked && (
+        <section>
+          {waitingFor.length
+            ? `Waiting for ${waitingFor.join(', ')} to lock ${waitingFor.length === 1 ? 'their deck' : 'their decks'}. Matches start once everyone has.`
+            : 'Everyone has locked. Matches are starting.'}
+        </section>
+      )}
+      <div className="builder deckview">
+        <section>
+          <h2 style={{ marginTop: 0 }}>
+            {isMe ? 'Your' : `${viewing.name}’s`} round {deck.round} deck
+            {deck.locked ? <span className="muted"> · locked</span> : ''}
+          </h2>
+          <DeckVisual deck={deck.cards} info={info} />
+        </section>
+        <aside>
+          <section>
+            <h2 style={{ marginTop: 0 }}>{deckSize(deck.cards)} cards</h2>
             <p>
               <CopyDeck deck={deck.cards} />
             </p>
             <DeckListView deck={deck.cards} info={info} />
-            <div className="grid" style={{ marginTop: 12 }}>
-              {Object.entries(deck.cards).flatMap(([n, q]) =>
-                Array.from({ length: Math.min(q, 4) }, (_, i) => (
-                  <img key={n + i} src={info[n]?.img} alt={n} loading="lazy" />
-                )),
-              )}
-            </div>
-          </>
-        )}
-      </section>
+          </section>
+        </aside>
+      </div>
     </>
   );
 }

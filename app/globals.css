@@ -76,3 +76,17 @@ footer.site{font-size:.8rem;opacity:.7;margin:24px 0 8px;line-height:1.4}
 section table{display:block;overflow-x:auto;max-width:100%}
 section td,section th{padding:4px 10px 4px 0}
 @media(max-width:600px){body{padding:10px}section{padding:12px}h1{font-size:1.5rem}}
+.packtop{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:start;margin-bottom:12px}
+.grid.small{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.grid.small button{font-size:.8rem;padding:3px 6px}
+@media(max-width:600px){.packtop{grid-template-columns:1fr}.packtop .wrap{max-width:200px}}
+.deckview{grid-template-columns:minmax(0,1fr) 280px}
+.visual{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.visual .col{width:146px}
+.visual h3{font-size:.9rem;margin:0 0 6px}
+.stack .c{position:relative;margin-top:-118%;border-radius:4.5%;outline:none}
+.stack .c:first-child{margin-top:0}
+.stack .c:hover,.stack .c:focus{z-index:2}
+.stack .c img{display:block;width:100%;border-radius:4.5%;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.stack .c .noimg{aspect-ratio:488/680;border:1px solid var(--line);border-radius:4.5%;background:var(--panel);padding:6px;font-size:.8rem}
+.stack .c .q{position:absolute;top:8%;right:6px;background:rgba(0,0,0,.78);color:#fff;border-radius:10px;padding:0 7px;font:bold .8rem/1.5 sans-serif}

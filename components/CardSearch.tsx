@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { RARITIES, type Rarity } from '@/lib/packs';
+import { capitalize } from '@/lib/cardSort';
 
 interface Found {
   name: string;
@@ -9,19 +10,27 @@ interface Found {
   artist: string;
 }
 
-/** Live card search: 3+ letters, ~600 ms debounce, via our own server route. */
+/**
+ * Live card search: 3+ letters, ~600 ms debounce, via our own server route.
+ * With `onAdd` it adds cards (as the chosen rarity); with `onCover` it can set the pack art.
+ */
 export default function CardSearch({
+  label = 'Search cards',
   addAs,
   setAddAs,
   has,
   onAdd,
   onCover,
+  small,
 }: {
-  addAs: Rarity;
-  setAddAs: (r: Rarity) => void;
-  has: (name: string) => boolean;
-  onAdd: (c: Found) => void;
-  onCover: (c: Found) => void;
+  label?: string;
+  addAs?: Rarity;
+  setAddAs?: (r: Rarity) => void;
+  has?: (name: string) => boolean;
+  onAdd?: (c: Found) => void;
+  onCover?: (c: Found) => void;
+  /** Smaller result images, for the pack art search. */
+  small?: boolean;
 }) {
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Found[]>([]);
@@ -54,26 +63,28 @@ export default function CardSearch({
   return (
     <>
       <label>
-        Search cards{' '}
+        {label}{' '}
         <input type="search" placeholder="Start typing a name" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>{' '}
-      <label>
-        Add as{' '}
-        <select value={addAs} onChange={(e) => setAddAs(e.target.value as Rarity)}>
-          {RARITIES.map((r) => (
-            <option key={r} value={r}>
-              {r}
-            </option>
-          ))}
-        </select>
-      </label>
+      {onAdd && addAs && setAddAs && (
+        <label>
+          Add as{' '}
+          <select value={addAs} onChange={(e) => setAddAs(e.target.value as Rarity)}>
+            {RARITIES.map((r) => (
+              <option key={r} value={r}>
+                {capitalize(r)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <p role="status">{found}</p>
-      <div className="grid">
+      <div className={small ? 'grid small' : 'grid'}>
         {results.map((c) => (
           <div key={c.name}>
             <img src={c.img} alt={c.name} />
-            <button onClick={() => onAdd(c)}>{has(c.name) ? 'Added' : 'Add'}</button>{' '}
-            <button onClick={() => onCover(c)}>Use as pack art</button>
+            {onAdd && <button onClick={() => onAdd(c)}>{has?.(c.name) ? 'Added' : 'Add'}</button>}{' '}
+            {onCover && <button onClick={() => onCover(c)}>{onAdd ? 'Use as pack art' : 'Use this art'}</button>}
           </div>
         ))}
       </div>
