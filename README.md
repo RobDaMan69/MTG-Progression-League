@@ -59,7 +59,27 @@ Packs are still saved in the browser. To bring packs over from the prototype, us
 - Other players' decks from a round are visible once that round is complete (`can_see_deck`);
   collections follow the league's visibility setting, by round (`can_see_pulls`).
 - `lib/deck.ts`: the same checks in the browser for instant feedback, grouping, text export.
-- Not yet: pairings, results and standings (step 5), and catch-up packs (need standings).
+
+## Step 5: matches, standings, winning
+
+- `supabase/migrations/0008_matches.sql`: `matches` and `round_bonus` (catch-up packs).
+  Players only read them; every write goes through the functions below.
+- Pairings (`make_pairings`) run when the last player locks: players are shuffled, then the
+  circle method gives each up to `opponentsPerRound` different opponents. With an odd count,
+  whoever sits out a pass gets a bye (a win if `byeIsWin`) or, with `extra_match`, an extra
+  match against someone they haven't played that round.
+- `report_result()`: either player reports from their side (best of three needs the game
+  score). The other player confirms with `confirm_result()`, or reports something different,
+  which the first player then confirms. The creator can set or fix any result (`set_result()`).
+- When every match in the round is confirmed, the round is complete (so its decks become
+  visible) and `finish_round_if_done()` either opens the next round, with catch-up packs for
+  players at least `behindBy` wins behind the leader, or decides the league.
+- Winning: the most wins at or over `winsToWin`. A tie goes to the league's tiebreak
+  (head to head, fewest losses, shared, or a playoff). If head to head or fewest losses is still
+  tied, or the rule is playoff, the tied players play a playoff round with their latest decks;
+  playoff results don't count in the standings.
+- Matches tab: your matches with report and confirm, the standings, every round's results, and
+  the creator's fix controls.
 
 ## Tests
 

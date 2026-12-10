@@ -1,6 +1,5 @@
-import { getLeague, getLeaguePacks } from '@/lib/leagueData';
+import { getLeague, getLeaguePacks, getRoundProgress } from '@/lib/leagueData';
 import { supabaseServer } from '@/lib/supabase/server';
-import { packsForRound } from '@/lib/settings';
 import OpenPacks from '@/components/OpenPacks';
 
 export default async function OpenPage({ params }: { params: Promise<{ id: string }> }) {
@@ -18,6 +17,8 @@ export default async function OpenPage({ params }: { params: Promise<{ id: strin
     .eq('league_id', id)
     .eq('user_id', league.me)
     .eq('round', league.current_round);
+  // Includes any catch-up packs.
+  const allowed = (await getRoundProgress(id)).get(league.me)?.allowed ?? 0;
   const perType: Record<string, number> = {};
   for (const o of mine ?? []) perType[o.league_pack_id] = (perType[o.league_pack_id] ?? 0) + 1;
 
@@ -27,7 +28,7 @@ export default async function OpenPage({ params }: { params: Promise<{ id: strin
       round={league.current_round}
       packs={packs}
       opened={mine?.length ?? 0}
-      allowed={packsForRound(league.settings, league.current_round)}
+      allowed={allowed}
       perType={perType}
       maxPerType={league.settings.packChoice === 'limited' ? league.settings.maxPerPackType : null}
     />

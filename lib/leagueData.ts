@@ -9,15 +9,23 @@ export async function getLeague(id: string) {
   const db = await supabaseServer();
   const { data: user } = await db.auth.getUser();
   if (!user.user) return null;
-  const { data: l } = await db
-    .from('leagues')
-    .select('id, name, creator_id, status, invite_code, settings, created_at, current_round')
-    .eq('id', id)
-    .maybeSingle();
-  if (!l) return null;
+  // '*' so the page still loads before the latest migration has been run.
+  const { data } = await db.from('leagues').select('*').eq('id', id).maybeSingle();
+  if (!data) return null;
+  const l = data as {
+    id: string;
+    name: string;
+    creator_id: string;
+    status: 'setup' | 'active' | 'complete';
+    invite_code: string;
+    settings: unknown;
+    created_at: string;
+    current_round: number;
+    winner_ids?: string[] | null;
+  };
   const { data: round } = await db
     .from('rounds')
-    .select('number, state')
+    .select('*')
     .eq('league_id', id)
     .eq('number', l.current_round)
     .maybeSingle();
@@ -32,7 +40,13 @@ export async function getLeague(id: string) {
     isCreator: l.creator_id === user.user.id,
     me: user.user.id,
     inSetup: l.status === 'setup',
-    round: round as { number: number; state: 'opening' | 'building' | 'playing' | 'complete' } | null,
+    round: round as {
+      number: number;
+      state: 'opening' | 'building' | 'playing' | 'complete';
+      // undefined until migration 0008 has run
+      kind?: 'normal' | 'playoff';
+    } | null,
+    winners: (l.winner_ids ?? []) as string[],
     players: (players ?? []).map((p: any) => ({
       id: p.user_id as string,
       name: (Array.isArray(p.profiles) ? p.profiles[0] : p.profiles)?.display_name ?? 'Player',

@@ -176,3 +176,51 @@ export async function lockMyDeck(leagueId: string): Promise<Result> {
   revalidatePath(`/leagues/${leagueId}`, 'layout');
   return { ok: true };
 }
+
+/** Report a match from your side. Best of three also sends the game score. */
+export async function reportResult(
+  leagueId: string,
+  matchId: string,
+  outcome: 'win' | 'loss' | 'draw',
+  myGames: number | null,
+  theirGames: number | null,
+): Promise<Result> {
+  if (!uuid(leagueId) || !uuid(matchId)) return { ok: false, error: 'Unknown match.' };
+  if (!['win', 'loss', 'draw'].includes(outcome)) return { ok: false, error: 'Choose win, loss or draw.' };
+  const s = await supabaseServer();
+  const { error } = await s.rpc('report_result', {
+    p_match: matchId,
+    p_outcome: outcome,
+    p_my_games: myGames,
+    p_their_games: theirGames,
+  });
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath(`/leagues/${leagueId}`, 'layout');
+  return { ok: true };
+}
+
+/** Agree with the result your opponent reported. */
+export async function confirmResult(leagueId: string, matchId: string): Promise<Result> {
+  if (!uuid(leagueId) || !uuid(matchId)) return { ok: false, error: 'Unknown match.' };
+  const s = await supabaseServer();
+  const { error } = await s.rpc('confirm_result', { p_match: matchId });
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath(`/leagues/${leagueId}`, 'layout');
+  return { ok: true };
+}
+
+/** The creator sets or fixes a result. winner null: a draw (or a bye that isn't a win). */
+export async function setResult(
+  leagueId: string,
+  matchId: string,
+  winner: string | null,
+  gamesA: number | null,
+  gamesB: number | null,
+): Promise<Result> {
+  if (!uuid(leagueId) || !uuid(matchId) || (winner !== null && !uuid(winner))) return { ok: false, error: 'Unknown match.' };
+  const s = await supabaseServer();
+  const { error } = await s.rpc('set_result', { p_match: matchId, p_winner: winner, p_games_a: gamesA, p_games_b: gamesB });
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath(`/leagues/${leagueId}`, 'layout');
+  return { ok: true };
+}

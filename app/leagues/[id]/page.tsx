@@ -1,10 +1,12 @@
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { getLeague, getLeaguePacks, getRoundProgress } from '@/lib/leagueData';
-import { settingsProblems } from '@/lib/settings';
+import { packsForRound, settingsProblems } from '@/lib/settings';
 import StartLeague from '@/components/StartLeague';
 import { describeSettings } from '@/lib/describe';
 import { LeagueActions, PlayerButton, InviteBox } from '@/components/LeagueControls';
+import { getMatches, getStandings } from '@/lib/matches';
+import Standings, { Winners } from '@/components/Standings';
 
 export default async function LeaguePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -15,6 +17,15 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
   const s = league.settings;
   const short = league.players.length < s.minPlayers;
   const progress = league.inSetup ? null : await getRoundProgress(id);
+  const names = new Map(league.players.map((p) => [p.id, p.name]));
+  const standings = league.inSetup ? [] : await getStandings(id, names);
+  const playing = league.status === 'active' && league.round?.state === 'playing';
+  const openMatches = playing
+    ? (await getMatches(id)).filter(
+        (m) => m.round === league.round!.number && m.playerB && !m.confirmed && (m.playerA === league.me || m.playerB === league.me),
+      )
+    : [];
+  const playoff = league.round?.kind === 'playoff';
   const STATE: Record<string, string> = {
     opening: 'Opening packs',
     building: 'Building decks',
@@ -31,10 +42,12 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
   return (
     <>
       {league.isCreator && league.inSetup && <StartLeague leagueId={id} problems={startProblems} />}
-      {league.round && (
+      {league.status === 'complete' && <Winners winners={league.winners} name={(u) => names.get(u) ?? 'Player'} />}
+      {league.round && league.status === 'active' && (
         <section>
           <h2>
-            Round {league.round.number}: {STATE[league.round.state]}
+            Round {league.round.number}
+            {playoff ? ' (playoff)' : ''}: {STATE[league.round.state]}
           </h2>
           {league.round.state === 'opening' && (
             <p>
@@ -42,6 +55,14 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
               You can start building before you’ve opened everything, and change your deck until you lock it.
             </p>
           )}
+          {league.round.state === 'opening' && progress && (() => {
+            const extra = (progress.get(league.me)?.allowed ?? 0) - packsForRound(s, league.round.number);
+            return extra > 0 ? (
+              <p>
+                You’re behind the leader, so you get {extra} catch-up pack{extra === 1 ? '' : 's'} this round.
+              </p>
+            ) : null;
+          })()}
           {league.round.state === 'building' && (
             <p>
               <Link href={`/leagues/${id}/deck`}>Build your deck</Link>, save it, and lock it when you’re happy with it.
@@ -49,8 +70,21 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
           )}
           {league.round.state === 'playing' && (
             <p>
-              Everyone has locked their deck. Match pairings and result reporting come in the next update. Meanwhile you can{' '}
-              <Link href={`/leagues/${id}/deck`}>copy your deck list</Link> for Cockatrice or SpellTable.
+              {playoff
+                ? 'Players tied for the win play each other with their latest decks. '
+                : 'Everyone has locked their deck and the pairings are out. '}
+              {openMatches.length ? (
+                <>
+                  You have {openMatches.length} match{openMatches.length === 1 ? '' : 'es'} still to report or confirm on the{' '}
+                  <Link href={`/leagues/${id}/matches`}>Matches</Link> tab.
+                </>
+              ) : (
+                <>
+                  See the <Link href={`/leagues/${id}/matches`}>Matches</Link> tab. Your results are all in; the next round
+                  opens once everyone’s are.
+                </>
+              )}{' '}
+              <Link href={`/leagues/${id}/deck`}>Copy your deck list</Link> for Cockatrice or SpellTable.
             </p>
           )}
           {(league.round.state === 'opening' || league.round.state === 'building') && progress && (
@@ -63,6 +97,12 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
               })()}
             </p>
           )}
+        </section>
+      )}
+      {!league.inSetup && (
+        <section>
+          <h2>Standings</h2>
+          <Standings rows={standings} names={names} me={league.me} winsToWin={s.winsToWin} winners={league.winners} />
         </section>
       )}
       <section>
