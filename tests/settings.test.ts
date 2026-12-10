@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, normalizeSettings, packsForRound, settingsProblems } from '../lib/settings';
 
 describe('normalizeSettings', () => {
+  it('drops settings that no longer exist', () => {
+    expect(normalizeSettings({ disabledPackTypes: ['x'] })).toEqual(DEFAULT_SETTINGS);
+  });
+
   it('fills in defaults from nothing', () => {
     expect(normalizeSettings(undefined)).toEqual(DEFAULT_SETTINGS);
     expect(normalizeSettings({})).toEqual(DEFAULT_SETTINGS);
@@ -21,7 +25,6 @@ describe('normalizeSettings', () => {
       winsToWin: '7', maxPlayers: 9999, minPlayers: -3, opponentsPerRound: 2.6,
       matchFormat: 'bo3', tiebreak: 'coin flip', freeBasics: 'yes',
       packsByRound: [5, '4', -1, 'x'], catchUp: { enabled: true, packs: 2 },
-      disabledPackTypes: ['a', 'a', 3],
     });
     expect(s.winsToWin).toBe(7);
     expect(s.maxPlayers).toBe(64);
@@ -32,7 +35,6 @@ describe('normalizeSettings', () => {
     expect(s.freeBasics).toBe(true);
     expect(s.packsByRound).toEqual([5, 4, 0, 0]);
     expect(s.catchUp).toEqual({ enabled: true, behindBy: 3, packs: 2 });
-    expect(s.disabledPackTypes).toEqual(['a']);
   });
 });
 

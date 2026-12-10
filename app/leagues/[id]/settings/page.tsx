@@ -1,12 +1,12 @@
 import Link from 'next/link';
-import { getLeague, getPackTypes } from '@/lib/leagueData';
+import { getLeague, getLeaguePacks } from '@/lib/leagueData';
 import { describeSettings } from '@/lib/describe';
 import SettingsForm from '@/components/SettingsForm';
 
 export default async function SettingsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const league = (await getLeague(id))!;
-  const packs = await getPackTypes(id);
+  const packs = await getLeaguePacks(id);
 
   if (!league.isCreator || !league.inSetup)
     return (
@@ -28,12 +28,12 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
         leagueId={id}
         name={league.name}
         initial={league.settings}
-        packTypes={packs.map((p) => ({ id: p.id!, name: p.name }))}
+        packNames={packs.map((p) => p.name)}
         playersJoined={league.players.length}
       />
       {packs.length === 0 && (
         <p>
-          Next, <Link href={`/leagues/${id}/packs`}>design the league’s packs</Link>.
+          Next, <Link href={`/leagues/${id}/packs`}>choose which of your packs players can open</Link>.
         </p>
       )}
     </>

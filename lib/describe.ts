@@ -16,18 +16,18 @@ export const VISIBILITY_LABELS: Record<LeagueSettings['visibility'], string> = {
 };
 
 /** The league's rules in plain words, for players. */
-export function describeSettings(s: LeagueSettings, packTypes: { id?: string; name: string }[]): string[] {
+export function describeSettings(s: LeagueSettings, packTypes: { name: string }[]): string[] {
   const rounds = s.packsByRound;
   const later = rounds.length > 1 ? rounds.slice(1) : [];
   const packs =
     `Round 1: ${plural(rounds[0], 'pack')}` +
     later.map((n, i) => `, round ${i + 2}: ${n}`).join('') +
     (rounds.length > 1 ? `, and ${plural(rounds[rounds.length - 1], 'pack')} in each later round.` : ', and the same in each later round.');
-  const available = packTypes.filter((t) => !t.id || !s.disabledPackTypes.includes(t.id)).map((t) => t.name);
+  const available = packTypes.map((t) => t.name);
   return [
     `${s.minPlayers} to ${s.maxPlayers} players.`,
     packs,
-    available.length ? `Pack types to choose from: ${available.join(', ')}.` : 'No pack types are available yet.',
+    available.length ? `Pack types to choose from: ${available.join(', ')}.` : 'No packs have been chosen for this league yet.',
     s.packChoice === 'any'
       ? 'Players can pick any mix of pack types.'
       : `Players can pick at most ${plural(s.maxPerPackType, 'pack')} of each type per round.`,

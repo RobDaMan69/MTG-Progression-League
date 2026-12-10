@@ -64,13 +64,13 @@ export default function SettingsForm({
   leagueId,
   name: initialName,
   initial,
-  packTypes,
+  packNames,
   playersJoined,
 }: {
   leagueId: string;
   name: string;
   initial: LeagueSettings;
-  packTypes: { id: string; name: string }[];
+  packNames: string[];
   playersJoined: number;
 }) {
   const [name, setName] = useState(initialName);
@@ -156,31 +156,12 @@ export default function SettingsForm({
 
         <fieldset>
           <legend>Choosing packs</legend>
-          {packTypes.length ? (
-            <>
-              <p>Pack types players can choose:</p>
-              {packTypes.map((t) => (
-                <p key={t.id}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={!s.disabledPackTypes.includes(t.id)}
-                      onChange={(e) =>
-                        set({
-                          disabledPackTypes: e.target.checked
-                            ? s.disabledPackTypes.filter((x) => x !== t.id)
-                            : [...s.disabledPackTypes, t.id],
-                        })
-                      }
-                    />{' '}
-                    {t.name}
-                  </label>
-                </p>
-              ))}
-            </>
-          ) : (
-            <p className="muted">You haven’t designed any pack types yet. New pack types are available to players by default.</p>
-          )}
+          <p>
+            {packNames.length
+              ? `Packs players can open: ${packNames.join(', ')}.`
+              : 'No packs chosen yet.'}{' '}
+            <a href={`/leagues/${leagueId}/packs`}>Choose packs</a>
+          </p>
           <Radio
             name="packChoice"
             value={s.packChoice}
@@ -197,7 +178,7 @@ export default function SettingsForm({
               of each pack type per round.
             </p>
           )}
-          <p className="muted">Cards per pack are set for each pack type on the Packs tab.</p>
+          <p className="muted">Cards per pack are part of each pack’s design, in your pack collection.</p>
         </fieldset>
 
         <fieldset>

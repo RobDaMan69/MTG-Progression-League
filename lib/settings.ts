@@ -8,11 +8,10 @@ export interface LeagueSettings {
   maxPlayers: number;
   /** Packs each player opens: round 1 first. The last number repeats for later rounds. */
   packsByRound: number[];
-  /** 'any': choose any available pack types. 'limited': at most maxPerPackType of each per round. */
+  /** Which packs are available is stored separately (league_pack_types).
+   *  'any': choose any available pack types. 'limited': at most maxPerPackType of each per round. */
   packChoice: 'any' | 'limited';
   maxPerPackType: number;
-  /** Pack types players can't choose. New pack types are available by default. */
-  disabledPackTypes: string[];
   winsToWin: number;
   opponentsPerRound: number;
   oddPlayers: 'bye' | 'extra_match';
@@ -31,7 +30,6 @@ export const DEFAULT_SETTINGS: LeagueSettings = {
   packsByRound: [6, 3],
   packChoice: 'any',
   maxPerPackType: 2,
-  disabledPackTypes: [],
   winsToWin: 10,
   opponentsPerRound: 3,
   oddPlayers: 'bye',
@@ -86,9 +84,6 @@ export function normalizeSettings(raw: unknown): LeagueSettings {
     packsByRound: packs.length ? packs : [...d.packsByRound],
     packChoice: pick(s.packChoice, CHOICES.packChoice, d.packChoice),
     maxPerPackType: int(s.maxPerPackType, LIMITS.perType, d.maxPerPackType),
-    disabledPackTypes: Array.isArray(s.disabledPackTypes)
-      ? [...new Set(s.disabledPackTypes.filter((x: unknown): x is string => typeof x === 'string'))]
-      : [],
     winsToWin: int(s.winsToWin, LIMITS.wins, d.winsToWin),
     opponentsPerRound: int(s.opponentsPerRound, LIMITS.opponents, d.opponentsPerRound),
     oddPlayers: pick(s.oddPlayers, CHOICES.oddPlayers, d.oddPlayers),

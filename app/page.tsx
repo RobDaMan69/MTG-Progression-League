@@ -3,6 +3,8 @@ import { currentUser, supabaseServer } from '@/lib/supabase/server';
 import CreateLeagueForm from '@/components/CreateLeagueForm';
 import JoinForm from '@/components/JoinForm';
 import NameForm from '@/components/NameForm';
+import PackLibrary from '@/components/PackLibrary';
+import { getMyPacks } from '@/lib/leagueData';
 
 const STATUS = { setup: 'Setting up', active: 'In progress', complete: 'Finished' } as Record<string, string>;
 
@@ -30,8 +32,14 @@ export default async function Home() {
     .select('id, name, status, creator_id, league_players(count)')
     .order('created_at', { ascending: false });
 
+  const packs = await getMyPacks();
+
   return (
     <>
+      <h1>Your packs</h1>
+      <section>
+        <PackLibrary packs={packs} />
+      </section>
       <h1>Your leagues</h1>
       <section>
         {error && <p className="error">Your leagues couldn’t be loaded: {error.message}</p>}
@@ -61,7 +69,7 @@ export default async function Home() {
         <h2>You</h2>
         <NameForm name={user.name} />
         <p className="muted">
-          Signed in{user.email ? ` as ${user.email}` : ''}. Try packs without a league in the <Link href="/workshop">pack workshop</Link>.
+          Signed in{user.email ? ` as ${user.email}` : ''}.
         </p>
       </section>
     </>

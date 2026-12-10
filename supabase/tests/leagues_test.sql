@@ -69,7 +69,9 @@ select test.ok((select count(*) from league_players) = 2, 'member sees players')
 -- Bob is not the creator: no settings changes, no pack design.
 update leagues set name = 'Bob''s now';
 select test.ok((select name from leagues) = 'Friday league', 'player cannot rename');
-select test.must_fail($$select save_pack_type((select id from ids), null, '{"name":"x","size":15,"odds":{"common":{"g":1,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}},"cards":[]}')$$, 'row-level security');
+create temp table bobpack as select save_pack_type(null, '{"name":"Bob pack","size":15,"odds":{"common":{"g":1,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}},"cards":[]}') as id;
+grant all on bobpack to authenticated;
+select test.must_fail($$insert into league_pack_types (league_id, pack_type_id) select ids.id, bobpack.id from ids, bobpack$$, 'row-level security');
 
 -- Carol joins; Dave finds it full.
 select test.as_user('carol');
@@ -85,9 +87,9 @@ select test.must_fail($$select * from league_preview('X')$$, 'permission denied'
 select test.must_fail($$select count(*) from leagues$$, 'permission denied');
 set role authenticated;
 
--- Alice designs a pack: cards go into the cache too.
+-- Alice designs a pack in her collection: cards go into the cache too.
 select test.as_user('alice');
-create temp table pack as select save_pack_type((select id from ids), null, $j${
+create temp table pack as select save_pack_type(null, $j${
   "name": "Artifacts", "size": 15,
   "cover": {"art": "https://cards.scryfall.io/art_crop/a.jpg", "artist": "G. Rutkowski"},
   "odds": {"common":{"g":10,"w":70},"uncommon":{"g":3,"w":20},"rare":{"g":1,"w":8},"mythic":{"g":0,"w":2}},
@@ -96,27 +98,43 @@ create temp table pack as select save_pack_type((select id from ids), null, $j${
             {"name":"Juggernaut","img":"https://cards.scryfall.io/normal/j.jpg","rarity":"common"}]
 }$j$::jsonb) as id;
 grant all on pack to authenticated;
+select test.ok((select owner_id from pack_types where id = (select id from pack)) = auth.uid(), 'pack owned by alice');
 select test.ok((select count(*) from pack_type_cards) = 2, 'pack cards saved, duplicate dropped');
-select test.ok((select cover_artist from pack_types) = 'G. Rutkowski', 'cover saved');
+select test.ok((select cover_artist from pack_types where id = (select id from pack)) = 'G. Rutkowski', 'cover saved');
 select test.ok((select string_agg(card_name, ',' order by position) from pack_type_cards) = 'Sol Ring,Juggernaut', 'card order kept');
+select test.ok((select count(*) from pack_types) = 1, 'alice does not see bob''s pack');
+
+-- A second pack she keeps to herself.
+create temp table secret as select save_pack_type(null, '{"name":"Secret","size":5,"odds":{"common":{"g":1,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}},"cards":[]}') as id;
+grant all on secret to authenticated;
 
 -- Saving again replaces the card list.
-select save_pack_type((select id from ids), (select id from pack), $j${"name":"Artifacts 2","size":10,
-  "odds":{"common":{"g":1,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}},
+select save_pack_type((select id from pack), $j${"name":"Artifacts 2","size":10,"odds":{"common":{"g":1,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}},
   "cards":[{"name":"Sol Ring","img":"https://cards.scryfall.io/normal/s.jpg","rarity":"mythic"}]}$j$::jsonb);
 select test.ok((select string_agg(card_name || ':' || rarity, ',') from pack_type_cards) = 'Sol Ring:mythic', 'cards replaced');
-select test.ok((select name from pack_types) = 'Artifacts 2', 'pack renamed');
+select test.ok((select name from pack_types where id = (select id from pack)) = 'Artifacts 2', 'pack renamed');
 
 -- Bad data is refused.
-select test.must_fail($$select save_pack_type((select id from ids), null, '{"name":"x","size":15,"odds":{"common":{"g":1,"w":1}},"cards":[]}')$$, 'valid_odds|check');
-select test.must_fail($$select save_pack_type((select id from ids), null, '{"name":"x","size":15,"odds":{"common":{"g":1,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}},"cards":[{"name":"Evil","img":"https://evil.example/x.jpg","rarity":"rare"}]}')$$, 'check');
-select test.must_fail($$select save_pack_type((select id from ids), null, '{"name":"x","size":15,"odds":{"common":{"g":1,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}},"cards":[{"name":"Sol Ring","img":"https://cards.scryfall.io/n.jpg","rarity":"special"}]}')$$, 'check');
+select test.must_fail($$select save_pack_type(null, '{"name":"x","size":15,"odds":{"common":{"g":1,"w":1}},"cards":[]}')$$, 'valid_odds|check');
+select test.must_fail($$select save_pack_type(null, '{"name":"x","size":15,"odds":{"common":{"g":1,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}},"cards":[{"name":"Evil","img":"https://evil.example/x.jpg","rarity":"rare"}]}')$$, 'check');
+select test.must_fail($$select save_pack_type(null, '{"name":"x","size":15,"odds":{"common":{"g":1,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}},"cards":[{"name":"Sol Ring","img":"https://cards.scryfall.io/n.jpg","rarity":"special"}]}')$$, 'check');
 
--- Players see the packs; outsiders don't.
+-- She chooses Artifacts for the league.
+insert into league_pack_types (league_id, pack_type_id) select ids.id, pack.id from ids, pack;
+
+-- Players see the chosen pack only; outsiders see nothing.
 select test.as_user('bob');
-select test.ok((select count(*) from pack_types) = 1 and (select count(*) from pack_type_cards) = 1, 'player sees packs');
+select test.ok((select string_agg(name, ',') from pack_types where owner_id <> auth.uid()) = 'Artifacts 2', 'player sees only the chosen pack');
+select test.ok((select count(*) from pack_type_cards) = 1, 'player sees its cards');
+select test.ok((select count(*) from league_pack_types) = 1, 'player sees the league''s pack list');
+select test.must_fail($$select save_pack_type((select id from pack), '{"name":"mine now","size":15,"odds":{"common":{"g":1,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}},"cards":[]}')$$, 'can''t edit this pack');
+delete from league_pack_types;
+update pack_types set name = 'hacked';
+select test.ok((select count(*) from league_pack_types) = 1, 'player cannot remove league packs');
 select test.as_user('dave');
 select test.ok((select count(*) from pack_types) = 0 and (select count(*) from pack_type_cards) = 0, 'outsider sees no packs');
+select test.as_user('alice');
+select test.ok((select name from pack_types where id = (select id from pack)) = 'Artifacts 2', 'nobody else renamed it');
 
 -- Leaving and removing during setup.
 select test.as_user('alice');
@@ -129,6 +147,7 @@ delete from league_players where user_id = '00000000-0000-0000-0000-00000000000a
 select test.ok((select count(*) from league_players) = 2, 'player cannot remove others');
 delete from league_players where user_id = auth.uid();
 select test.ok((select count(*) from leagues) = 0, 'bob left and no longer sees the league');
+select test.ok((select count(*) from pack_types where owner_id <> auth.uid()) = 0, 'after leaving, bob no longer sees the league''s packs');
 
 -- Names: everyone signed in can read; only you can change yours.
 select test.as_user('dave');
@@ -147,6 +166,8 @@ reset role;
 select test.ok((select settings ->> 'winsToWin' from leagues) is null, 'settings frozen after start');
 set role authenticated;
 select test.as_user('alice');
-select test.must_fail($$select save_pack_type((select id from ids), (select id from pack), '{"name":"y","size":15,"odds":{"common":{"g":1,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}},"cards":[]}')$$, 'can''t edit this pack');
+select test.must_fail($$insert into league_pack_types (league_id, pack_type_id) select ids.id, secret.id from ids, secret$$, 'row-level security');
+delete from league_pack_types;
+select test.ok((select count(*) from league_pack_types) = 1, 'league packs frozen after start');
 reset role;
 select 'policy tests passed' as result;

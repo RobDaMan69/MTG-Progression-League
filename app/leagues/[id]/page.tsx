@@ -1,12 +1,12 @@
 import { headers } from 'next/headers';
-import { getLeague, getPackTypes } from '@/lib/leagueData';
+import { getLeague, getLeaguePacks } from '@/lib/leagueData';
 import { describeSettings } from '@/lib/describe';
 import { LeagueActions, PlayerButton, InviteBox } from '@/components/LeagueControls';
 
 export default async function LeaguePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const league = (await getLeague(id))!;
-  const packs = await getPackTypes(id);
+  const packs = await getLeaguePacks(id);
   const h = await headers();
   const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('host')}`;
   const s = league.settings;

@@ -18,7 +18,7 @@ export async function proxy(request: NextRequest) {
   });
   const { data } = await db.auth.getClaims();
   const path = request.nextUrl.pathname;
-  if (!data?.claims && (path.startsWith('/leagues') || path.startsWith('/join'))) {
+  if (!data?.claims && (path.startsWith('/leagues') || path.startsWith('/join') || path.startsWith('/packs'))) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     url.search = '?next=' + encodeURIComponent(path + request.nextUrl.search);

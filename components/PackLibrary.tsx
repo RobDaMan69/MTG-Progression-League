@@ -1,0 +1,114 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { freshPack, type Pack } from '@/lib/packs';
+import { parseBackup } from '@/lib/backup';
+import { downloadBackup } from '@/lib/download';
+import { savePackType } from '@/app/packs/actions';
+import { BROWSER_KEY } from './PackWorkshop';
+import PackWrapper from './PackWrapper';
+
+/** Your pack collection: open a pack to edit it, make new ones, import old ones. */
+export default function PackLibrary({ packs }: { packs: Pack[] }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [browserPacks, setBrowserPacks] = useState<Pack[]>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(BROWSER_KEY);
+      if (raw) setBrowserPacks(parseBackup(raw).filter((p) => p.cards.length || p.cover));
+    } catch {}
+  }, []);
+
+  const add = async (incoming: Pack[]) => {
+    setBusy(true);
+    let done = 0;
+    for (const p of incoming) {
+      setMsg(`Saving pack ${done + 1} of ${incoming.length}…`);
+      const r = await savePackType(null, p);
+      if (!r.ok) {
+        setMsg(`Could not save “${p.name}”: ${r.error}`);
+        break;
+      }
+      done++;
+    }
+    if (done === incoming.length) setMsg(`Added ${done} pack(s).`);
+    setBusy(false);
+    router.refresh();
+    return done === incoming.length;
+  };
+
+  const newPack = async () => {
+    setBusy(true);
+    const r = await savePackType(null, freshPack());
+    if (r.ok) router.push(`/packs/${r.id}`);
+    else {
+      setMsg(r.error);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="grid">
+        {packs.map((p) => (
+          <Link key={p.id} href={`/packs/${p.id}`} className="packlink" title={`Edit ${p.name}`}>
+            <PackWrapper pack={p} />
+            <span className="muted">
+              {p.size} per pack · {p.cards.length} cards
+            </span>
+          </Link>
+        ))}
+      </div>
+      {!packs.length && <p>You haven’t made any packs yet.</p>}
+      <p>
+        <button onClick={newPack} disabled={busy}>
+          New pack
+        </button>
+      </p>
+      {browserPacks.length > 0 && (
+        <p>
+          This browser has {browserPacks.length} pack(s) from the pack workshop ({browserPacks.map((x) => x.name).join(', ')}).{' '}
+          <button
+            disabled={busy}
+            onClick={async () => {
+              if (await add(browserPacks)) setBrowserPacks([]);
+            }}
+          >
+            Add them to your collection
+          </button>
+        </p>
+      )}
+      <p>
+        <button onClick={() => downloadBackup(packs)} disabled={!packs.length}>
+          Download all as a backup
+        </button>{' '}
+        <label>
+          Add packs from a backup{' '}
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".json,application/json"
+            disabled={busy}
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              try {
+                await add(parseBackup(await f.text()));
+              } catch (err: any) {
+                setMsg(err.message);
+              } finally {
+                if (fileInput.current) fileInput.current.value = '';
+              }
+            }}
+          />
+        </label>
+      </p>
+      <p role="status">{msg}</p>
+    </>
+  );
+}

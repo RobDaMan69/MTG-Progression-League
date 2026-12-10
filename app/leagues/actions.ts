@@ -2,21 +2,9 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { friendly, type Result } from '@/lib/errors';
 import { DEFAULT_SETTINGS, normalizeSettings, settingsProblems } from '@/lib/settings';
-import { parsePack } from '@/lib/backup';
 
-type Result<T = {}> = ({ ok: true } & T) | { ok: false; error: string };
-
-/** Turn database errors into something a person can act on. */
-const friendly = (e: { message?: string } | null | undefined) => {
-  const m = e?.message ?? 'Something went wrong.';
-  if (/permission denied for (table|function)/i.test(m)) return `The database isn’t fully set up (${m}).`;
-  if (/row-level security|permission denied/i.test(m))
-    return 'You don’t have permission to do that, or the league has already started.';
-  if (/does not exist/i.test(m)) return `The database isn’t set up yet (${m}).`;
-  if (/check constraint|violates/i.test(m)) return 'Some of that information isn’t valid.';
-  return m;
-};
 const denied = { message: 'permission denied' };
 const uuid = (x: unknown): x is string => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x);
 
@@ -95,26 +83,16 @@ export async function removePlayer(leagueId: string, userId: string): Promise<Re
   return { ok: true };
 }
 
-export async function savePackType(leagueId: string, id: string | null, pack: unknown): Promise<Result<{ id: string }>> {
-  if (!uuid(leagueId) || (id !== null && !uuid(id))) return { ok: false, error: 'Unknown pack.' };
-  let clean;
-  try {
-    clean = parsePack(pack);
-  } catch (e: any) {
-    return { ok: false, error: e.message };
-  }
-  clean.name = clean.name.trim().slice(0, 60) || 'Untitled pack';
+/** Allow (on) or stop allowing (off) one of your packs in a league you run, during setup. */
+export async function setLeaguePack(leagueId: string, packId: string, on: boolean): Promise<Result> {
+  if (!uuid(leagueId) || !uuid(packId)) return { ok: false, error: 'Unknown pack.' };
   const s = await supabaseServer();
-  const { data, error } = await s.rpc('save_pack_type', { p_league: leagueId, p_id: id, p_pack: clean });
+  const q = on
+    ? s.from('league_pack_types').upsert({ league_id: leagueId, pack_type_id: packId }, { ignoreDuplicates: true }).select('pack_type_id')
+    : s.from('league_pack_types').delete().eq('league_id', leagueId).eq('pack_type_id', packId).select('pack_type_id');
+  const { error } = await q;
   if (error) return { ok: false, error: friendly(error) };
-  return { ok: true, id: data as string };
-}
-
-export async function deletePackType(leagueId: string, id: string): Promise<Result> {
-  if (!uuid(leagueId) || !uuid(id)) return { ok: false, error: 'Unknown pack.' };
-  const s = await supabaseServer();
-  const { data, error } = await s.from('pack_types').delete().eq('id', id).eq('league_id', leagueId).select('id');
-  if (error || !data?.length) return { ok: false, error: friendly(error ?? denied) };
+  revalidatePath(`/leagues/${leagueId}`, 'layout');
   return { ok: true };
 }
 

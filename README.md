@@ -22,10 +22,14 @@ Packs are still saved in the browser. To bring packs over from the prototype, us
 - `lib/settings.ts`: every league rule with its default. Always read settings through
   `normalizeSettings()`. `lib/describe.ts` puts them into plain words for players.
 - `app/leagues/actions.ts`: server actions for leagues, settings, players and pack types.
-- Pack types are saved per league. `pack_types.odds` is a JSON column (guaranteed + weight
-  per rarity) rather than a separate `pack_type_odds` table.
-- `/workshop` is the step 1 sandbox, saved in the browser. A league's Packs tab offers to copy
-  those packs in.
+- Packs belong to the person who made them (their pack collection, on the home page;
+  `/packs/[id]` edits one). A league's creator chooses which of their packs players may open
+  (`league_pack_types`). `pack_types.odds` is a JSON column (guaranteed + weight per rarity)
+  rather than a separate `pack_type_odds` table.
+- Step 3 must copy a league's chosen packs when it starts, so later edits to a pack don't
+  change a league in progress.
+- `/workshop` is the step 1 sandbox for signed-out visitors, saved in the browser. The home
+  page offers to add those packs to your collection.
 
 ## Tests
 
