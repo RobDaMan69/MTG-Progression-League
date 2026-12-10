@@ -1,0 +1,123 @@
+/**
+ * Every league rule, chosen by the creator and stored on the league record
+ * (leagues.settings). Nothing here is hard-coded elsewhere: always read the
+ * league's settings through normalizeSettings().
+ */
+export interface LeagueSettings {
+  minPlayers: number;
+  maxPlayers: number;
+  /** Packs each player opens: round 1 first. The last number repeats for later rounds. */
+  packsByRound: number[];
+  /** 'any': choose any available pack types. 'limited': at most maxPerPackType of each per round. */
+  packChoice: 'any' | 'limited';
+  maxPerPackType: number;
+  /** Pack types players can't choose. New pack types are available by default. */
+  disabledPackTypes: string[];
+  winsToWin: number;
+  opponentsPerRound: number;
+  oddPlayers: 'bye' | 'extra_match';
+  byeIsWin: boolean;
+  minDeckSize: number;
+  freeBasics: boolean;
+  matchFormat: 'bo1' | 'bo3';
+  tiebreak: 'playoff' | 'head_to_head' | 'fewest_losses' | 'shared';
+  catchUp: { enabled: boolean; behindBy: number; packs: number };
+  visibility: 'always' | 'after_lock' | 'after_league';
+}
+
+export const DEFAULT_SETTINGS: LeagueSettings = {
+  minPlayers: 2,
+  maxPlayers: 8,
+  packsByRound: [6, 3],
+  packChoice: 'any',
+  maxPerPackType: 2,
+  disabledPackTypes: [],
+  winsToWin: 10,
+  opponentsPerRound: 3,
+  oddPlayers: 'bye',
+  byeIsWin: false,
+  minDeckSize: 40,
+  freeBasics: true,
+  matchFormat: 'bo1',
+  tiebreak: 'head_to_head',
+  catchUp: { enabled: false, behindBy: 3, packs: 1 },
+  visibility: 'after_lock',
+};
+
+export const LIMITS = {
+  players: [2, 64],
+  packs: [0, 50],
+  rounds: 30,
+  wins: [1, 100],
+  opponents: [1, 20],
+  deck: [1, 200],
+  behindBy: [1, 50],
+  catchUpPacks: [1, 10],
+  perType: [1, 50],
+} as const;
+
+export const CHOICES = {
+  packChoice: ['any', 'limited'],
+  oddPlayers: ['bye', 'extra_match'],
+  matchFormat: ['bo1', 'bo3'],
+  tiebreak: ['playoff', 'head_to_head', 'fewest_losses', 'shared'],
+  visibility: ['always', 'after_lock', 'after_league'],
+} as const;
+
+const int = (x: unknown, [lo, hi]: readonly [number, number], fallback: number) => {
+  const n = typeof x === 'number' ? x : typeof x === 'string' && x.trim() !== '' ? Number(x) : NaN;
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : fallback;
+};
+const pick = <T extends string>(x: unknown, options: readonly T[], fallback: T): T =>
+  options.includes(x as T) ? (x as T) : fallback;
+const bool = (x: unknown, fallback: boolean) => (typeof x === 'boolean' ? x : fallback);
+
+/** Turn whatever is stored (possibly old or partial) into complete settings. */
+export function normalizeSettings(raw: unknown): LeagueSettings {
+  const s = (raw && typeof raw === 'object' ? raw : {}) as Record<string, any>;
+  const d = DEFAULT_SETTINGS;
+  const packs = Array.isArray(s.packsByRound)
+    ? s.packsByRound.slice(0, LIMITS.rounds).map((n: unknown) => int(n, LIMITS.packs, 0))
+    : [];
+  const catchUp = s.catchUp && typeof s.catchUp === 'object' ? s.catchUp : {};
+  return {
+    minPlayers: int(s.minPlayers, LIMITS.players, d.minPlayers),
+    maxPlayers: int(s.maxPlayers, LIMITS.players, d.maxPlayers),
+    packsByRound: packs.length ? packs : [...d.packsByRound],
+    packChoice: pick(s.packChoice, CHOICES.packChoice, d.packChoice),
+    maxPerPackType: int(s.maxPerPackType, LIMITS.perType, d.maxPerPackType),
+    disabledPackTypes: Array.isArray(s.disabledPackTypes)
+      ? [...new Set(s.disabledPackTypes.filter((x: unknown): x is string => typeof x === 'string'))]
+      : [],
+    winsToWin: int(s.winsToWin, LIMITS.wins, d.winsToWin),
+    opponentsPerRound: int(s.opponentsPerRound, LIMITS.opponents, d.opponentsPerRound),
+    oddPlayers: pick(s.oddPlayers, CHOICES.oddPlayers, d.oddPlayers),
+    byeIsWin: bool(s.byeIsWin, d.byeIsWin),
+    minDeckSize: int(s.minDeckSize, LIMITS.deck, d.minDeckSize),
+    freeBasics: bool(s.freeBasics, d.freeBasics),
+    matchFormat: pick(s.matchFormat, CHOICES.matchFormat, d.matchFormat),
+    tiebreak: pick(s.tiebreak, CHOICES.tiebreak, d.tiebreak),
+    catchUp: {
+      enabled: bool(catchUp.enabled, d.catchUp.enabled),
+      behindBy: int(catchUp.behindBy, LIMITS.behindBy, d.catchUp.behindBy),
+      packs: int(catchUp.packs, LIMITS.catchUpPacks, d.catchUp.packs),
+    },
+    visibility: pick(s.visibility, CHOICES.visibility, d.visibility),
+  };
+}
+
+/** Problems that make a set of rules unusable. Empty when the settings are fine. */
+export function settingsProblems(s: LeagueSettings, playersJoined = 0): string[] {
+  const out: string[] = [];
+  if (s.minPlayers > s.maxPlayers) out.push('Minimum players can’t be more than maximum players.');
+  if (playersJoined > s.maxPlayers)
+    out.push(`${playersJoined} players have already joined, so the maximum can’t be lower than that.`);
+  if (s.opponentsPerRound > s.maxPlayers - 1)
+    out.push(`With at most ${s.maxPlayers} players, each player can face at most ${s.maxPlayers - 1} opponents per round.`);
+  if (s.packsByRound[0] < 1) out.push('Players need to open at least one pack in round 1.');
+  return out;
+}
+
+/** Packs each player opens in a given round (1-based). */
+export const packsForRound = (s: LeagueSettings, round: number) =>
+  s.packsByRound[Math.min(round, s.packsByRound.length) - 1];

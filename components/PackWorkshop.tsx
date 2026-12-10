@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { RARITIES, freshPack, type Pack, type Rarity } from '@/lib/packs';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { RARITIES, freshPack, type Card, type Pack, type Rarity } from '@/lib/packs';
 import { parseBackup } from '@/lib/backup';
+import { deletePackType, savePackType } from '@/app/leagues/actions';
 import PackWrapper from './PackWrapper';
 import Opener from './Opener';
 import CardSearch from './CardSearch';
@@ -15,47 +16,159 @@ interface Found {
   artist: string;
 }
 
-export default function PackWorkshop() {
-  const [packs, setPacks] = useState<Pack[]>([freshPack()]);
+/**
+ * The pack designer. Two modes:
+ * - no leagueId: a sandbox saved in this browser (step 1 behaviour);
+ * - leagueId: the league's pack types, saved to the database as you edit.
+ */
+export default function PackWorkshop({ leagueId, initialPacks }: { leagueId?: string; initialPacks?: Pack[] }) {
+  const online = !!leagueId;
+  const [packs, setPacks] = useState<Pack[]>(initialPacks ?? [freshPack()]);
   const [cur, setCur] = useState(0);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(online);
   const [addAs, setAddAs] = useState<Rarity>('common');
   const [list, setList] = useState('');
   const [status, setStatus] = useState('');
-  const [importing, setImporting] = useState(false);
+  const [saveState, setSaveState] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [browserPacks, setBrowserPacks] = useState<Pack[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
 
+  // ---- persistence: browser (sandbox)
   useEffect(() => {
+    let saved: Pack[] = [];
     try {
-      const saved = localStorage.getItem(KEY);
-      if (saved) setPacks(parseBackup(saved));
+      const raw = localStorage.getItem(KEY);
+      if (raw) saved = parseBackup(raw);
     } catch {
-      setStatus('Saved packs in this browser could not be read.');
+      if (!online) setStatus('Saved packs in this browser could not be read.');
     }
-    setLoaded(true);
-  }, []);
+    if (online) setBrowserPacks(saved.filter((p) => p.cards.length || p.cover));
+    else {
+      if (saved.length) setPacks(saved);
+      setLoaded(true);
+    }
+  }, [online]);
 
   useEffect(() => {
-    if (!loaded) return;
+    if (online || !loaded) return;
     try {
       localStorage.setItem(KEY, JSON.stringify(packs));
     } catch {
       setStatus('Could not save in this browser. Download a backup.');
     }
-  }, [packs, loaded]);
+  }, [packs, loaded, online]);
 
-  const p = packs[Math.min(cur, packs.length - 1)];
-  const update = (fn: (p: Pack) => Pack) => setPacks((all) => all.map((x, i) => (i === cur ? fn(x) : x)));
+  // ---- persistence: database (league). Edits are saved ~0.8 s after you stop.
+  const packsRef = useRef(packs);
+  packsRef.current = packs;
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const queue = useRef(Promise.resolve());
+  const pending = useRef(0);
+
+  const saveNow = useCallback(
+    (id: string) => {
+      pending.current++;
+      setSaveState('Saving…');
+      queue.current = queue.current.then(async () => {
+        const pack = packsRef.current.find((p) => p.id === id);
+        const r = pack ? await savePackType(leagueId!, id, pack) : { ok: true as const };
+        pending.current--;
+        if (!r.ok) setSaveState('Not saved: ' + r.error);
+        else if (!pending.current) setSaveState('All changes saved.');
+      });
+    },
+    [leagueId],
+  );
+
+  const scheduleSave = useCallback(
+    (id: string | undefined) => {
+      if (!online || !id) return;
+      clearTimeout(timers.current.get(id));
+      setSaveState('Unsaved changes…');
+      timers.current.set(
+        id,
+        setTimeout(() => {
+          timers.current.delete(id);
+          saveNow(id);
+        }, 800),
+      );
+    },
+    [online, saveNow],
+  );
+
+  useEffect(() => {
+    if (!online) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      if (timers.current.size || pending.current) e.preventDefault();
+    };
+    addEventListener('beforeunload', warn);
+    return () => removeEventListener('beforeunload', warn);
+  }, [online]);
+
+  // ---- editing
+  const p: Pack | undefined = packs[Math.min(cur, packs.length - 1)];
+  const changePack = (index: number, fn: (p: Pack) => Pack) => {
+    setPacks((all) => all.map((x, i) => (i === index ? fn(x) : x)));
+    scheduleSave(packsRef.current[index]?.id);
+  };
+  const update = (fn: (p: Pack) => Pack) => changePack(cur, fn);
   const setOdds = (r: Rarity, k: 'g' | 'w', v: string) =>
     update((x) => ({ ...x, odds: { ...x.odds, [r]: { ...x.odds[r], [k]: Math.max(0, Number(v) || 0) } } }));
 
   const addCard = (c: Found) =>
-    update((x) => (x.cards.some((y) => y.name === c.name) ? x : { ...x, cards: [...x.cards, { name: c.name, img: c.img, rarity: addAs }] }));
+    update((x) =>
+      x.cards.some((y) => y.name === c.name) ? x : { ...x, cards: [...x.cards, { name: c.name, img: c.img, rarity: addAs }] },
+    );
+
+  /** Add packs at the end; in a league, each one is saved first to get its id. */
+  const appendPacks = async (incoming: Pack[]) => {
+    if (!online) {
+      setPacks((all) => [...all, ...incoming]);
+      return true;
+    }
+    setBusy(true);
+    const added: Pack[] = [];
+    for (const [i, pk] of incoming.entries()) {
+      setSaveState(`Saving pack ${i + 1} of ${incoming.length}…`);
+      const r = await savePackType(leagueId!, null, pk);
+      if (!r.ok) {
+        setSaveState(`Could not save “${pk.name}”: ${r.error}`);
+        break;
+      }
+      added.push({ ...pk, id: r.id });
+    }
+    setPacks((all) => [...all, ...added]);
+    setBusy(false);
+    if (added.length === incoming.length) setSaveState('All changes saved.');
+    return added.length > 0;
+  };
+
+  const newPack = async () => {
+    const at = packs.length;
+    if (await appendPacks([freshPack()])) setCur(at);
+  };
+
+  const deletePack = async () => {
+    if (!p || !confirm(`Delete the pack “${p.name}”?`)) return;
+    if (online && p.id) {
+      clearTimeout(timers.current.get(p.id));
+      timers.current.delete(p.id);
+      const r = await deletePackType(leagueId!, p.id);
+      if (!r.ok) return setSaveState('Not deleted: ' + r.error);
+    }
+    const at = cur;
+    setPacks((all) => {
+      const rest = all.filter((_, i) => i !== at);
+      return rest.length || online ? rest : [freshPack()];
+    });
+    setCur(0);
+  };
 
   const importList = async () => {
     const names = list.split('\n').map((s) => s.trim()).filter(Boolean);
-    const packIndex = cur, rarity = addAs, failed: string[] = [], added: Pack['cards'] = [];
-    setImporting(true);
+    const packIndex = cur, rarity = addAs, failed: string[] = [], added: Card[] = [];
+    setBusy(true);
     for (const [i, n] of names.entries()) {
       setStatus(`Looking up ${i + 1} of ${names.length}`);
       try {
@@ -67,22 +180,20 @@ export default function PackWorkshop() {
         failed.push(`${n} (${e.message})`);
       }
     }
-    setPacks((all) =>
-      all.map((x, i) => {
-        if (i !== packIndex) return x;
-        const cards = [...x.cards];
-        for (const c of added) if (!cards.some((y) => y.name === c.name)) cards.push(c);
-        return { ...x, cards };
-      }),
-    );
-    setImporting(false);
+    changePack(packIndex, (x) => {
+      const cards = [...x.cards];
+      for (const c of added) if (!cards.some((y) => y.name === c.name)) cards.push(c);
+      return { ...x, cards };
+    });
+    setBusy(false);
     setList(failed.map((f) => f.replace(/ \([^()]*\)$/, '')).join('\n'));
     setStatus(failed.length ? 'Could not add: ' + failed.join(', ') : 'Cards added.');
   };
 
   const download = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(packs, null, 1)], { type: 'application/json' }));
+    const plain = packs.map(({ id, ...rest }) => rest);
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(plain, null, 1)], { type: 'application/json' }));
     a.download = 'packs.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -92,10 +203,14 @@ export default function PackWorkshop() {
     if (!file) return;
     try {
       const d = parseBackup(await file.text());
-      if (!confirm(`Replace your ${packs.length} pack(s) with the ${d.length} in this backup?`)) return;
-      setPacks(d);
-      setCur(0);
-      setStatus(`Restored ${d.length} pack(s).`);
+      if (online) {
+        if (await appendPacks(d)) setStatus(`Added ${d.length} pack(s) from the backup.`);
+      } else {
+        if (!confirm(`Replace your ${packs.length} pack(s) with the ${d.length} in this backup?`)) return;
+        setPacks(d);
+        setCur(0);
+        setStatus(`Restored ${d.length} pack(s).`);
+      }
     } catch (e: any) {
       setStatus(e.message);
     } finally {
@@ -103,45 +218,89 @@ export default function PackWorkshop() {
     }
   };
 
+  const copyFromBrowser = async () => {
+    if (await appendPacks(browserPacks)) {
+      setStatus(`Copied ${browserPacks.length} pack(s) from this browser.`);
+      setBrowserPacks([]);
+    }
+  };
+
+  const backupSection = (
+    <section>
+      {online && browserPacks.length > 0 && (
+        <p>
+          This browser has {browserPacks.length} pack(s) from the pack workshop ({browserPacks.map((x) => x.name).join(', ')}).{' '}
+          <button onClick={copyFromBrowser} disabled={busy}>
+            Copy them into this league
+          </button>
+        </p>
+      )}
+      <button onClick={download} disabled={!packs.length}>
+        Download backup
+      </button>{' '}
+      <label>
+        {online ? 'Add packs from a backup' : 'Restore backup'}{' '}
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".json,application/json"
+          onChange={(e) => restore(e.target.files?.[0])}
+          disabled={busy}
+        />
+      </label>
+    </section>
+  );
+
+  if (!p)
+    return (
+      <>
+        <section>
+          <p>This league has no pack types yet.</p>
+          <button onClick={newPack} disabled={busy}>
+            New pack
+          </button>
+          <p role="status">{saveState}</p>
+        </section>
+        {backupSection}
+      </>
+    );
+
   return (
     <>
-      <h1>Pack workshop</h1>
       <section>
         <select aria-label="Pack" value={cur} onChange={(e) => setCur(+e.target.value)}>
           {packs.map((x, i) => (
-            <option key={i} value={i}>
+            <option key={x.id ?? i} value={i}>
               {x.name}
             </option>
           ))}
         </select>{' '}
-        <button
-          onClick={() => {
-            setPacks((all) => [...all, freshPack()]);
-            setCur(packs.length);
-          }}
-        >
+        <button onClick={newPack} disabled={busy}>
           New pack
         </button>{' '}
-        <button
-          onClick={() => {
-            if (!confirm('Delete this pack?')) return;
-            setPacks((all) => (all.length > 1 ? all.filter((_, i) => i !== cur) : [freshPack()]));
-            setCur(0);
-          }}
-        >
+        <button onClick={deletePack} disabled={busy}>
           Delete pack
         </button>
+        {online && (
+          <span className="muted" role="status">
+            {' '}
+            {saveState}
+          </span>
+        )}
         <p>
           <label>
-            Name <input value={p.name} onChange={(e) => update((x) => ({ ...x, name: e.target.value }))} />
+            Name <input value={p.name} maxLength={60} onChange={(e) => update((x) => ({ ...x, name: e.target.value }))} />
           </label>{' '}
           <label>
             Cards per pack{' '}
             <input
               type="number"
               min={1}
+              max={100}
               value={p.size}
-              onChange={(e) => update((x) => ({ ...x, size: Math.max(1, Math.floor(Number(e.target.value) || 1)) }))}
+              onChange={(e) =>
+                update((x) => ({ ...x, size: Math.min(100, Math.max(1, Math.floor(Number(e.target.value) || 1))) }))
+              }
             />
           </label>
         </p>
@@ -153,6 +312,7 @@ export default function PackWorkshop() {
               <th>Rarity</th>
               <th>Guaranteed</th>
               <th>Weight</th>
+              <th>Cards</th>
             </tr>
             {RARITIES.map((r) => (
               <tr key={r}>
@@ -168,6 +328,7 @@ export default function PackWorkshop() {
                     />
                   </td>
                 ))}
+                <td>{p.cards.filter((c) => c.rarity === r).length}</td>
               </tr>
             ))}
           </tbody>
@@ -192,7 +353,7 @@ export default function PackWorkshop() {
           value={list}
           onChange={(e) => setList(e.target.value)}
         />
-        <button onClick={importList} disabled={importing}>
+        <button onClick={importList} disabled={busy}>
           Add cards
         </button>
         <p role="status">{status}</p>
@@ -227,15 +388,8 @@ export default function PackWorkshop() {
         </div>
       </section>
 
-      <Opener key={cur} pack={p} />
-
-      <section>
-        <button onClick={download}>Download backup</button>{' '}
-        <label>
-          Restore backup{' '}
-          <input ref={fileInput} type="file" accept=".json,application/json" onChange={(e) => restore(e.target.files?.[0])} />
-        </label>
-      </section>
+      <Opener key={p.id ?? cur} pack={p} />
+      {backupSection}
     </>
   );
 }

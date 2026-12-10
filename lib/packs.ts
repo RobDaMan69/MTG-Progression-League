@@ -17,6 +17,8 @@ export interface Cover {
 
 /** Same shape as the prototype's backup format. */
 export interface Pack {
+  /** Database id, once saved to a league. Not part of the backup format. */
+  id?: string;
   name: string;
   size: number;
   cover?: Cover;
