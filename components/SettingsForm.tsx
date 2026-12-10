@@ -124,6 +124,30 @@ export default function SettingsForm({
 
         <fieldset>
           <legend>Packs per round</legend>
+          <Radio
+            name="openingMode"
+            value={s.openingMode}
+            onChange={(v) => set({ openingMode: v })}
+            options={[
+              ['free', 'Players choose any of the league’s packs'],
+              ['master', 'Each round starts with Master Packs, whose rares and mythics unlock which packs players can open'],
+            ]}
+          />
+          {s.openingMode === 'master' && (
+            <>
+              <p>
+                Every player first opens{' '}
+                <Num label="Master Packs per round" value={s.masterPacks} range={LIMITS.masterPacks} onChange={(n) => set({ masterPacks: n })} />{' '}
+                Master Pack(s) each round. Each rare or mythic they pull unlocks every pack that card is in. Then they open the
+                packs below, in any mix of unlocked packs.
+              </p>
+              <p className="muted">
+                Add your Master Pack on the Packs tab, and give it at least 1 guaranteed rare (or mythic) in its odds. In this
+                league it holds one copy of every card from the league’s other packs.
+              </p>
+            </>
+          )}
+          {s.openingMode === 'master' && <p>Then, after the Master Packs:</p>}
           {rounds.map((n, i) => (
             <p key={i}>
               Round {i + 1}

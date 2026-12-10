@@ -36,6 +36,8 @@ describe('normalizeSettings', () => {
     expect(s.packsByRound).toEqual([5, 4, 0, 0]);
     expect(s.catchUp).toEqual({ enabled: true, behindBy: 3, packs: 2 });
     expect(normalizeSettings({}).rewards).toEqual({ unbeatenPacks: 1, winlessCrafts: 1 });
+    expect(normalizeSettings({}).openingMode).toBe('free');
+    expect(normalizeSettings({ openingMode: 'master', masterPacks: 0 })).toMatchObject({ openingMode: 'master', masterPacks: 1 });
     expect(normalizeSettings({ rewards: { unbeatenPacks: 9, winlessCrafts: 0 } }).rewards).toEqual({ unbeatenPacks: 5, winlessCrafts: 0 });
   });
 });

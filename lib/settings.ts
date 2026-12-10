@@ -8,6 +8,10 @@ export interface LeagueSettings {
   maxPlayers: number;
   /** Packs each player opens: round 1 first. The last number repeats for later rounds. */
   packsByRound: number[];
+  /** 'free': players open any packs. 'master': each round starts with masterPacks Master Packs, and
+   *  their rares and mythics unlock which packs the player can open for the rest of the round (packsByRound). */
+  openingMode: 'free' | 'master';
+  masterPacks: number;
   /** Which packs are available is stored separately (league_pack_types).
    *  'any': choose any available pack types. 'limited': at most maxPerPackType of each per round. */
   packChoice: 'any' | 'limited';
@@ -32,6 +36,8 @@ export const DEFAULT_SETTINGS: LeagueSettings = {
   minPlayers: 2,
   maxPlayers: 8,
   packsByRound: [6, 3],
+  openingMode: 'free',
+  masterPacks: 2,
   packChoice: 'any',
   maxPerPackType: 2,
   winsToWin: 10,
@@ -57,11 +63,13 @@ export const LIMITS = {
   behindBy: [1, 50],
   catchUpPacks: [1, 10],
   rewards: [0, 5],
+  masterPacks: [1, 10],
   perType: [1, 50],
 } as const;
 
 export const CHOICES = {
   packChoice: ['any', 'limited'],
+  openingMode: ['free', 'master'],
   oddPlayers: ['bye', 'extra_match'],
   matchFormat: ['bo1', 'bo3'],
   tiebreak: ['playoff', 'head_to_head', 'fewest_losses', 'shared'],
@@ -89,6 +97,8 @@ export function normalizeSettings(raw: unknown): LeagueSettings {
     minPlayers: int(s.minPlayers, LIMITS.players, d.minPlayers),
     maxPlayers: int(s.maxPlayers, LIMITS.players, d.maxPlayers),
     packsByRound: packs.length ? packs : [...d.packsByRound],
+    openingMode: pick(s.openingMode, CHOICES.openingMode, d.openingMode),
+    masterPacks: int(s.masterPacks, LIMITS.masterPacks, d.masterPacks),
     packChoice: pick(s.packChoice, CHOICES.packChoice, d.packChoice),
     maxPerPackType: int(s.maxPerPackType, LIMITS.perType, d.maxPerPackType),
     winsToWin: int(s.winsToWin, LIMITS.wins, d.winsToWin),
@@ -120,7 +130,7 @@ export function settingsProblems(s: LeagueSettings, playersJoined = 0): string[]
     out.push(`${playersJoined} players have already joined, so the maximum can’t be lower than that.`);
   if (s.opponentsPerRound > s.maxPlayers - 1)
     out.push(`With at most ${s.maxPlayers} players, each player can face at most ${s.maxPlayers - 1} opponents per round.`);
-  if (s.packsByRound[0] < 1) out.push('Players need to open at least one pack in round 1.');
+  if (s.packsByRound[0] < 1 && s.openingMode === 'free') out.push('Players need to open at least one pack in round 1.');
   return out;
 }
 

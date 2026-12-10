@@ -26,7 +26,12 @@ export function describeSettings(s: LeagueSettings, packTypes: { name: string }[
   const available = packTypes.map((t) => t.name);
   return [
     `${s.minPlayers} to ${s.maxPlayers} players.`,
-    packs,
+    ...(s.openingMode === 'master'
+      ? [
+          `Each round starts with ${plural(s.masterPacks, 'Master Pack')}. Every rare or mythic you pull from them unlocks the packs that card is in; your other packs that round can be any mix of unlocked packs.`,
+          'Other packs: ' + packs.charAt(0).toLowerCase() + packs.slice(1),
+        ]
+      : [packs]),
     available.length ? `Pack types to choose from: ${available.join(', ')}.` : 'No packs have been chosen for this league yet.',
     s.packChoice === 'any'
       ? 'Players can pick any mix of pack types.'

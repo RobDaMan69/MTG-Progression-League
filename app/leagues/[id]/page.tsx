@@ -47,7 +47,17 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
   const startProblems = [
     ...(short ? [`At least ${s.minPlayers} players need to join (${league.players.length} so far).`] : []),
     ...(packs.length ? [] : ['Choose at least one pack on the Packs tab.']),
-    ...packs.filter((p) => !p.cards.length).map((p) => `The pack “${p.name}” has no cards yet.`),
+    ...packs.filter((p) => !p.cards.length && !p.master).map((p) => `The pack “${p.name}” has no cards yet.`),
+    ...(s.openingMode === 'master'
+      ? (() => {
+          const m = packs.find((p) => p.master);
+          if (!m) return ['This league starts each round with Master Packs: add your Master Pack on the Packs tab.'];
+          const out: string[] = [];
+          if (packs.length < 2) out.push('Add at least one pack besides the Master Pack.');
+          if (m.odds.rare.g + m.odds.mythic.g < 1) out.push('The Master Pack has to guarantee at least 1 rare or mythic (in its odds).');
+          return out;
+        })()
+      : []),
     ...settingsProblems(s, league.players.length),
   ];
 
@@ -68,7 +78,7 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
             </p>
           )}
           {league.round.state === 'opening' && progress && (() => {
-            const extra = (progress.get(league.me)?.allowed ?? 0) - packsForRound(s, league.round.number);
+            const extra = (progress.get(league.me)?.allowed ?? 0) - packsForRound(s, league.round.number) - (s.openingMode === 'master' ? s.masterPacks : 0);
             return extra > 0 ? (
               <p>
                 You get {extra} extra pack{extra === 1 ? '' : 's'} this round. See <Link href={`/leagues/${id}/open`}>Open packs</Link>.

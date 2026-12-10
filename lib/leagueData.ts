@@ -102,7 +102,7 @@ export async function getLeaguePacks(leagueId: string, started = false): Promise
   if (started) {
     const { data } = await db
       .from('league_packs')
-      .select('id, name, size, odds, cover_art, cover_artist, position, league_pack_cards(card_name, rarity, position, cards(img))')
+      .select('*, league_pack_cards(card_name, rarity, position, cards(img))')
       .eq('league_id', leagueId)
       .order('position');
     return (data ?? []).map((t: any) => toPack({ ...t, pack_type_cards: t.league_pack_cards }));

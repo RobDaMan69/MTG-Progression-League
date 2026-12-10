@@ -15,19 +15,26 @@ export default async function OpenPage({ params }: { params: Promise<{ id: strin
   if (state !== 'opening' && state !== 'building') return <section>Pack opening is closed for round {round}.</section>;
 
   const db = await supabaseServer();
-  const [packs, progress, { data: mine }, { data: crafts }, { data: bonus }] = await Promise.all([
+  const masterMode = league.settings.openingMode === 'master';
+  const [packs, progress, { data: mine }, { data: crafts }, { data: bonus }, { data: unlocks }] = await Promise.all([
     getLeaguePacks(id, true),
     getRoundProgress(id),
     db.from('opened_packs').select('league_pack_id').eq('league_id', id).eq('user_id', league.me).eq('round', round),
     // Missing table (migration 0010 not run yet) just means no crafts.
     db.from('crafts').select('card_name').eq('league_id', id).eq('user_id', league.me).eq('round', round),
     db.from('round_bonus').select('*').eq('league_id', id).eq('user_id', league.me).eq('round', round).maybeSingle(),
+    masterMode
+      ? db.rpc('unlocked_packs', { p_league: id, p_user: league.me, p_round: round })
+      : Promise.resolve({ data: [] as { league_pack_id: string; card_name: string }[] }),
   ]);
+  const unlocked: Record<string, string[]> = {};
+  for (const u of (unlocks ?? []) as { league_pack_id: string; card_name: string }[])
+    unlocked[u.league_pack_id] = [...(unlocked[u.league_pack_id] ?? []), u.card_name].sort();
   const me = progress.get(league.me);
   const allowed = me?.allowed ?? 0;
   const perType: Record<string, number> = {};
   for (const o of mine ?? []) perType[o.league_pack_id] = (perType[o.league_pack_id] ?? 0) + 1;
-  const extra = allowed - packsForRound(league.settings, round);
+  const extra = allowed - packsForRound(league.settings, round) - (masterMode ? league.settings.masterPacks : 0);
   const reasons: string[] = (bonus?.reasons ?? []).map((r: string) => REASONS[r]).filter(Boolean);
 
   return (
@@ -56,6 +63,7 @@ export default async function OpenPage({ params }: { params: Promise<{ id: strin
           allowed={allowed}
           perType={perType}
           maxPerType={league.settings.packChoice === 'limited' ? league.settings.maxPerPackType : null}
+          master={masterMode ? { count: league.settings.masterPacks, unlocked } : undefined}
         />
       ) : (
         <section>Everyone has opened their packs for round {round}.</section>

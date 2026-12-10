@@ -90,3 +90,4 @@ section td,section th{padding:4px 10px 4px 0}
 .stack .c img{display:block;width:100%;border-radius:4.5%;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .stack .c .noimg{aspect-ratio:488/680;border:1px solid var(--line);border-radius:4.5%;background:var(--panel);padding:6px;font-size:.8rem}
 .stack .c .q{position:absolute;top:8%;right:6px;background:rgba(0,0,0,.78);color:#fff;border-radius:10px;padding:0 7px;font:bold .8rem/1.5 sans-serif}
+.packlink.locked .booster{filter:grayscale(.85) brightness(.8)}

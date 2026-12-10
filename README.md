@@ -102,6 +102,15 @@ Packs are still saved in the browser. To bring packs over from the prototype, us
 - `create_master_pack()` makes the designer's Master Pack; `sync_master_pack()` rebuilds its
   cards whenever a pack is saved or deleted.
 
+## Master Pack rounds
+
+- `supabase/migrations/0011_master_pack_rounds.sql`, league setting `openingMode: 'master'` with
+  `masterPacks` per round. `start_league()` checks the league has a Master Pack that guarantees a
+  rare or mythic, and fills the league's copy with every card from the league's other packs.
+- `open_pack()` requires the Master Packs first, then only packs listed by `unlocked_packs()`:
+  each non-crafted rare or mythic pulled from a Master Pack this round unlocks every league pack
+  containing that card.
+
 ## Tests
 
 ```bash

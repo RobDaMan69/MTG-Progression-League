@@ -20,6 +20,7 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 - Number of players (min and max) and an invite link or code
 - Packs opened in round 1, and packs opened in each later round (allow a different number per round)
 - Which pack types are available, and whether each player can pick any of them or is limited per round
+- Opening mode: players pick any packs, or **Master Pack rounds**: each round every player first opens X Master Packs (each guarantees at least one rare or mythic). Every rare or mythic pulled unlocks all of the league's packs containing that card, and the rest of that round's packs are any mix of unlocked packs. In a league, the Master Pack holds one copy of every card from the league's other packs.
 - Cards per pack (per pack type)
 - Wins needed to win the league (default 10)
 - Opponents per round (default 3), and what to do with odd player counts (extra match or a bye)
