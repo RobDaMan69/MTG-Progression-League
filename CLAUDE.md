@@ -20,7 +20,7 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 - Number of players (min and max) and an invite link or code
 - Packs opened in round 1, and packs opened in each later round (allow a different number per round)
 - Which pack types are available, and whether each player can pick any of them or is limited per round
-- Opening mode: players pick any packs, or **Master Pack rounds**: each round every player first opens X Master Packs (each guarantees at least one rare or mythic). Every rare or mythic pulled unlocks all of the league's packs containing that card, and the rest of that round's packs are any mix of unlocked packs. In a league, the Master Pack holds one copy of every card from the league's other packs.
+- Opening mode: players pick any packs, or **Master Pack rounds** (the default: 4 Master Packs, then 4 unlocked packs each round): each round every player first opens X Master Packs (each guarantees at least one rare or mythic). Every rare or mythic pulled unlocks all of the league's packs containing that card, and the rest of that round's packs are any mix of unlocked packs. In a league, the Master Pack holds one copy of every card from the league's other packs.
 - Cards per pack (per pack type)
 - Wins needed to win the league (default 10)
 - Opponents per round (default 3), and what to do with odd player counts (extra match or a bye)
@@ -38,7 +38,11 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 - Every card has a rarity: common, uncommon, rare or mythic. The creator sets it per card.
 - Each rarity has a **guaranteed count** and a **weight**. Guaranteed cards are drawn first. Remaining slots pick a rarity in proportion to the weights, then a random card of that rarity. No duplicates within a pack. If a rarity runs out, skip it and renormalize.
 - Cover art is the Scryfall `art_crop` of a chosen card, with the artist credited, styled like a glossy plastic wrapper.
-- Opening animation: wrapper shakes, top rips off, cards fly out spinning, each labeled with its rarity. Respect `prefers-reduced-motion`.
+- Before opening, players can click any pack except the Master Pack to see its card list in a scrollable pop-up (✕ top right).
+- Opening: the pack floats to the centre of the screen, the player clicks it, it shakes, the top rips off and the cards unfold, each labeled with its rarity. Clicking outside the cards makes them dissipate. Players open one pack at a time or choose how many of each to open at once (up to what they have left).
+- In Master Pack rounds the Master Pack is the only pack shown until those are opened; then a summary shows the pulls and, on the right, the packs they unlocked; "Finished" shows all the packs.
+- Crafting shows a hammer striking the chosen card, then it spins and "CRAFTED!" appears with confetti and a fanfare.
+- Respect `prefers-reduced-motion` in all animations.
 
 ## Players
 

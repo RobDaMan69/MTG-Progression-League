@@ -27,6 +27,21 @@ export default async function OpenPage({ params }: { params: Promise<{ id: strin
       ? db.rpc('unlocked_packs', { p_league: id, p_user: league.me, p_round: round })
       : Promise.resolve({ data: [] as { league_pack_id: string; card_name: string }[] }),
   ]);
+  const masterPack = masterMode ? packs.find((p) => p.master) : undefined;
+  const { data: masterPulls } = masterPack
+    ? await db
+        .from('pulls')
+        .select('card_name, rarity, position, cards(img), opened_packs!inner(league_pack_id, opened_at)')
+        .eq('league_id', id)
+        .eq('user_id', league.me)
+        .eq('round', round)
+        .eq('opened_packs.league_pack_id', masterPack.id!)
+    : { data: [] };
+  const masterCards = ((masterPulls ?? []) as any[]).map((p) => ({
+    name: p.card_name as string,
+    rarity: p.rarity,
+    img: ((Array.isArray(p.cards) ? p.cards[0] : p.cards)?.img as string) ?? '',
+  }));
   const unlocked: Record<string, string[]> = {};
   for (const u of (unlocks ?? []) as { league_pack_id: string; card_name: string }[])
     unlocked[u.league_pack_id] = [...(unlocked[u.league_pack_id] ?? []), u.card_name].sort();
@@ -63,7 +78,7 @@ export default async function OpenPage({ params }: { params: Promise<{ id: strin
           allowed={allowed}
           perType={perType}
           maxPerType={league.settings.packChoice === 'limited' ? league.settings.maxPerPackType : null}
-          master={masterMode ? { count: league.settings.masterPacks, unlocked } : undefined}
+          master={masterMode ? { count: league.settings.masterPacks, unlocked, cards: masterCards } : undefined}
         />
       ) : (
         <section>Everyone has opened their packs for round {round}.</section>

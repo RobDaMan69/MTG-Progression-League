@@ -100,3 +100,51 @@ section td,section th{padding:4px 10px 4px 0}
 header.site .me{display:inline-flex;align-items:center;gap:8px}
 .avatarpick{display:flex;gap:16px;align-items:center;margin:8px 0}
 header.site a.me{color:inherit;text-decoration:none}
+
+/* ---------- overlays: pack contents, opening, crafting ---------- */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(5,10,8,.82);display:flex;align-items:center;justify-content:center;overflow:auto;padding:24px;box-sizing:border-box}
+.modal{position:relative;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;width:min(960px,100%);max-height:calc(100vh - 48px);overflow:auto;padding:20px;box-sizing:border-box;box-shadow:0 20px 60px #000a}
+.modal h2{margin-top:0;padding-right:40px}
+.modal .close{position:sticky;top:0;float:right;margin:-8px -8px 0 0;width:38px;height:38px;border-radius:50%;font-size:1.3rem;line-height:1;padding:0;z-index:2}
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;min-height:100%;justify-content:center;color:#fff;text-align:center}
+.stage .booster{margin:0;cursor:pointer}
+.stage .prompt{font-size:1.3rem;font-weight:bold;animation:pulse 1.4s ease-in-out infinite;text-shadow:0 2px 6px #000}
+@keyframes pulse{50%{opacity:.45}}
+.stage .count{position:absolute;top:-12px;right:-12px;z-index:3;background:#c4491b;color:#fff;border-radius:16px;padding:2px 10px;font-weight:bold;font-size:1.1rem}
+.packstack{position:relative}
+.packstack.many .booster{box-shadow:8px 8px 0 -2px #2a3a33,16px 16px 0 -4px #1d2a24}
+.spread{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;max-width:1100px;perspective:1200px}
+.pcard{width:min(180px,40vw);transform-style:preserve-3d}
+.pcard .faces{position:relative;transform-style:preserve-3d;aspect-ratio:488/680}
+.pcard .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:4.5%;overflow:hidden}
+.pcard .face img{width:100%;height:100%;display:block}
+.pcard .back{transform:rotateY(180deg);background:radial-gradient(ellipse at center,#7a4b2a 0 28%,#3b2414 29% 33%,#5a3a20 34% 60%,#2a1a0e 61%);border:6px solid #1a120b;box-sizing:border-box}
+.pcard .tag{color:#fff;text-shadow:0 1px 3px #000}
+.pcard .tag.uncommon{color:#bcd7e6}.pcard .tag.rare{color:#f2cf5b}.pcard .tag.mythic{color:#ff8f52}
+.pcard small{display:block;opacity:.75;font-size:.75rem}
+.stage .hint{opacity:.75;font-size:.9rem}
+.stage .error{background:#000a;padding:6px 12px;border-radius:6px}
+/* pack tiles on the opening page */
+.tile{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.tile .booster{margin:4px 0;transform:scale(.85);transition:transform .15s;cursor:zoom-in}
+.tile .booster:hover{transform:scale(.9)}
+.tile.locked .booster{filter:grayscale(.85) brightness(.75);cursor:zoom-in}
+.tile.master .booster{cursor:default}
+.stepper{display:inline-flex;align-items:center;gap:6px}
+.stepper button{padding:0 9px}
+.openbar{position:sticky;bottom:10px;z-index:5;display:flex;gap:12px;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 6px 20px #0006;margin-top:12px}
+.summary{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.summary aside{max-height:70vh;overflow:auto}
+.summary aside li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.summary aside .booster{transform:scale(.35);transform-origin:top left;margin:0;width:180px;height:260px}
+.summary aside .mini{width:63px;height:91px;flex:none;position:relative}
+.summary aside .mini .booster{position:absolute;top:0;left:0;margin:0;transform:scale(.35);transform-origin:top left;grid-column:auto}
+.grid .hot img{outline:3px solid #f2cf5b;outline-offset:2px}
+@media(max-width:760px){.summary{grid-template-columns:1fr}}
+/* crafting */
+.forge{position:relative;width:min(260px,60vw);margin-top:40px}
+.forge img.card{width:100%;display:block;border-radius:4.5%;box-shadow:0 0 30px #f2cf5b55}
+.hammer{position:absolute;right:-70px;top:-80px;font-size:110px;line-height:1;transform-origin:80% 80%;pointer-events:none;filter:drop-shadow(0 6px 8px #000)}
+.spark{position:absolute;width:10px;height:10px;border-radius:50%;background:#ffd36b;pointer-events:none;box-shadow:0 0 10px #ffb300}
+.crafted{font-size:clamp(2.4rem,8vw,4.5rem);font-weight:900;letter-spacing:.05em;color:#ffd36b;text-shadow:0 0 18px #ff9d00,0 4px 0 #8a4b00}
+.confetti{position:fixed;top:-20px;width:10px;height:16px;pointer-events:none;z-index:60}

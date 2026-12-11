@@ -119,6 +119,13 @@ Packs are still saved in the browser. To bring packs over from the prototype, us
   (`invite_player`, `cancel_invite`); invitees see `my_invites()` on the home page and
   `answer_invite()`. Joining by link clears an invite.
 - `delete_league()`: the creator deletes a league at any stage; everything cascades.
+- `supabase/migrations/0013_master_rounds_default.sql`: Master Pack rounds are now the default
+  (4 Master Packs, then 4 unlocked packs a round). Existing leagues keep the rules they had.
+- Opening UI (`components/opening/`): `PackContents` (pop-up card list for any pack except the
+  Master Pack), `RipStage` (pack floats to the centre, click to rip, cards unfold, click outside
+  to clear; opens one pack or a queue), `CraftStage` (hammer, spin, "CRAFTED!", confetti and a
+  WebAudio fanfare). `OpenPacks` runs Master Packs first, then a summary of the pulls and the
+  packs they unlocked, then the other packs.
 
 ## Tests
 

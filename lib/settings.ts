@@ -35,9 +35,9 @@ export interface LeagueSettings {
 export const DEFAULT_SETTINGS: LeagueSettings = {
   minPlayers: 2,
   maxPlayers: 8,
-  packsByRound: [6, 3],
-  openingMode: 'free',
-  masterPacks: 2,
+  packsByRound: [4],
+  openingMode: 'master',
+  masterPacks: 4,
   packChoice: 'any',
   maxPerPackType: 2,
   winsToWin: 10,

@@ -36,7 +36,8 @@ describe('normalizeSettings', () => {
     expect(s.packsByRound).toEqual([5, 4, 0, 0]);
     expect(s.catchUp).toEqual({ enabled: true, behindBy: 3, packs: 2 });
     expect(normalizeSettings({}).rewards).toEqual({ unbeatenPacks: 1, winlessCrafts: 1 });
-    expect(normalizeSettings({}).openingMode).toBe('free');
+    expect(normalizeSettings({})).toMatchObject({ openingMode: 'master', masterPacks: 4, packsByRound: [4] });
+    expect(normalizeSettings({ openingMode: 'free' }).openingMode).toBe('free');
     expect(normalizeSettings({ openingMode: 'master', masterPacks: 0 })).toMatchObject({ openingMode: 'master', masterPacks: 1 });
     expect(normalizeSettings({ rewards: { unbeatenPacks: 9, winlessCrafts: 0 } }).rewards).toEqual({ unbeatenPacks: 5, winlessCrafts: 0 });
   });
@@ -46,7 +47,7 @@ describe('settingsProblems', () => {
   it('accepts the defaults', () => expect(settingsProblems(DEFAULT_SETTINGS)).toEqual([]));
 
   it('catches impossible combinations', () => {
-    const s = { ...DEFAULT_SETTINGS, minPlayers: 6, maxPlayers: 4, opponentsPerRound: 5, packsByRound: [0] };
+    const s = { ...DEFAULT_SETTINGS, openingMode: 'free' as const, minPlayers: 6, maxPlayers: 4, opponentsPerRound: 5, packsByRound: [0] };
     expect(settingsProblems(s, 5)).toHaveLength(4);
   });
 });

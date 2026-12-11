@@ -2,7 +2,10 @@
 import { useState } from 'react';
 import type { Pack } from '@/lib/packs';
 import { capitalize } from '@/lib/cardSort';
+import { useRouter } from 'next/navigation';
 import { craftCard } from '@/app/leagues/actions';
+import type { Card } from '@/lib/packs';
+import CraftStage from './opening/CraftStage';
 
 /**
  * Crafting, earned by losing every match last round: pick any rare or mythic
@@ -25,6 +28,8 @@ export default function CraftPanel({
   const [packId, setPackId] = useState(openedPacks[0]?.id ?? '');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [forging, setForging] = useState<Card | null>(null);
+  const router = useRouter();
   const pack = openedPacks.find((p) => p.id === packId) ?? openedPacks[0];
   const choices = (pack?.cards ?? [])
     .filter((c) => c.rarity === 'rare' || c.rarity === 'mythic')
@@ -69,13 +74,11 @@ export default function CraftPanel({
                 <div className={'tag ' + c.rarity}>{capitalize(c.rarity)}</div>
                 <button
                   disabled={busy}
-                  onClick={async () => {
+                  onClick={() => {
                     if (!confirm(`Craft ${c.name}? It goes into your collection, and crafts can’t be undone.`)) return;
                     setBusy(true);
                     setMsg('');
-                    const r = await craftCard(leagueId, pack!.id!, c.name);
-                    setMsg(r.ok ? `Crafted ${c.name}. It’s in your collection.` : r.error);
-                    setBusy(false);
+                    setForging(c);
                   }}
                 >
                   Craft
@@ -86,6 +89,21 @@ export default function CraftPanel({
         </>
       )}
       <p role="status">{msg}</p>
+      {forging && (
+        <CraftStage
+          card={forging}
+          craft={async () => {
+            const r = await craftCard(leagueId, pack!.id!, forging.name);
+            return r.ok ? { ok: true } : { ok: false, error: r.error };
+          }}
+          onClose={(crafted) => {
+            if (crafted) setMsg(`Crafted ${forging.name}. It’s in your collection.`);
+            setForging(null);
+            setBusy(false);
+            router.refresh();
+          }}
+        />
+      )}
     </section>
   );
 }

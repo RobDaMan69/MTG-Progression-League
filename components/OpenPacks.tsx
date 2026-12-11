@@ -1,19 +1,37 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import type { Pack } from '@/lib/packs';
+import { useRouter } from 'next/navigation';
+import { RARITIES, type Card, type Pack } from '@/lib/packs';
+import { capitalize } from '@/lib/cardSort';
 import { openPack } from '@/app/leagues/actions';
-import Opener from './Opener';
 import PackWrapper from './PackWrapper';
+import PackContents from './opening/PackContents';
+import RipStage from './opening/RipStage';
 
-/** Choose a pack, rip it open. The server decides what's inside. */
+interface MasterInfo {
+  /** Master Packs per round. */
+  count: number;
+  /** Pack id -> the Master Pack cards that unlocked it. */
+  unlocked: Record<string, string[]>;
+  /** Everything pulled from Master Packs this round. */
+  cards: Card[];
+}
+
+const rank = (c: Card) => RARITIES.indexOf(c.rarity);
+
+/**
+ * The round's pack opening. In Master Pack rounds it goes in three steps:
+ * open the Master Packs (the only pack shown), look over what they gave and
+ * which packs that unlocked, then open the rest, one at a time or several at once.
+ */
 export default function OpenPacks({
   leagueId,
   round,
   packs,
-  opened: openedAtStart,
+  opened,
   allowed,
-  perType: perTypeAtStart,
+  perType,
   maxPerType,
   master,
 }: {
@@ -24,91 +42,245 @@ export default function OpenPacks({
   allowed: number;
   perType: Record<string, number>;
   maxPerType: number | null;
-  /** Master Pack rounds: how many Master Packs come first, and which packs (by id) the
-   *  rares and mythics pulled from them unlocked, with the cards that did it. */
-  master?: { count: number; unlocked: Record<string, string[]> };
+  master?: MasterInfo;
 }) {
-  const [opened, setOpened] = useState(openedAtStart);
-  const [perType, setPerType] = useState(perTypeAtStart);
-  const [current, setCurrent] = useState<{ pack: Pack; request: string } | null>(null);
+  const router = useRouter();
+  const [viewing, setViewing] = useState<Pack | null>(null);
+  const [queue, setQueue] = useState<Record<string, number>>({});
+  const [run, setRun] = useState<{ packs: Pack[]; requests: string[]; from: DOMRect | null } | null>(null);
+  const summaryKey = `masterSummaryDone:${leagueId}:${round}`;
+  const [summaryDone, setSummaryDone] = useState(true);
+  useEffect(() => setSummaryDone(localStorage.getItem(summaryKey) === '1'), [summaryKey]);
+
   const left = allowed - opened;
-  const typeFull = (p: Pack) => !p.master && maxPerType != null && (perType[p.id!] ?? 0) >= maxPerType;
   const masterPack = master ? packs.find((p) => p.master) : undefined;
   const mastersDone = masterPack ? (perType[masterPack.id!] ?? 0) : 0;
-  const mastersLeft = master ? master.count - mastersDone : 0;
-  /** Why a pack can't be opened right now, or null if it can. */
-  const blocked = (p: Pack): string | null => {
-    if (typeFull(p)) return 'Limit reached';
-    if (!master) return null;
-    if (p.master) return mastersLeft > 0 ? null : 'Done for this round';
-    if (mastersLeft > 0) return 'Open your Master Packs first';
-    return master.unlocked[p.id!] ? null : 'Locked';
+  const mastersLeft = master ? Math.max(0, master.count - mastersDone) : 0;
+  const phase = master && mastersLeft > 0 ? 'masters' : master && !summaryDone ? 'summary' : 'packs';
+  const others = packs.filter((p) => !(master && p.master));
+  const queued = Object.values(queue).reduce((n, q) => n + q, 0);
+
+  /** How many more of this pack can be opened (or queued) now. */
+  const room = (p: Pack) => {
+    if (master && p.master) return mastersLeft;
+    if (master && (mastersLeft > 0 || !master.unlocked[p.id!])) return 0;
+    const free = left - queued + (queue[p.id!] ?? 0);
+    const perTypeRoom = maxPerType == null ? Infinity : maxPerType - (perType[p.id!] ?? 0);
+    return Math.max(0, Math.min(free, perTypeRoom));
   };
-  const shown = master ? [...packs].sort((a, b) => Number(!!b.master) - Number(!!a.master)) : packs;
+  const why = (p: Pack) => {
+    if (master && !p.master && !master.unlocked[p.id!]) return 'Locked';
+    if (maxPerType != null && (perType[p.id!] ?? 0) >= maxPerType) return 'Limit reached';
+    return left <= 0 ? 'All opened' : null;
+  };
+
+  const start = (list: Pack[], el?: Element | null) => {
+    if (!list.length) return;
+    const box = el?.querySelector('.booster') ?? el;
+    setRun({ packs: list, requests: list.map(() => crypto.randomUUID()), from: box?.getBoundingClientRect() ?? null });
+  };
+  const openQueue = () =>
+    start(others.flatMap((p) => Array.from({ length: queue[p.id!] ?? 0 }, () => p)), document.querySelector('.openbar'));
+
+  const tile = (p: Pack) => {
+    const can = room(p);
+    const reason = can > 0 ? null : why(p);
+    const isMaster = !!(master && p.master);
+    return (
+      <div key={p.id} className={'tile' + (reason === 'Locked' ? ' locked' : '') + (p.master ? ' master' : '')} data-pack={p.id}>
+        <div
+          onClick={() => !p.master && setViewing(p)}
+          title={p.master ? undefined : `See what’s in ${p.name}`}
+          role={p.master ? undefined : 'button'}
+        >
+          <PackWrapper pack={p} />
+        </div>
+        <strong>{p.name}</strong>
+        <span className="muted">
+          {p.size} cards
+          {isMaster ? ` · ${mastersDone} of ${master!.count} opened` : ''}
+          {master?.unlocked[p.id!] && !p.master ? ` · unlocked by ${master.unlocked[p.id!].join(', ')}` : ''}
+          {!p.master && (
+            <>
+              {' · '}
+              <button className="link" onClick={() => setViewing(p)}>
+                see cards
+              </button>
+            </>
+          )}
+        </span>
+        {reason ? (
+          <button disabled>{reason}</button>
+        ) : (
+          <span>
+            <button onClick={(e) => start([p], (e.currentTarget as Element).closest('.tile'))}>Open 1</button>{' '}
+            {isMaster && can > 1 && (
+              <button onClick={(e) => start(Array.from({ length: can }, () => p), (e.currentTarget as Element).closest('.tile'))}>
+                Open all {can}
+              </button>
+            )}
+          </span>
+        )}
+        {!isMaster && !reason && left > 1 && (
+          <span className="stepper" aria-label={`Packs of ${p.name} to open together`}>
+            <button
+              className="step"
+              disabled={!queue[p.id!]}
+              onClick={() => setQueue((q) => ({ ...q, [p.id!]: Math.max(0, (q[p.id!] ?? 0) - 1) }))}
+              aria-label={`One fewer ${p.name}`}
+            >
+              −
+            </button>
+            <span>{queue[p.id!] ?? 0}</span>
+            <button
+              className="step"
+              disabled={(queue[p.id!] ?? 0) >= can}
+              onClick={() => setQueue((q) => ({ ...q, [p.id!]: (q[p.id!] ?? 0) + 1 }))}
+              aria-label={`One more ${p.name}`}
+            >
+              +
+            </button>
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  const unlocksOf = (name: string) =>
+    Object.entries(master?.unlocked ?? {})
+      .filter(([, cards]) => cards.includes(name))
+      .map(([id]) => packs.find((p) => p.id === id)?.name)
+      .filter(Boolean) as string[];
 
   return (
     <>
       <section>
         <p>
-          <strong>Round {round}.</strong> You’ve opened {opened} of {allowed} pack{allowed === 1 ? '' : 's'}.{' '}
+          <strong>Round {round}.</strong> You’ve opened {opened} of {allowed} pack{allowed === 1 ? '' : 's'}
+          {master ? `, including ${master.count} Master Pack${master.count === 1 ? '' : 's'}` : ''}.{' '}
           {left > 0 ? `${left} left to open.` : 'That’s all for this round.'}
           {maxPerType != null && ` At most ${maxPerType} of each pack per round.`}
         </p>
-        {master && left > 0 && (
-          <p>
-            {mastersLeft > 0
-              ? `Start with your Master Pack${master.count === 1 ? '' : 's'}: ${mastersLeft} left. Each rare or mythic you pull unlocks the packs that card is in.`
-              : Object.keys(master.unlocked).length
-                ? 'Your Master Pack rares and mythics unlocked the packs below. Open any mix of them.'
-                : 'Your Master Packs didn’t unlock any packs.'}
-          </p>
+
+        {phase === 'masters' && masterPack && (
+          <>
+            <p>
+              Start with your Master Pack{master!.count === 1 ? '' : 's'}. Every rare or mythic you pull unlocks the packs that
+              card is in, for the rest of this round.
+            </p>
+            <div className="grid">{tile(masterPack)}</div>
+          </>
         )}
-        {left <= 0 && (
-          <p>
-            See everything you pulled in your <Link href={`/leagues/${leagueId}/collection`}>collection</Link>.
-          </p>
-        )}
-        {left > 0 && (
-          <div className="grid">
-            {shown.map((p) => {
-              const why = blocked(p);
-              const by = master?.unlocked[p.id!];
-              return (
-                <div key={p.id} className={why === 'Locked' ? 'packlink locked' : 'packlink'}>
-                  <PackWrapper pack={p} />
-                  <button disabled={!!why} onClick={() => setCurrent({ pack: p, request: crypto.randomUUID() })}>
-                    {why ?? `Choose ${p.name}`}
-                  </button>
-                  <span className="muted">
-                    {p.size} cards
-                    {p.master && master ? ` · ${mastersDone} of ${master.count} opened` : ''}
-                    {by && !p.master ? ` · unlocked by ${by.join(', ')}` : ''}
-                  </span>
-                </div>
-              );
-            })}
+
+        {phase === 'summary' && master && (
+          <div className="summary">
+            <div>
+              <h2 style={{ marginTop: 0 }}>Your Master Pack pulls</h2>
+              <div className="grid">
+                {[...master.cards]
+                  .sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name))
+                  .map((c, i) => {
+                    const unlocks = c.rarity === 'rare' || c.rarity === 'mythic' ? unlocksOf(c.name) : [];
+                    return (
+                      <div key={c.name + i} className={unlocks.length ? 'hot' : ''}>
+                        <img src={c.img} alt={c.name} loading="lazy" />
+                        <div className={'tag ' + c.rarity}>{capitalize(c.rarity)}</div>
+                        {unlocks.length > 0 && <div className="muted">Unlocks {unlocks.join(', ')}</div>}
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+            <aside>
+              <h2 style={{ marginTop: 0 }}>Packs you unlocked</h2>
+              <ul className="plain">
+                {others
+                  .filter((p) => master.unlocked[p.id!])
+                  .map((p) => (
+                    <li key={p.id}>
+                      <div className="mini">
+                        <PackWrapper pack={p} />
+                      </div>
+                      <span>
+                        <strong>{p.name}</strong>
+                        <br />
+                        <span className="muted">by {master.unlocked[p.id!].join(', ')}</span>
+                        <br />
+                        <button className="link" onClick={() => setViewing(p)}>
+                          see cards
+                        </button>
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+              {!Object.keys(master.unlocked).length && <p>None this time.</p>}
+              <button
+                onClick={() => {
+                  localStorage.setItem(summaryKey, '1');
+                  setSummaryDone(true);
+                }}
+              >
+                Finished
+              </button>
+            </aside>
           </div>
         )}
+
+        {phase === 'packs' && (
+          <>
+            {master && (
+              <p>
+                Open any mix of the packs your Master Pack rares and mythics unlocked: one at a time, or set how many of each with
+                + and open them together.{' '}
+                <button
+                  className="link"
+                  onClick={() => {
+                    localStorage.removeItem(summaryKey);
+                    setSummaryDone(false);
+                  }}
+                >
+                  See your Master Pack pulls again
+                </button>
+              </p>
+            )}
+            {left <= 0 && (
+              <p>
+                See everything you pulled in your <Link href={`/leagues/${leagueId}/collection`}>collection</Link>.
+              </p>
+            )}
+            <div className="grid">{others.map(tile)}</div>
+            {queued > 0 && (
+              <div className="openbar">
+                <span>
+                  {queued} pack{queued === 1 ? '' : 's'} chosen
+                </span>
+                <button onClick={openQueue}>
+                  Open {queued} pack{queued === 1 ? '' : 's'}
+                </button>
+                <button className="link" onClick={() => setQueue({})}>
+                  Clear
+                </button>
+              </div>
+            )}
+          </>
+        )}
       </section>
-      {current && (
-        <section>
-          <h2>{current.pack.name}</h2>
-          <Opener
-            key={current.request}
-            pack={current.pack}
-            plain
-            once
-            label="Rip it open"
-            roll={async () => {
-              const r = await openPack(leagueId, current.pack.id!, current.request);
-              return r.ok ? { cards: r.cards } : { error: r.error };
-            }}
-            onOpened={() => {
-              setOpened((n) => n + 1);
-              setPerType((m) => ({ ...m, [current.pack.id!]: (m[current.pack.id!] ?? 0) + 1 }));
-            }}
-          />
-        </section>
+
+      {viewing && <PackContents pack={viewing} onClose={() => setViewing(null)} />}
+      {run && (
+        <RipStage
+          packs={run.packs}
+          from={run.from}
+          open={async (i) => {
+            const r = await openPack(leagueId, run.packs[i].id!, run.requests[i]);
+            return r.ok ? { cards: r.cards } : { error: r.error };
+          }}
+          onClose={() => {
+            setRun(null);
+            setQueue({});
+            router.refresh();
+          }}
+        />
       )}
     </>
   );
