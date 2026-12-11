@@ -91,7 +91,7 @@ export default async function Home() {
           </Link>
         </div>
         {user && (
-          <Link href="/history" className="pcard">
+          <Link href="/history" className="plcard">
             <span className="hex">{user.avatar ? <img src={user.avatar} alt="" /> : <span>{user.name[0]}</span>}</span>
             <span className="who">
               <span className="pname">{user.name}</span>

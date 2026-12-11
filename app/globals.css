@@ -250,17 +250,17 @@ button.big{font-size:1.2rem;padding:10px 22px}
 .mdicon .badge{position:absolute;top:-4px;right:2px;background:#e0283a;border-radius:10px;min-width:18px;padding:0 5px;font-size:.75rem;line-height:18px;text-align:center}
 .mdleft{position:relative;z-index:1;width:min(560px,92vw);padding:22px 0 90px 40px;display:flex;flex-direction:column;gap:22px}
 .mdlogo{width:240px}
-.pcard{display:flex;align-items:center;gap:14px;width:min(440px,100%);padding:8px 16px 8px 8px;color:#fff;text-decoration:none;
+.plcard{display:flex;align-items:center;gap:14px;width:min(440px,100%);padding:8px 16px 8px 8px;color:#fff;text-decoration:none;
   background:linear-gradient(90deg,#1c2138ee,#0d1020cc);border:2px solid var(--hl);box-shadow:0 0 14px color-mix(in srgb,var(--hl) 40%,transparent),inset 0 0 20px #0008;
   clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
-.pcard .hex{width:64px;height:72px;flex:none;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--hl);display:grid;place-items:center}
-.pcard .hex img,.pcard .hex span{width:58px;height:66px;object-fit:cover;clip-path:inherit;background:#222;display:grid;place-items:center;font-size:1.6rem}
-.pcard .who{flex:1;display:flex;flex-direction:column;gap:2px}
-.pcard .pname{font-weight:700;font-size:1.2rem;letter-spacing:.02em}
-.pcard .prec{font-size:.95rem;opacity:.85}
-.pcard .pbar{height:5px;background:#ffffff22;border-radius:3px;overflow:hidden;max-width:220px}
-.pcard .pbar span{display:block;height:100%;background:var(--hl)}
-.pcard .go{font-size:2rem;opacity:.8}
+.plcard .hex{width:64px;height:72px;flex:none;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--hl);display:grid;place-items:center}
+.plcard .hex img,.plcard .hex span{width:58px;height:66px;object-fit:cover;clip-path:inherit;background:#222;display:grid;place-items:center;font-size:1.6rem}
+.plcard .who{flex:1;display:flex;flex-direction:column;gap:2px}
+.plcard .pname{font-weight:700;font-size:1.2rem;letter-spacing:.02em}
+.plcard .prec{font-size:.95rem;opacity:.85}
+.plcard .pbar{height:5px;background:#ffffff22;border-radius:3px;overflow:hidden;max-width:220px}
+.plcard .pbar span{display:block;height:100%;background:var(--hl)}
+.plcard .go{font-size:2rem;opacity:.8}
 .mdmenu{display:flex;flex-direction:column;gap:6px}
 .mdmenu a{display:flex;align-items:baseline;gap:16px;padding:4px 0 4px 18px;border-left:4px solid var(--hl);color:#fff;text-decoration:none;font-weight:700;
   text-transform:uppercase;letter-spacing:.02em;font-size:clamp(1.8rem,3.6vw,2.6rem);line-height:1.15;text-shadow:0 3px 10px #000;transition:transform .2s,border-width .2s,text-shadow .2s}
@@ -323,7 +323,7 @@ html:has(.mdhome),body:has(.mdhome){overflow:hidden;height:100%}
 .mdleft{height:100vh;height:100dvh;box-sizing:border-box;padding-bottom:64px;gap:clamp(8px,2.2vh,22px)}
 .mdlogo{width:clamp(170px,18vw,250px);flex:none}
 .mdlogo a{display:block}
-.pcard,.mdmenu{flex:none}
+.plcard,.mdmenu{flex:none}
 .mdmenu a{font-size:clamp(1.3rem,4.2vh,2.6rem)}
 .mdmenu a.first{font-size:clamp(1.9rem,6.4vh,4rem)}
 .topics{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
@@ -387,13 +387,13 @@ nav.side a{border:0;border-left:3px solid color-mix(in srgb,var(--hl) 55%,transp
 nav.side a:hover{transform:translateX(4px);background:#ffffff0a;border-left-color:var(--hl)}
 nav.side a[aria-current]{border-left:6px solid var(--hl);box-shadow:none;background:linear-gradient(90deg,color-mix(in srgb,var(--hl) 24%,transparent),transparent);text-shadow:0 0 12px color-mix(in srgb,var(--hl) 60%,transparent)}
 nav.side .icon{color:var(--hl)}
-.pcard.small{width:auto;padding:5px 10px 5px 5px;gap:10px;box-shadow:0 0 10px color-mix(in srgb,var(--hl) 30%,transparent)}
-.pcard.small .hex{width:42px;height:48px}
-.pcard.small .hex img,.pcard.small .hex span{width:38px;height:44px;font-size:1.1rem}
-.pcard.small .pname{font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plcard.small{width:auto;padding:5px 10px 5px 5px;gap:10px;box-shadow:0 0 10px color-mix(in srgb,var(--hl) 30%,transparent)}
+.plcard.small .hex{width:42px;height:48px}
+.plcard.small .hex img,.plcard.small .hex span{width:38px;height:44px;font-size:1.1rem}
+.plcard.small .pname{font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 header.site{min-height:56px}
 .mdtop.inline{position:static;gap:22px}
 .mdtop.inline .mdicon .glyph{font-size:1.4rem}
-@media(max-width:800px){.pcard.small{display:none}.mdtop.inline{gap:16px}}
+@media(max-width:800px){.plcard.small{display:none}.mdtop.inline{gap:16px}}
 .artcredit{position:absolute;left:28px;bottom:8px;z-index:3;font:.75rem Georgia,serif;color:#ffffffaa;white-space:nowrap}
 @media(max-width:800px){.artcredit{bottom:44px;left:16px}}

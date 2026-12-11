@@ -45,7 +45,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Logo />
           </Link>
           {user && (
-            <Link href="/history" className="pcard small" title="Your history">
+            <Link href="/history" className="plcard small" title="Your history">
               <span className="hex">{user.avatar ? <img src={user.avatar} alt="" /> : <span>{user.name[0]}</span>}</span>
               <span className="pname">{user.name}</span>
             </Link>
