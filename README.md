@@ -196,4 +196,9 @@ Then open http://localhost:3000.
 - Links are `next/link` (prefetched when they scroll into view); pages that navigate after a save prefetch where
   they're going (`router.prefetch`). Long image grids load lazily.
 - Scryfall lookups that only matter later (artist credits) run with `after()`, once the response has gone.
+- Light on the machine, even on big, fast monitors: the background's slow drift is stepped 10 times a second
+  by `components/Ambient.tsx` (not CSS animations, which redraw at the display's full refresh rate); every
+  other effect moves with transforms only (no per-frame repaints, blurs or blend modes); panels don't blur
+  what's behind them; the home art's effects only run on the home screen; and everything ambient pauses
+  while the window isn't focused (e.g. a game in front) or after 3 minutes untouched.
 - Vercel's functions run in `iad1` (`regions` in `vercel.json`), next to the Supabase project in us-east-1.

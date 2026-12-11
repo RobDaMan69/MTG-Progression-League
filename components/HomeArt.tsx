@@ -91,7 +91,8 @@ export default function HomeArt({
   useEffect(() => {
     if (fixed || pool.length < 2) return;
     const t = setInterval(() => {
-      if (document.hidden) return;
+      // Hidden or paused (components/Ambient): keep the current card, decode nothing.
+      if (document.hidden || document.documentElement.hasAttribute('data-idle')) return;
       const next = pick();
       const img = new Image();
       img.src = next.art;

@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { currentUser, supabaseServer } from '@/lib/supabase/server';
 import MainMenu from '@/components/MainMenu';
 import HomeArt from '@/components/HomeArt';
+import Ambient from '@/components/Ambient';
 import './globals.css';
 
 const logoFont = Metamorphous({ weight: '400', subsets: ['latin'], variable: '--font-logo' });
@@ -36,6 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="stars far" />
           <div className="stars near" />
         </div>
+        <Ambient />
         <HomeArt
           fixed={user ? prefs.art : null}
           legal={

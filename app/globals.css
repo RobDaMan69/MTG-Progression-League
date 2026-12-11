@@ -1,7 +1,7 @@
 /* Ported from pack-workshop.html */
 :root{--bg:#0d0b1d;--panel:rgba(24,20,44,.78);--panel-solid:#1b1730;--ink:#f1e6cf;--line:#4a3f63;--go:#c8262b;--go-hi:#d55459;--go-lo:#8c1b1e;--hl:#c6f432;--gold:#f5b82e;--gold-soft:#e9c977;--link:#f3c75a;color-scheme:dark}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,serif}
-section{background:var(--panel);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 8px 30px #0006,inset 0 1px 0 #ffffff10;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+section{background:var(--panel);box-shadow:0 8px 30px #0006,inset 0 1px 0 #ffffff10;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
 input,select,textarea,button{font:inherit;color:inherit;background:#120f24;border:1px solid var(--line);border-radius:4px;padding:5px 8px}
 button,a.button{background:linear-gradient(180deg,var(--go-hi),var(--go) 60%,var(--go-lo));color:#fff7e0;border:1px solid var(--go-lo);box-shadow:inset 0 1px 0 #ffffff40,0 2px 6px #0007;cursor:pointer;text-shadow:0 1px 1px #0008;border-radius:6px}
 button:hover:not(:disabled),a.button:hover{filter:brightness(1.12)}
@@ -22,8 +22,8 @@ td,th{padding:3px 10px 3px 0;text-align:left}
 .bottom{clip-path:polygon(0 26%,20% 21%,40% 27%,60% 21%,80% 27%,100% 22%,100% 100%,0 100%)}
 .half{background-size:cover;background-position:center;align-items:end;text-shadow:0 2px 4px #000;overflow:hidden}
 .half::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#fff9 0 3px,#0006 3px 6px) top/100% 14px no-repeat,repeating-linear-gradient(90deg,#fff9 0 3px,#0006 3px 6px) bottom/100% 14px no-repeat,linear-gradient(90deg,#0008,#fff5 8%,transparent 18%,transparent 78%,#fff4 90%,#0008),linear-gradient(160deg,transparent 30%,#fff3 38%,transparent 44%,transparent 62%,#fff2 66%,transparent 72%)}
-.half::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,#fff9 50%,transparent 60%);background-size:300% 100%;animation:shine 3s ease-in-out infinite}
-@keyframes shine{from{background-position:100% 0}to{background-position:0 0}}
+.half::after{content:"";position:absolute;top:0;bottom:0;left:-200%;width:300%;background:linear-gradient(115deg,transparent 40%,#fff9 50%,transparent 60%);animation:shine 3s ease-in-out infinite;will-change:transform}
+@keyframes shine{from{transform:translateX(0)}to{transform:translateX(66.667%)}}
 @media(prefers-reduced-motion:reduce){.half::after{animation:none}}
 .half span{position:relative;z-index:1;margin-bottom:10px}
 .half small{display:block;font-size:.65rem;font-weight:normal}
@@ -178,16 +178,14 @@ h2{color:var(--gold-soft)}
 
 /* Ambient background: slow drifting nebulae and stars */
 .cosmos{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% 120%,#2a1240 0%,#120c26 45%,#07060f 100%)}
-.nebula{position:absolute;inset:-30%;opacity:.55;filter:blur(40px);will-change:transform}
-.nebula.one{background:radial-gradient(closest-side at 30% 35%,#5b2a86aa,transparent 70%),radial-gradient(closest-side at 72% 60%,#c8262b55,transparent 70%),radial-gradient(closest-side at 55% 20%,#1f5fa855,transparent 70%);animation:drift1 90s ease-in-out infinite alternate}
-.nebula.two{background:radial-gradient(closest-side at 65% 70%,#f5b82e33,transparent 70%),radial-gradient(closest-side at 20% 75%,#1f8a6a33,transparent 70%),radial-gradient(closest-side at 80% 25%,#7a3fb855,transparent 70%);animation:drift2 120s ease-in-out infinite alternate}
-.stars{position:absolute;inset:-50%;will-change:transform}
-.stars.far{background-image:radial-gradient(1px 1px at 20px 30px,#fff9,transparent),radial-gradient(1px 1px at 130px 80px,#fff7,transparent),radial-gradient(1px 1px at 70px 160px,#fffa,transparent),radial-gradient(1px 1px at 190px 140px,#fff6,transparent),radial-gradient(1px 1px at 240px 40px,#cfe3ff99,transparent);background-size:260px 200px;animation:starsdrift 240s linear infinite}
-.stars.near{background-image:radial-gradient(1.6px 1.6px at 50px 90px,#fff,transparent),radial-gradient(1.4px 1.4px at 300px 220px,#ffe9b0,transparent),radial-gradient(1.8px 1.8px at 420px 60px,#dfe8ff,transparent);background-size:480px 320px;animation:starsdrift 160s linear infinite reverse,twinkle 6s ease-in-out infinite alternate}
-@keyframes drift1{from{transform:translate(-4%,-3%) rotate(0deg) scale(1)}to{transform:translate(5%,4%) rotate(12deg) scale(1.12)}}
-@keyframes drift2{from{transform:translate(4%,3%) rotate(0deg) scale(1.08)}to{transform:translate(-5%,-4%) rotate(-10deg) scale(1)}}
-@keyframes starsdrift{from{transform:translate(0,0)}to{transform:translate(-260px,-200px)}}
-@keyframes twinkle{from{opacity:.55}to{opacity:1}}
+.nebula{position:absolute;inset:-12%;opacity:.55;will-change:transform}
+.nebula.one{background:radial-gradient(closest-side at 30% 35%,#5b2a86aa,transparent 70%),radial-gradient(closest-side at 72% 60%,#c8262b55,transparent 70%),radial-gradient(closest-side at 55% 20%,#1f5fa855,transparent 70%)}
+.nebula.two{background:radial-gradient(closest-side at 65% 70%,#f5b82e33,transparent 70%),radial-gradient(closest-side at 20% 75%,#1f8a6a33,transparent 70%),radial-gradient(closest-side at 80% 25%,#7a3fb855,transparent 70%)}
+.stars{position:absolute;top:0;left:0;will-change:transform}
+.stars.far{width:calc(100% + 260px);height:calc(100% + 200px)}
+.stars.near{width:calc(100% + 480px);height:calc(100% + 320px)}
+.stars.far{background-image:radial-gradient(1px 1px at 20px 30px,#fff9,transparent),radial-gradient(1px 1px at 130px 80px,#fff7,transparent),radial-gradient(1px 1px at 70px 160px,#fffa,transparent),radial-gradient(1px 1px at 190px 140px,#fff6,transparent),radial-gradient(1px 1px at 240px 40px,#cfe3ff99,transparent);background-size:260px 200px;animation:none}
+.stars.near{background-image:radial-gradient(1.6px 1.6px at 50px 90px,#fff,transparent),radial-gradient(1.4px 1.4px at 300px 220px,#ffe9b0,transparent),radial-gradient(1.8px 1.8px at 420px 60px,#dfe8ff,transparent);background-size:480px 320px;animation:none}
 @media(prefers-reduced-motion:reduce){.nebula,.stars,.heroart *{animation:none!important}}
 [data-motion=off] .nebula,[data-motion=off] .stars{animation:none!important}
 [data-bg=azure] .cosmos{background:radial-gradient(ellipse at 50% 120%,#0f2f5c 0%,#0a1630 45%,#04070f 100%)}
@@ -297,23 +295,27 @@ pre.decklist{white-space:pre-wrap;font:.9rem/1.5 ui-monospace,monospace;backgrou
 
 /* Home art: near its real size so it stays sharp, edges faded to the subject, with a glow */
 .heroart.in{opacity:1}
-.heroart .float{width:min(52vw,626px);animation:floaty 9s ease-in-out infinite}
+.heroart .float{width:min(52vw,626px);animation:floaty 9s ease-in-out infinite;will-change:transform}
 .heroart .tilt{position:relative;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .4s ease-out;transform-style:preserve-3d}
 .heroart img{display:block;width:100%;aspect-ratio:626/457;object-fit:cover;
   -webkit-mask-image:radial-gradient(ellipse 48% 47% at 50% 50%,#000 50%,transparent 98%);mask-image:radial-gradient(ellipse 48% 47% at 50% 50%,#000 50%,transparent 98%);
   filter:saturate(1.25) contrast(1.12) drop-shadow(0 0 24px color-mix(in srgb,var(--hl) 45%,transparent))}
-.heroart .shine{position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff40 48%,transparent 60%);background-size:250% 100%;
-  -webkit-mask-image:radial-gradient(ellipse 46% 48% at 50% 46%,#000 40%,transparent 100%);mask-image:radial-gradient(ellipse 46% 48% at 50% 46%,#000 40%,transparent 100%);
-  mix-blend-mode:screen;animation:sweep 7s ease-in-out infinite}
+.heroart .shine{position:absolute;inset:0;overflow:hidden;pointer-events:none;
+  -webkit-mask-image:radial-gradient(ellipse 46% 48% at 50% 46%,#000 40%,transparent 100%);mask-image:radial-gradient(ellipse 46% 48% at 50% 46%,#000 40%,transparent 100%)}
+.heroart .shine::before{content:"";position:absolute;top:0;bottom:0;left:0;width:60%;background:linear-gradient(110deg,transparent 20%,#ffffff2e 50%,transparent 80%);
+  transform:translateX(-110%);animation:sweep 7s ease-in-out infinite;will-change:transform}
 .heroart .aura{position:absolute;width:min(56vw,700px);aspect-ratio:626/457;background-size:cover;background-position:center;filter:blur(60px) saturate(2.2) brightness(1.1);opacity:.7;border-radius:50%;animation:pulse2 8s ease-in-out infinite}
-.heroart .streaks{position:absolute;inset:-10%;background:repeating-linear-gradient(118deg,transparent 0 90px,color-mix(in srgb,var(--hl) 16%,transparent) 90px 92px,transparent 92px 180px);
-  -webkit-mask-image:radial-gradient(circle at 50% 50%,#000,transparent 65%);mask-image:radial-gradient(circle at 50% 50%,#000,transparent 65%);animation:streak 14s linear infinite}
+.heroart .streaks{position:absolute;inset:-10%;overflow:hidden;
+  -webkit-mask-image:radial-gradient(circle at 50% 50%,#000,transparent 65%);mask-image:radial-gradient(circle at 50% 50%,#000,transparent 65%)}
+.heroart .streaks::before{content:"";position:absolute;top:0;bottom:0;left:-204px;right:0;
+  background:repeating-linear-gradient(118deg,transparent 0 90px,color-mix(in srgb,var(--hl) 16%,transparent) 90px 92px,transparent 92px 180px);
+  animation:streak 14s linear infinite;will-change:transform}
 .heroart .sparks{position:absolute;inset:10% 15%}
 .heroart .sparks i{position:absolute;bottom:0;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 8px 2px var(--hl);opacity:0;animation:rise 6s ease-in infinite}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
-@keyframes sweep{0%,35%{background-position:120% 0}65%,100%{background-position:-20% 0}}
+@keyframes sweep{0%,35%{transform:translateX(-110%)}65%,100%{transform:translateX(280%)}}
 @keyframes pulse2{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.8;transform:scale(1.06)}}
-@keyframes streak{from{background-position:0 0}to{background-position:400px 0}}
+@keyframes streak{from{transform:translateX(0)}to{transform:translateX(203.86px)}}
 @keyframes rise{0%{opacity:0;transform:translateY(0)}15%{opacity:1}100%{opacity:0;transform:translateY(-60vh)}}
 
 /* ===== Game-style look on every page (matches the home screen) ===== */
@@ -707,3 +709,11 @@ span.ws-tab{cursor:default}
 @media(max-width:800px){.heroart.in.away{opacity:.18}.credit.corner{display:none}}
 .main>footer.site{padding-right:min(36vw,340px)}@media(max-width:800px){.main>footer.site{padding-right:0}}
 .mdslash,.heroart{z-index:0}
+
+/* Ambient motion pauses while the window isn't focused (e.g. a game in front) or nobody has
+   touched the page for a few minutes (components/Ambient.tsx, which also steps the background's drift); it carries on when you're back. */
+:root[data-idle] :is(.nebula,.stars,.heroart .float,.heroart .aura,.heroart .sparks i,.roundgo .glow){animation-play-state:paused!important}
+:root[data-idle] .heroart .shine::before,:root[data-idle] .heroart .streaks::before,:root[data-idle] .half::after{animation-play-state:paused!important}
+/* Behind other pages the art is dimmed and still: its effects only run on the home screen. */
+.heroart.away :is(.float,.aura,.sparks i),.heroart.away .shine::before,.heroart.away .streaks::before{animation-play-state:paused!important}
+.heroart.away .sparks{opacity:0;transition:opacity .7s}

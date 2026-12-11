@@ -43,7 +43,7 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 - Opening: the pack floats to the centre of the screen, the player clicks it, it shakes, the top rips off and the cards unfold, each labeled with its rarity. Clicking outside the cards makes them dissipate. Players can open one pack or choose several (up to what they have left); a batch still opens one pack at a time, the next floating in after the cards clear, ending with a summary of every card. "Skip to summary" opens the rest at once.
 - In Master Pack rounds the Master Pack is the only pack shown until those are opened; then a summary shows the pulls and, on the right, the packs they unlocked; "Finished" shows all the packs.
 - Crafting is a holographic "fabrication": the card starts as a tinted wireframe ghost in targeting brackets, a glowing scan line materialises it, then a flash, a shockwave ring, streaks of light, a synth chime and a "CRAFTED" title.
-- Respect `prefers-reduced-motion` in all animations.
+- Respect `prefers-reduced-motion` in all animations. Ambient motion must stay cheap: transforms and opacity only, no per-frame repaints or large blurs, and it pauses while the window isn't focused or has been untouched for 3 minutes (`components/Ambient.tsx`).
 - Loading states are skeletons shaped like the content they stand in for, never spinners or empty states. Nothing may move once a page has loaded.
 
 ## Look and navigation
