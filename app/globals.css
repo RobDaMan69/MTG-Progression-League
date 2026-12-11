@@ -121,7 +121,7 @@ section td,section th{padding:4px 10px 4px 0}
 .tile{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 .tile .booster{margin:4px 0;transform:scale(.85);transition:transform .15s;cursor:zoom-in}
 .tile .booster:hover{transform:scale(.9)}
-.tile.locked .booster{filter:grayscale(.85) brightness(.75);cursor:zoom-in}
+.tile.locked .booster{filter:grayscale(.85) brightness(.75);cursor:not-allowed}
 .tile.master .booster{cursor:default}
 .stepper{display:inline-flex;align-items:center;gap:6px}
 .stepper button{padding:0 9px}
@@ -163,7 +163,7 @@ nav.side a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radi
 nav.side a:hover{background:#ffffff0d;border-color:#ffffff14}
 nav.side a[aria-current]{background:linear-gradient(90deg,#c8262b55,#c8262b11);border-color:#c8262b88;color:#fff;box-shadow:inset 3px 0 0 var(--gold)}
 nav.side .icon{width:1.3em;text-align:center;color:var(--gold)}
-.main{margin-left:220px;padding:12px 28px 16px;max-width:1040px;position:relative;z-index:1}
+.main{margin-left:220px;padding:12px max(28px,calc((100vw - 220px - 1240px) / 2)) 16px;position:relative;z-index:1}
 header.site{display:flex;justify-content:flex-end;min-height:44px;margin-bottom:4px}
 .account{display:flex;align-items:center;gap:14px;background:#0a0818aa;border:1px solid #3a3150;border-radius:24px;padding:4px 14px 4px 5px}
 .account a.me{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-weight:bold}
@@ -203,3 +203,4 @@ h2{color:var(--gold-soft)}
 @keyframes twinkle{from{opacity:.55}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.nebula,.stars{animation:none!important}}
 section>h2:first-child,section>h1:first-child{margin-top:0}
+.overlay>.modal{margin:auto}

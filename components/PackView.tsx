@@ -2,15 +2,22 @@ import { RARITIES, type Pack } from '@/lib/packs';
 import PackWrapper from './PackWrapper';
 
 /** Read-only view of a pack and its cards, for players. */
-export default function PackView({ pack: p, note }: { pack: Pack; note?: string }) {
+/** `hidden` replaces the card list with that message (a pack the player hasn't unlocked). */
+export default function PackView({ pack: p, note, hidden }: { pack: Pack; note?: string; hidden?: string }) {
   return (
     <section>
       <div className="grid">
         <PackWrapper pack={p} />
       </div>
       <p style={{ textAlign: 'center' }}>
-        {p.size} cards per pack, drawn from {p.cards.length} cards{note ? ` · ${note}` : ''}
+        {p.size} cards per pack{hidden ? '' : `, drawn from ${p.cards.length} cards`}
+        {note ? ` · ${note}` : ''}
       </p>
+      {hidden ? (
+        <p className="muted" style={{ textAlign: 'center' }}>
+          🔒 {hidden}
+        </p>
+      ) : (
       <details>
         <summary>See the cards</summary>
         {RARITIES.map((r) => {
@@ -29,6 +36,7 @@ export default function PackView({ pack: p, note }: { pack: Pack; note?: string 
           ) : null;
         })}
       </details>
+      )}
     </section>
   );
 }

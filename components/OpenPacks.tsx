@@ -86,12 +86,14 @@ export default function OpenPacks({
     const can = room(p);
     const reason = can > 0 ? null : why(p);
     const isMaster = !!(master && p.master);
+    // Contents stay hidden for the Master Pack and for packs this round hasn't unlocked.
+    const canView = !p.master && !(master && !master.unlocked[p.id!]);
     return (
       <div key={p.id} className={'tile' + (reason === 'Locked' ? ' locked' : '') + (p.master ? ' master' : '')} data-pack={p.id}>
         <div
-          onClick={() => !p.master && setViewing(p)}
-          title={p.master ? undefined : `See what’s in ${p.name}`}
-          role={p.master ? undefined : 'button'}
+          onClick={() => canView && setViewing(p)}
+          title={canView ? `See what’s in ${p.name}` : undefined}
+          role={canView ? 'button' : undefined}
         >
           <PackWrapper pack={p} />
         </div>
@@ -100,7 +102,7 @@ export default function OpenPacks({
           {p.size} cards
           {isMaster ? ` · ${mastersDone} of ${master!.count} opened` : ''}
           {master?.unlocked[p.id!] && !p.master ? ` · unlocked by ${master.unlocked[p.id!].join(', ')}` : ''}
-          {!p.master && (
+          {canView && (
             <>
               {' · '}
               <button className="link" onClick={() => setViewing(p)}>
