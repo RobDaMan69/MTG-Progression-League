@@ -10,7 +10,7 @@ A website where a group of friends run a progression league. Players open packs 
 2. Each round, every player chooses packs from the pack types the creator designed (land, artifact, aggro, ramp, control, etc.) and opens them.
 3. Cards go into the player's collection. They build a deck from it (minimum 40 cards).
 4. Each player locks their own deck. Once everyone has, the site assigns random opponents. Players play and report results; the opponent confirms.
-5. When the round is complete, the next round of packs unlocks.
+5. When every result is in, the round is complete. The creator presses "Start round N" to begin the next one. Every player then sees a "Round N" banner with a fanfare the first time they're in the league for that round (pages check for a new round every 20 seconds), followed by a pop-up for any extra packs or crafts they earned.
 6. The first player to reach the win target wins the league.
 
 ## League settings (all chosen by the creator, all editable until the league starts)
@@ -28,7 +28,7 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 - Match format: single game or best of three
 - Tiebreak rule when two players reach the win target in the same round
 - Optional catch-up packs for players who are behind
-- Round rewards, given the next round: winning every match in a round (x-0) earns extra packs (default 1); losing every match (0-x) earns crafts (default 1). A craft is any rare or mythic from the card list of a pack the player opened that round, and must be used before they lock their deck. Byes don't count; playoffs give no rewards. 0 turns either off.
+- Round rewards, given the next round: winning every match in a round (x-0) earns extra packs (default 1); losing every match (0-x) earns crafts (default 1). A craft is any rare (not mythic) from the card list of a pack the player opened that round (never the Master Pack), available once they've opened all their packs for the round, and must be used before they lock their deck. Rewards are handed out when the next round starts. Byes don't count; playoffs give no rewards. 0 turns either off.
 - Whether players can see each other's collections (default: a round's cards once that round ends). Other players' decks from a round are only ever visible once that round ends (all its matches played), or at league end if the league hides everything until then.
 
 ## Pack design (already prototyped)

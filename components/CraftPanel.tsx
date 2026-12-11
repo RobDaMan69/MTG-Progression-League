@@ -8,8 +8,9 @@ import type { Card } from '@/lib/packs';
 import CraftStage from './opening/CraftStage';
 
 /**
- * Crafting, earned by losing every match last round: pick any rare or mythic
- * from a pack you've opened this round. It goes straight into your collection.
+ * Crafting, earned by losing every match last round: once you've opened all
+ * your packs, pick any rare from one of them (not the Master Pack). It goes
+ * straight into your collection.
  */
 export default function CraftPanel({
   leagueId,
@@ -17,6 +18,7 @@ export default function CraftPanel({
   crafted,
   openedPacks,
   locked,
+  packsLeft,
 }: {
   leagueId: string;
   left: number;
@@ -24,6 +26,8 @@ export default function CraftPanel({
   /** League packs you've opened at least once this round. */
   openedPacks: Pack[];
   locked: boolean;
+  /** Packs still to open this round: crafting waits until this is 0. */
+  packsLeft: number;
 }) {
   const [packId, setPackId] = useState(openedPacks[0]?.id ?? '');
   const [msg, setMsg] = useState('');
@@ -32,8 +36,8 @@ export default function CraftPanel({
   const router = useRouter();
   const pack = openedPacks.find((p) => p.id === packId) ?? openedPacks[0];
   const choices = (pack?.cards ?? [])
-    .filter((c) => c.rarity === 'rare' || c.rarity === 'mythic')
-    .sort((a, b) => (a.rarity === b.rarity ? a.name.localeCompare(b.name) : a.rarity === 'mythic' ? -1 : 1));
+    .filter((c) => c.rarity === 'rare')
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <section>
@@ -43,13 +47,16 @@ export default function CraftPanel({
         <strong>
           {left} {left === 1 ? 'card' : 'cards'}
         </strong>{' '}
-        this round: any rare or mythic from a pack you’ve opened this round.
+        this round: any rare from a pack you open this round, once you’ve opened them all.
         {crafted.length > 0 && <> Crafted so far: {crafted.join(', ')}.</>}
       </p>
       {locked ? (
         <p className="muted">Your deck is locked, so crafting is closed for this round.</p>
-      ) : left <= 0 ? null : !openedPacks.length ? (
-        <p className="muted">Open a pack first. Then you can craft any rare or mythic from it.</p>
+      ) : left <= 0 ? null : packsLeft > 0 || !openedPacks.length ? (
+        <p className="muted">
+          Open your {packsLeft > 0 ? `${packsLeft} remaining pack${packsLeft === 1 ? '' : 's'}` : 'packs'} first. Then you can
+          craft any rare from the packs you opened.
+        </p>
       ) : (
         <>
           {openedPacks.length > 1 && (
@@ -66,7 +73,7 @@ export default function CraftPanel({
               </label>
             </p>
           )}
-          {!choices.length && <p className="muted">“{pack?.name}” has no rares or mythics.</p>}
+          {!choices.length && <p className="muted">“{pack?.name}” has no rares.</p>}
           <div className="grid">
             {choices.map((c) => (
               <div key={c.name}>

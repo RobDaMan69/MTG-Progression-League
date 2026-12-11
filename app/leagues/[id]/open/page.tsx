@@ -65,8 +65,9 @@ export default async function OpenPage({ params }: { params: Promise<{ id: strin
           leagueId={id}
           left={(crafts ?? []).filter((c) => !c.card_name).length}
           crafted={(crafts ?? []).map((c) => c.card_name).filter(Boolean) as string[]}
-          openedPacks={packs.filter((p) => perType[p.id!])}
+          openedPacks={packs.filter((p) => perType[p.id!] && !p.master)}
           locked={!!me?.locked}
+          packsLeft={Math.max(0, allowed - (mine?.length ?? 0))}
         />
       )}
       {state === 'building' && <section>Everyone has opened their packs for round {round}.</section>}

@@ -65,5 +65,9 @@ export async function nextStep(l: LeagueRow, me: string): Promise<{ text: string
     if (bits.length) return { text: r + bits.join(', '), yours: true };
     return { text: `${r}waiting for other results`, yours: false };
   }
+  if (state === 'complete')
+    return l.creator_id === me
+      ? { text: `Round ${l.current_round} is done: start round ${l.current_round + 1}`, yours: true }
+      : { text: `Round ${l.current_round} is done: waiting for the creator to start the next round`, yours: false };
   return { text: `Round ${l.current_round}`, yours: false };
 }

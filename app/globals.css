@@ -204,3 +204,17 @@ h2{color:var(--gold-soft)}
 @media(prefers-reduced-motion:reduce){.nebula,.stars{animation:none!important}}
 section>h2:first-child,section>h1:first-child{margin-top:0}
 .overlay>.modal{margin:auto}
+
+/* New round banner and rewards */
+.newround{gap:10px;overflow:hidden}
+.newround .rays{position:fixed;left:50%;top:50%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;z-index:-1;background:repeating-conic-gradient(from 0deg,#f5b82e22 0 6deg,transparent 6deg 18deg);mask:radial-gradient(circle,#000 0,transparent 55%);-webkit-mask:radial-gradient(circle,#000 0,transparent 55%);animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.newround .kicker{text-transform:uppercase;letter-spacing:.3em;font-size:.9rem;color:var(--gold-soft)}
+.newround .big{font-family:var(--font-logo),Georgia,serif;font-size:clamp(3.5rem,12vw,8rem);line-height:1.05;background:linear-gradient(180deg,#ffe45c,#f5a623 55%,#ffd23f);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #d9282a;filter:drop-shadow(0 4px 0 #120a0a) drop-shadow(0 0 30px #f5b82e66)}
+.newround .sub{font-size:1.15rem;max-width:34em;text-shadow:0 2px 6px #000}
+@media(prefers-reduced-motion:reduce){.newround .rays{animation:none}}
+.modal.rewards{width:min(520px,100%);text-align:left}
+.modal.rewards h2{margin-top:0}
+.reward{display:flex;gap:14px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:#120f24}
+.reward .icon{font-size:2rem;line-height:1}
+button.big{font-size:1.2rem;padding:10px 22px}

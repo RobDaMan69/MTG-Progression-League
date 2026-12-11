@@ -40,7 +40,10 @@ select test.as_user('alice');
 select report_result((select id from matches where league_id = test.rv('league')), 'win');
 select test.as_user('bob');
 select confirm_result((select id from matches where league_id = test.rv('league')));
+select test.as_user('alice');
+select start_next_round(test.rv('league'));
 select test.ok((select current_round from leagues where id = test.rv('league')) = 2, 'round 2');
+select test.as_user('bob');
 
 -- Alice: one extra pack. Bob: one craft, no extra pack.
 select test.ok((select allowed from round_progress(test.rv('league')) where user_id = '00000000-0000-0000-0000-00000000000a') = 2, 'unbeaten: extra pack');
@@ -54,15 +57,16 @@ select test.must_fail($$select craft_card(test.rv('league'), test.rv('LP'), 'R1'
 select test.as_user('bob');
 select test.must_fail($$select craft_card(test.rv('league'), test.rv('LP'), 'R1')$$, 'open that pack');
 select open_pack(test.rv('league'), test.rv('LP'), gen_random_uuid());
-select test.must_fail($$select craft_card(test.rv('league'), test.rv('LP'), 'C1')$$, 'only craft a rare or mythic');
+select test.must_fail($$select craft_card(test.rv('league'), test.rv('LP'), 'C1')$$, 'only craft a rare');
+select test.must_fail($$select craft_card(test.rv('league'), test.rv('LP'), 'M1')$$, 'only craft a rare');
 select test.must_fail($$select craft_card(test.rv('league'), test.rv('LP'), 'Sol Ring')$$, 'isn’t in that pack');
-select craft_card(test.rv('league'), test.rv('LP'), 'M1');
-select test.ok((select crafted and rarity = 'mythic' from pulls where user_id = auth.uid() and card_name = 'M1'), 'crafted into the collection');
-select test.ok((select card_name from crafts) = 'M1', 'craft used');
+select craft_card(test.rv('league'), test.rv('LP'), 'R1');
+select test.ok((select crafted and rarity = 'rare' from pulls where user_id = auth.uid() and card_name = 'R1'), 'crafted into the collection');
+select test.ok((select card_name from crafts) = 'R1', 'craft used');
 select test.must_fail($$select craft_card(test.rv('league'), test.rv('LP'), 'R1')$$, 'no crafts left');
 select test.must_fail($$insert into pulls (opened_pack_id, league_id, user_id, round, card_name, rarity, position) select id, league_id, user_id, round, 'R1', 'rare', 9 from opened_packs where user_id = auth.uid() limit 1$$, 'permission denied');
 -- The crafted card can go in his deck.
-select save_deck(test.rv('league'), '[{"name":"M1","qty":1},{"name":"Swamp","qty":2}]');
+select save_deck(test.rv('league'), '[{"name":"R1","qty":1},{"name":"Swamp","qty":2}]');
 
 -- Round 2: a draw. Nobody is x-0 or 0-x, so no rewards in round 3.
 select test.as_user('alice');
@@ -73,6 +77,7 @@ select lock_my_deck(test.rv('league'));
 select report_result((select id from matches where league_id = test.rv('league') and round = 2), 'draw');
 select test.as_user('alice');
 select confirm_result((select id from matches where league_id = test.rv('league') and round = 2));
+select start_next_round(test.rv('league'));
 select test.ok((select current_round from leagues where id = test.rv('league')) = 3, 'round 3');
 select test.ok((select bool_and(allowed = 1) from round_progress(test.rv('league'))), 'draw: no extra packs');
 reset role;
@@ -80,8 +85,11 @@ select test.ok((select count(*) from crafts where round = 3) = 0, 'draw: no craf
 
 -- Crafts close when your deck is locked.
 insert into crafts (league_id, user_id, round, earned_in) values (test.rv('league'), '00000000-0000-0000-0000-00000000000b', 3, 2);
+insert into round_bonus (league_id, user_id, round, packs, reasons) values (test.rv('league'), '00000000-0000-0000-0000-00000000000b', 3, 1, array['catch_up']);
 set role authenticated;
 select test.as_user('bob');
+select open_pack(test.rv('league'), test.rv('LP'), gen_random_uuid());
+select test.must_fail($$select craft_card(test.rv('league'), test.rv('LP'), 'R1')$$, 'Open all your packs');
 select open_pack(test.rv('league'), test.rv('LP'), gen_random_uuid());
 select save_deck(test.rv('league'), '[{"name":"Swamp","qty":3}]');
 select lock_my_deck(test.rv('league'));

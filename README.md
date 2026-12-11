@@ -155,3 +155,7 @@ Then open http://localhost:3000.
   matches.
 - Layout: `components/Logo.tsx` (SVG lettering, fonts Metamorphous and Grenze Gotisch via
   `next/font`), `components/SideNav.tsx` (tabs), pages `/leagues`, `/packs`, `/profile`.
+- `supabase/migrations/0015_crafts_and_next_round.sql`: crafts are rare only, not from the Master
+  Pack, and only once all the round's packs are opened. `finish_round_if_done()` no longer starts
+  the next round; the creator calls `start_next_round()`, which hands out rewards and catch-up packs.
+  `components/RoundAnnouncer.tsx` shows the new-round banner and the rewards pop-up.

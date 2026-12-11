@@ -148,6 +148,12 @@ select test.must_fail($$select report_result((select v from m where k = 'm1'), '
 
 -- Round 1 done: round 2 opens. Bob is 1 behind, so he gets 2 catch-up packs.
 select test.ok((select state from rounds where league_id = (select v from m where k = 'league') and number = 1) = 'complete', 'round 1 complete');
+select test.ok((select current_round from leagues where id = (select v from m where k = 'league')) = 1, 'round 2 waits for the creator');
+select test.must_fail($$select start_next_round((select v from m where k = 'league'))$$, 'Only the league creator');
+select test.as_user('alice');
+select start_next_round((select v from m where k = 'league'));
+select test.must_fail($$select start_next_round((select v from m where k = 'league'))$$, 'isn’t finished yet');
+select test.as_user('bob');
 select test.ok((select current_round from leagues where id = (select v from m where k = 'league')) = 2, 'round 2 started');
 select test.ok((select state from rounds where league_id = (select v from m where k = 'league') and number = 2) = 'opening', 'round 2 opening');
 select test.ok((select wins from standings((select v from m where k = 'league')) where user_id = '00000000-0000-0000-0000-00000000000a') = 1, 'alice 1 win');
@@ -169,6 +175,9 @@ select test.as_user('alice');
 select report_result((select v from m where k = 'm2'), 'loss', 1, 2);
 select test.as_user('bob');
 select confirm_result((select v from m where k = 'm2'));
+select test.as_user('alice');
+select start_next_round((select v from m where k = 'league'));
+select test.as_user('bob');
 select test.ok((select current_round from leagues where id = (select v from m where k = 'league')) = 3, 'round 3 started');
 select test.ok((select count(*) from round_bonus where round = 3) = 0, 'nobody behind: no catch-up');
 
@@ -179,6 +188,7 @@ select report_result((select v from m where k = 'm3'), 'draw', 1, 1);
 select test.as_user('alice');
 select confirm_result((select v from m where k = 'm3'));
 select test.ok((select draws from standings((select v from m where k = 'league')) where user_id = auth.uid()) = 1, 'draw counted');
+select start_next_round((select v from m where k = 'league'));
 select test.ok((select current_round from leagues where id = (select v from m where k = 'league')) = 4, 'round 4 started');
 
 -- The creator fixes round 3: Bob actually won. Only the creator can.

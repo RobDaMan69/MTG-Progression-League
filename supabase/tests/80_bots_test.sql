@@ -48,5 +48,7 @@ select test.ok((select bool_and(confirmed and winner is not null) from matches
 -- Carol reports; the bot confirms and the round finishes.
 select report_result(id, 'win') from matches where league_id = test.bv('league') and player_b is not null and auth.uid() in (player_a, player_b);
 select test.ok((select bool_and(confirmed) from matches where league_id = test.bv('league')), 'bots confirm');
+select test.ok((select state from rounds where league_id = test.bv('league') and number = 1) = 'complete', 'round done');
+select start_next_round(test.bv('league'));
 select test.ok((select current_round from leagues where id = test.bv('league')) = 2, 'next round');
 reset role;

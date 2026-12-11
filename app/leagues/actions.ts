@@ -318,3 +318,23 @@ export async function answerInvite(leagueId: string, accept: boolean): Promise<R
   if (accept) redirect(`/leagues/${leagueId}`);
   return { ok: true };
 }
+
+/** The creator starts the next round once every match is in (migration 0015). */
+export async function startNextRound(leagueId: string): Promise<Result> {
+  if (!uuid(leagueId)) return { ok: false, error: 'Unknown league.' };
+  const s = await supabaseServer();
+  const { error } = await s.rpc('start_next_round', { p_league: leagueId });
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath(`/leagues/${leagueId}`, 'layout');
+  return { ok: true };
+}
+
+/** The current round and its state, for pages watching for a new round. */
+export async function leagueRound(leagueId: string): Promise<{ round: number; state: string } | null> {
+  if (!uuid(leagueId)) return null;
+  const s = await supabaseServer();
+  const { data: l } = await s.from('leagues').select('current_round, status').eq('id', leagueId).maybeSingle();
+  if (!l) return null;
+  const { data: r } = await s.from('rounds').select('state').eq('league_id', leagueId).eq('number', l.current_round).maybeSingle();
+  return { round: l.current_round as number, state: `${l.status}:${r?.state ?? ''}` };
+}
