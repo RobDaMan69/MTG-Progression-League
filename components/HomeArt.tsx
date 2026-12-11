@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import type { FeaturedArt } from '@/lib/prefs';
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -13,16 +14,26 @@ const EVERY = 15000;
  * streaks, sparks and a tilt that follows the mouse.
  */
 export default function HomeArt({
-  pool,
   fixed,
   legal,
 }: {
-  pool: FeaturedArt[];
   fixed: FeaturedArt | null;
   /** The fan-content notice; shares the bottom bar with the art credit so they never overlap. */
   legal: React.ReactNode;
 }) {
   // Two layers: the one showing and the one fading in.
+  // Lives in the root layout, so it stays mounted (same card, no restart) as you move between pages.
+  const home = usePathname() === '/';
+  const [pool, setPool] = useState<FeaturedArt[]>([]);
+  useEffect(() => {
+    if (fixed) return;
+    const ctrl = new AbortController();
+    fetch('/api/home-art', { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list: FeaturedArt[]) => setPool(Array.isArray(list) ? list : []))
+      .catch(() => undefined);
+    return () => ctrl.abort();
+  }, [fixed]);
   const [layers, setLayers] = useState<(FeaturedArt | null)[]>([fixed, null]);
   const [front, setFront] = useState(0);
   const frontRef = useRef(0);
@@ -122,10 +133,18 @@ export default function HomeArt({
 
   const current = layers[front];
   const empty = !layers[0] && !layers[1];
+  const credit = current && (
+    <span className="artcredit" key={current.art}>
+      {current.name} · {current.artist ? `Art by ${current.artist}, ` : 'Art '}© Wizards of the Coast
+    </span>
+  );
   return (
     <>
+      <div className={'mdslash' + (home ? '' : ' away')} aria-hidden>
+        <div className="veil" />
+      </div>
       {!empty && (
-      <div className={'heroart' + (ready ? ' in' : '')} ref={box} aria-hidden>
+      <div className={'heroart' + (ready ? ' in' : '') + (home ? '' : ' away')} ref={box} aria-hidden>
         <div className="streaks" />
         {/* Both layers always exist, so a card fades in instead of appearing at full opacity. */}
         {layers.map((a, i) => (
@@ -150,16 +169,14 @@ export default function HomeArt({
         </div>
       </div>
       )}
-      <footer className="mdfoot">
-        <span className="credit">
-          {current && (
-            <span className="artcredit" key={current.art}>
-              {current.name} · {current.artist ? `Art by ${current.artist}, ` : 'Art '}© Wizards of the Coast
-            </span>
-          )}
-        </span>
-        <span className="legal">{legal}</span>
-      </footer>
+      {home ? (
+        <footer className="mdfoot">
+          <span className="credit">{credit}</span>
+          <span className="legal">{legal}</span>
+        </footer>
+      ) : (
+        current && <span className="credit corner">{credit}</span>
+      )}
     </>
   );
 }

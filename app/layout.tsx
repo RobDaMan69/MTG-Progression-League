@@ -5,6 +5,7 @@ import { normalizePrefs, prefsStyle } from '@/lib/prefs';
 import { Suspense } from 'react';
 import { currentUser, supabaseServer } from '@/lib/supabase/server';
 import MainMenu from '@/components/MainMenu';
+import HomeArt from '@/components/HomeArt';
 import './globals.css';
 
 const logoFont = Metamorphous({ weight: '400', subsets: ['latin'], variable: '--font-logo' });
@@ -35,6 +36,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="stars far" />
           <div className="stars near" />
         </div>
+        <HomeArt
+          fixed={user ? prefs.art : null}
+          legal={
+            <>
+              Unofficial Fan Content permitted under the{' '}
+              <a href="https://company.wizards.com/en/legal/fancontentpolicy">Fan Content Policy</a>. Not approved/endorsed
+              by Wizards. Card data from <a href="https://scryfall.com">Scryfall</a>.
+            </>
+          }
+        />
         <aside className="sidebar">
           <MainMenu user={user && user.hasProfile ? user : null} />
         </aside>

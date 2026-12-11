@@ -217,10 +217,19 @@ button.big{font-size:1.2rem;padding:10px 22px}
 .deckmeter .muted{white-space:nowrap}
 
 /* Home screen, in the style of a game's main menu */
-.mdslash{position:absolute;inset:0;pointer-events:none;background:
-  linear-gradient(118deg,#05060ef2 0%,#05060ecc 30%,transparent 46%),
-  repeating-linear-gradient(118deg,transparent 0 60px,#ffffff05 60px 62px),
-  linear-gradient(0deg,#05060e 0%,transparent 22%)}
+/* The menu's diagonal gradient, in the player's colours (button colour in the dark, highlight on the edge).
+   In the root layout with the art, so it stays put between pages; other pages add a veil for reading. */
+.mdslash{position:fixed;inset:0;z-index:-1;pointer-events:none;--ink-dark:#05060e;
+  --slash:color-mix(in srgb,var(--go) 16%,var(--ink-dark));
+  background:
+    linear-gradient(118deg,transparent 45.8%,color-mix(in srgb,var(--hl) 16%,transparent) 46%,transparent 46.3%),
+    linear-gradient(118deg,color-mix(in srgb,var(--slash) 95%,transparent) 0%,color-mix(in srgb,var(--slash) 82%,transparent) 30%,transparent 46%),
+    repeating-linear-gradient(118deg,transparent 0 60px,#ffffff05 60px 62px),
+    radial-gradient(ellipse 60% 70% at calc(var(--sw) + (100% - var(--sw)) / 2) 50%,color-mix(in srgb,var(--hl) 9%,transparent),transparent 70%),
+    linear-gradient(0deg,color-mix(in srgb,var(--go) 10%,var(--ink-dark)) 0%,transparent 22%)}
+.mdslash .veil{position:absolute;inset:0;opacity:0;transition:opacity .7s ease;
+  background:linear-gradient(90deg,transparent var(--sw),color-mix(in srgb,var(--slash) 72%,transparent) calc(var(--sw) + 40px),color-mix(in srgb,var(--slash) 60%,transparent))}
+.mdslash.away .veil{opacity:1}
 .mdtop{position:absolute;top:18px;right:28px;display:flex;gap:26px;z-index:2}
 .mdicon{display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;text-decoration:none;font:700 .85rem var(--font-menu),sans-serif;position:relative;background:none;border:0;box-shadow:none;text-shadow:0 2px 4px #000;padding:0;letter-spacing:.03em}
 .mdicon .glyph{font-size:1.7rem;line-height:1.1;transition:transform .15s}
@@ -362,13 +371,12 @@ header.site{min-height:56px}
 /* Home: the art fills the space right of the menu; never scrolls */
 html:has(.homepage),body:has(.homepage){overflow:hidden;height:100%}
 body:has(.homepage) .main>footer.site{display:none}
-.homepage .mdslash{position:fixed;inset:0;z-index:-1}
 .heroart{position:fixed;top:0;bottom:0;left:var(--sw);right:0;display:grid;place-items:center;pointer-events:none;perspective:1200px;opacity:0;transition:opacity .8s;z-index:-1}
 .heroart .float{width:min(calc(100vw - var(--sw) - 80px),626px)}
 .heroart .aura{width:min(calc(100vw - var(--sw) - 40px),700px)}
 .heroart .layer{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity 1.8s ease-in-out}
 .heroart .layer.on{opacity:1}
-.homepage .mdfoot{left:var(--sw)}
+.mdfoot{left:var(--sw)}
 .artcredit{position:fixed;left:calc(var(--sw) + 24px);bottom:10px;z-index:3;font:.75rem Georgia,serif;color:#ffffffaa;white-space:nowrap;animation:creditin 1.8s ease-in-out}
 @keyframes creditin{from{opacity:0}to{opacity:1}}
 
@@ -384,7 +392,7 @@ body:has(.homepage) .main>footer.site{display:none}
   .main{padding:8px 12px}
   .heroart{opacity:.5}
   .heroart.in{opacity:.5}
-  .homepage .mdfoot{flex-direction:column;gap:2px;padding:8px 16px}
+  .mdfoot{flex-direction:column;gap:2px;padding:8px 16px}
   .artcredit{left:16px;bottom:48px}
 }
 
@@ -684,9 +692,18 @@ span.ws-tab{cursor:default}
 .pe-head .filters button.small{background:#ffffff14;color:#ffffffd0;box-shadow:none}
 .pe-head .filters button.small:hover{background:#ffffff26;color:#fff}
 /* Home bottom bar: art credit (left) and fan-content notice (right) share one flow, so they can't overlap. */
-.homepage .mdfoot{align-items:flex-end;flex-wrap:wrap;gap:4px 24px}
-.homepage .mdfoot .credit{flex:0 1 auto;min-width:0;white-space:normal}
-.homepage .mdfoot .legal{flex:1 1 360px;max-width:62ch;margin-left:auto;text-align:right}
-.homepage .mdfoot .artcredit{position:static;display:block;white-space:normal}
-@media(max-width:1100px){.homepage .mdfoot{flex-direction:column;align-items:flex-start}.homepage .mdfoot .legal{flex:none;margin-left:0;text-align:left;max-width:none}}
-@media(max-width:700px){.homepage .mdfoot .artcredit{position:static}}
+.mdfoot{align-items:flex-end;flex-wrap:wrap;gap:4px 24px}
+.mdfoot .credit{flex:0 1 auto;min-width:0;white-space:normal}
+.mdfoot .legal{flex:1 1 360px;max-width:62ch;margin-left:auto;text-align:right}
+.mdfoot .artcredit{position:static;display:block;white-space:normal}
+@media(max-width:1100px){.mdfoot{flex-direction:column;align-items:flex-start}.mdfoot .legal{flex:none;margin-left:0;text-align:left;max-width:none}}
+@media(max-width:700px){.mdfoot .artcredit{position:static}}
+
+/* Featured art on every page: full on home, dimmed behind other pages' content, never restarted. */
+.heroart{transition:opacity .7s ease}
+.heroart.in.away{opacity:.32}
+.credit.corner{position:fixed;right:14px;bottom:8px;z-index:3;pointer-events:none;max-width:40vw;text-align:right}
+.credit.corner .artcredit{position:static;white-space:normal;font-size:.7rem;color:#ffffff80}
+@media(max-width:800px){.heroart.in.away{opacity:.18}.credit.corner{display:none}}
+.main>footer.site{padding-right:min(36vw,340px)}@media(max-width:800px){.main>footer.site{padding-right:0}}
+.mdslash,.heroart{z-index:0}
