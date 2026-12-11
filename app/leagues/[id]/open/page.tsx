@@ -69,7 +69,10 @@ export default async function OpenPage({ params }: { params: Promise<{ id: strin
           locked={!!me?.locked}
         />
       )}
-      {state === 'opening' ? (
+      {state === 'building' && <section>Everyone has opened their packs for round {round}.</section>}
+      {/* Kept on the page in building too: opening the round's last pack moves the
+          round to building, and the cards from that pack are still on screen. */}
+      {
         <OpenPacks
           leagueId={id}
           round={round}
@@ -80,9 +83,7 @@ export default async function OpenPage({ params }: { params: Promise<{ id: strin
           maxPerType={league.settings.packChoice === 'limited' ? league.settings.maxPerPackType : null}
           master={masterMode ? { count: league.settings.masterPacks, unlocked, cards: masterCards } : undefined}
         />
-      ) : (
-        <section>Everyone has opened their packs for round {round}.</section>
-      )}
+      }
     </>
   );
 }
