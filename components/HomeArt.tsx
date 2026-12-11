@@ -6,9 +6,9 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EVERY = 15000;
 
 /**
- * The home screen's featured card art. Starts on a random card from `pool`
- * (a new one each time the page is shown) and crossfades to another every 15
- * seconds, unless the player fixed one card on Customize. Shown near its real
+ * The home screen's featured card art. Deals cards from `pool` like a
+ * shuffled deck (every card once before any repeats, carrying on between
+ * visits) and crossfades to the next every 15 seconds, unless the player fixed one card on Customize. Shown near its real
  * size so it stays sharp, edges faded to the subject, with a glow, light
  * streaks, sparks and a tilt that follows the mouse.
  */
@@ -19,20 +19,47 @@ export default function HomeArt({ pool, fixed }: { pool: FeaturedArt[]; fixed: F
   const [ready, setReady] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const shown = useRef<string | null>(fixed?.art ?? null);
+  const dealt = useRef<FeaturedArt[] | null>(null);
 
-  const pick = () => {
-    const others = pool.filter((a) => a.art !== shown.current);
-    return (others.length ? others : pool)[Math.floor(Math.random() * (others.length || pool.length))];
+  // Goes through the whole pool like a shuffled deck: every card once before
+  // any repeats. The deck and its position are kept in the browser between visits.
+  const pick = (): FeaturedArt => {
+    const byArt = new Map(pool.map((a) => [a.art, a]));
+    let h = 0;
+    for (const u of [...byArt.keys()].sort().join('|')) h = (h * 31 + u.charCodeAt(0)) | 0;
+    const sig = `${byArt.size}:${h}`;
+    let deck: { sig: string; order: string[]; i: number } | null = null;
+    try {
+      deck = JSON.parse(localStorage.getItem('homeArtDeck') ?? 'null');
+    } catch {}
+    if (!deck || deck.sig !== sig || !Array.isArray(deck.order) || typeof deck.i !== 'number') deck = { sig, order: [], i: 0 };
+    if (deck.i >= deck.order.length) {
+      const last = shown.current ?? deck.order[deck.order.length - 1];
+      const order = [...byArt.keys()];
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      // Don't start a new shuffle on the card shown last.
+      if (order.length > 1 && order[0] === last) [order[0], order[1]] = [order[1], order[0]];
+      deck = { sig, order, i: 0 };
+    }
+    const next = byArt.get(deck.order[deck.i]) ?? pool[0];
+    deck.i++;
+    try {
+      localStorage.setItem('homeArtDeck', JSON.stringify(deck));
+    } catch {}
+    return next;
   };
 
-  // First card: random, and not the one shown last time.
+  // First card: the next one in the deck, so each visit carries on where the last left off.
   useEffect(() => {
     if (fixed || !pool.length) return;
-    const last = sessionStorage.getItem('homeArt');
-    shown.current = last;
+    // Draw once per pool (React may run this twice in development).
+    if (dealt.current === pool) return;
+    dealt.current = pool;
     const first = pick();
     shown.current = first.art;
-    sessionStorage.setItem('homeArt', first.art);
     setLayers([first, null]);
     setFront(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -47,7 +74,6 @@ export default function HomeArt({ pool, fixed }: { pool: FeaturedArt[]; fixed: F
       const img = new Image();
       img.onload = () => {
         shown.current = next.art;
-        sessionStorage.setItem('homeArt', next.art);
         setFront((f) => {
           const back = 1 - f;
           setLayers((l) => {

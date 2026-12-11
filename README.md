@@ -165,3 +165,5 @@ Then open http://localhost:3000.
 - `supabase/migrations/0017_home_art_pool.sql`: `home_art_pool()` gives the home screen's art: cards from
   the featured Master Pack (the earliest-created one unless `site_config.home_pack` is set). The menu column
   (`components/MainMenu.tsx`) is on every page; the home art crossfades every 15 seconds.
+- `supabase/migrations/0018_home_art_biggest_master.sql`: the featured Master Pack is the one with the
+  most cards, and `home_art_pool()` returns all of it; `HomeArt` deals it like a shuffled deck.
