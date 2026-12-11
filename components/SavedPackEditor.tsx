@@ -52,7 +52,7 @@ export default function SavedPackEditor({ initial }: { initial: Pack }) {
     clearTimeout(timer.current);
     timer.current = undefined;
     const r = await deletePackType(initial.id!);
-    if (r.ok) router.push('/');
+    if (r.ok) router.push('/packs');
     else setState('Not deleted: ' + r.error);
   };
 
@@ -62,7 +62,7 @@ export default function SavedPackEditor({ initial }: { initial: Pack }) {
       update={update}
       top={
         <p>
-          <Link href="/">← Your packs</Link>{' '}
+          <Link href="/packs">← Your packs</Link>{' '}
           <span className="muted" role="status">
             {state}
           </span>

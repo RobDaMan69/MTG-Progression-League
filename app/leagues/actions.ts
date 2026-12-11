@@ -298,6 +298,16 @@ export async function cancelInvite(leagueId: string, userId: string): Promise<Re
   return { ok: true };
 }
 
+/** The creator adds a test bot (migration 0014). */
+export async function addTestPlayer(leagueId: string): Promise<Result> {
+  if (!uuid(leagueId)) return { ok: false, error: 'Unknown league.' };
+  const s = await supabaseServer();
+  const { error } = await s.rpc('add_test_player', { p_league: leagueId });
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath(`/leagues/${leagueId}`);
+  return { ok: true };
+}
+
 /** Accept (join the league) or decline an invite to you. */
 export async function answerInvite(leagueId: string, accept: boolean): Promise<Result> {
   if (!uuid(leagueId)) return { ok: false, error: 'Unknown league.' };

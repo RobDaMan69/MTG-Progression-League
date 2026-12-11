@@ -18,7 +18,7 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
       ) : (
         <>
           <p>
-            <Link href="/">← Home</Link>
+            <Link href="/packs">← Your packs</Link>
           </p>
           <PackView pack={found.pack} />
         </>

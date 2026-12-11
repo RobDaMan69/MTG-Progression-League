@@ -3,7 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { getLeague, getLeaguePacks, getPendingInvites, getRoundProgress } from '@/lib/leagueData';
 import Avatar from '@/components/Avatar';
-import { CancelInvite, InviteSearch } from '@/components/Invites';
+import { AddTestPlayer, CancelInvite, InviteSearch } from '@/components/Invites';
 import { packsForRound, settingsProblems } from '@/lib/settings';
 import StartLeague from '@/components/StartLeague';
 import { describeSettings } from '@/lib/describe';
@@ -149,6 +149,7 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
               <Avatar art={p.avatar} name={p.name} size={44} />
               <span>
               {p.name}
+              {p.bot && <span className="chip bot">test bot</span>}
               {p.id === league.creator_id && <span className="muted"> · runs the league</span>}
               {p.id === league.me && p.id !== league.creator_id && <span className="muted"> · you</span>}
               {progress?.get(p.id) && league.round?.state === 'opening' && (
@@ -181,6 +182,7 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
           ))}
         </ul>
         {league.inSetup && league.isCreator && <InviteSearch leagueId={id} />}
+        {league.inSetup && league.isCreator && <AddTestPlayer leagueId={id} />}
         {league.inSetup && <InviteBox leagueId={id} leagueName={league.name} code={league.invite_code} link={`${origin}/join/${league.invite_code}`} canRenew={league.isCreator} />}
       </section>
       <section>

@@ -39,10 +39,21 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 - Each rarity has a **guaranteed count** and a **weight**. Guaranteed cards are drawn first. Remaining slots pick a rarity in proportion to the weights, then a random card of that rarity. No duplicates within a pack. If a rarity runs out, skip it and renormalize.
 - Cover art is the Scryfall `art_crop` of a chosen card, with the artist credited, styled like a glossy plastic wrapper.
 - Before opening, players can click any pack except the Master Pack to see its card list in a scrollable pop-up (✕ top right).
-- Opening: the pack floats to the centre of the screen, the player clicks it, it shakes, the top rips off and the cards unfold, each labeled with its rarity. Clicking outside the cards makes them dissipate. Players open one pack at a time or choose how many of each to open at once (up to what they have left).
+- Opening: the pack floats to the centre of the screen, the player clicks it, it shakes, the top rips off and the cards unfold, each labeled with its rarity. Clicking outside the cards makes them dissipate. Players can open one pack or choose several (up to what they have left); a batch still opens one pack at a time, the next floating in after the cards clear, ending with a summary of every card. "Skip to summary" opens the rest at once.
 - In Master Pack rounds the Master Pack is the only pack shown until those are opened; then a summary shows the pulls and, on the right, the packs they unlocked; "Finished" shows all the packs.
 - Crafting shows a hammer striking the chosen card, then it spins and "CRAFTED!" appears with confetti and a fanfare.
 - Respect `prefers-reduced-motion` in all animations.
+
+## Look and navigation
+
+- Logo "Progression / The League" in the top left: gold lettering with a red and black outline, in the spirit of classic Magic (our own lettering, never Wizards' logo).
+- Tabs down the left: Home, Leagues, Packs, Profile (room for more). Account (avatar, name, Sign out) at the top right.
+- Home is quick: invites, active leagues, start or join a league.
+- Colours from Magic: deep space background, red buttons, gold headings and links. A calm, slowly drifting nebula and star background (still for `prefers-reduced-motion`).
+
+## Testing alone
+
+- The creator can add **test bots** in setup. Bots don't open packs or build decks, the round never waits on them, a result reported against a bot is confirmed at once, and two bots' match gets a random winner.
 
 ## Players
 

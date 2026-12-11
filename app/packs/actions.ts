@@ -21,7 +21,7 @@ export async function savePackType(id: string | null, pack: unknown): Promise<Re
   const { data, error } = await s.rpc('save_pack_type', { p_id: id, p_pack: clean });
   if (error) return { ok: false, error: friendly(error) };
   await fillCardDetails(clean.cards.map((c) => c.name));
-  revalidatePath('/');
+  revalidatePath('/packs');
   return { ok: true, id: data as string };
 }
 
@@ -30,7 +30,7 @@ export async function deletePackType(id: string): Promise<Result> {
   const s = await supabaseServer();
   const { data, error } = await s.from('pack_types').delete().eq('id', id).select('id');
   if (error || !data?.length) return { ok: false, error: friendly(error ?? { message: 'permission denied' }) };
-  revalidatePath('/');
+  revalidatePath('/packs');
   return { ok: true };
 }
 
@@ -39,6 +39,6 @@ export async function createMasterPack(): Promise<Result<{ id: string }>> {
   const s = await supabaseServer();
   const { data, error } = await s.rpc('create_master_pack');
   if (error) return { ok: false, error: friendly(error) };
-  revalidatePath('/');
+  revalidatePath('/packs');
   return { ok: true, id: data as string };
 }

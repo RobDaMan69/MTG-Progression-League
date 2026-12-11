@@ -51,6 +51,7 @@ export async function getLeague(id: string) {
       id: p.user_id as string,
       name: (Array.isArray(p.profiles) ? p.profiles[0] : p.profiles)?.display_name ?? 'Player',
       avatar: ((Array.isArray(p.profiles) ? p.profiles[0] : p.profiles)?.avatar_art as string | null) ?? null,
+      bot: !!(Array.isArray(p.profiles) ? p.profiles[0] : p.profiles)?.is_bot,
     })),
   };
 }

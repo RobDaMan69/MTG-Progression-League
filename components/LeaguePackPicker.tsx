@@ -31,7 +31,7 @@ export default function LeaguePackPicker({ leagueId, myPacks, chosen }: { league
     return (
       <section>
         <p>
-          You don’t have any packs yet. <Link href="/">Make some in your pack collection</Link>, then come back to choose them.
+          You don’t have any packs yet. <Link href="/packs">Make some in your pack collection</Link>, then come back to choose them.
         </p>
       </section>
     );

@@ -271,6 +271,8 @@ export default function OpenPacks({
         <RipStage
           packs={run.packs}
           from={run.from}
+          // Master Packs get the page's own summary (with unlocks) afterwards.
+          summary={!(master && run.packs[0].master)}
           open={async (i) => {
             const r = await openPack(leagueId, run.packs[i].id!, run.requests[i]);
             return r.ok ? { cards: r.cards } : { error: r.error };

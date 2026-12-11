@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { answerInvite, cancelInvite, invitePlayer, searchPlayers } from '@/app/leagues/actions';
+import { useRouter } from 'next/navigation';
+import { addTestPlayer, answerInvite, cancelInvite, invitePlayer, searchPlayers } from '@/app/leagues/actions';
 import Avatar from './Avatar';
 
 type Player = { id: string; name: string; avatar: string | null; invited?: boolean };
@@ -100,5 +101,35 @@ export function AnswerInvite({ leagueId }: { leagueId: string }) {
       </button>{' '}
       <span className="error">{msg}</span>
     </>
+  );
+}
+
+/** Adds a test bot, so the creator can try the league alone. */
+export function AddTestPlayer({ leagueId }: { leagueId: string }) {
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const router = useRouter();
+  return (
+    <p>
+      <button
+        className="secondary"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setMsg('');
+          const r = await addTestPlayer(leagueId);
+          setBusy(false);
+          if (!r.ok) setMsg(r.error);
+          else router.refresh();
+        }}
+      >
+        Add a test player
+      </button>{' '}
+      <span className="muted">
+        Test bots let you try the league alone: they don’t open packs or build decks, and confirm whatever you report
+        against them. Remove them before inviting real players if you like.
+      </span>{' '}
+      <span className="error" role="status">{msg}</span>
+    </p>
   );
 }

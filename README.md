@@ -149,3 +149,9 @@ npm run dev
 ```
 
 Then open http://localhost:3000.
+- `supabase/migrations/0014_test_bots.sql`: test bots (`profiles.is_bot`, `add_test_player()`).
+  A bot has an `auth.users` row with no email or password, so it can't sign in. Opening and
+  locking skip bots; triggers on `matches` confirm results against bots and decide bot-vs-bot
+  matches.
+- Layout: `components/Logo.tsx` (SVG lettering, fonts Metamorphous and Grenze Gotisch via
+  `next/font`), `components/SideNav.tsx` (tabs), pages `/leagues`, `/packs`, `/profile`.
