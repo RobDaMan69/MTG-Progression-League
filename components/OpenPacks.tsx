@@ -194,6 +194,7 @@ export default function OpenPacks({
               </div>
             </div>
             <aside>
+              <div className="unlockpanel">
               <h2 style={{ marginTop: 0 }}>Packs you unlocked</h2>
               <ul className="plain">
                 {others
@@ -224,6 +225,7 @@ export default function OpenPacks({
               >
                 Finished
               </button>
+              </div>
             </aside>
           </div>
         )}
