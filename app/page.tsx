@@ -31,16 +31,18 @@ export default async function Home() {
 
   return (
     <div className="homepage">
-      <HomeArt pool={pool} fixed={fixed} />
+      <HomeArt
+        pool={pool}
+        fixed={fixed}
+        legal={
+          <>
+            Unofficial Fan Content permitted under the{' '}
+            <a href="https://company.wizards.com/en/legal/fancontentpolicy">Fan Content Policy</a>. Not approved/endorsed by
+            Wizards. Card data from <a href="https://scryfall.com">Scryfall</a>.
+          </>
+        }
+      />
       <div className="mdslash" aria-hidden />
-      <footer className="mdfoot">
-        <span />
-        <span>
-          Unofficial Fan Content permitted under the{' '}
-          <a href="https://company.wizards.com/en/legal/fancontentpolicy">Fan Content Policy</a>. Not approved/endorsed by Wizards.
-          Card data from <a href="https://scryfall.com">Scryfall</a>.
-        </span>
-      </footer>
     </div>
   );
 }

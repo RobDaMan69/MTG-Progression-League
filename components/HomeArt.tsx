@@ -12,7 +12,16 @@ const EVERY = 15000;
  * size so it stays sharp, edges faded to the subject, with a glow, light
  * streaks, sparks and a tilt that follows the mouse.
  */
-export default function HomeArt({ pool, fixed }: { pool: FeaturedArt[]; fixed: FeaturedArt | null }) {
+export default function HomeArt({
+  pool,
+  fixed,
+  legal,
+}: {
+  pool: FeaturedArt[];
+  fixed: FeaturedArt | null;
+  /** The fan-content notice; shares the bottom bar with the art credit so they never overlap. */
+  legal: React.ReactNode;
+}) {
   // Two layers: the one showing and the one fading in.
   const [layers, setLayers] = useState<(FeaturedArt | null)[]>([fixed, null]);
   const [front, setFront] = useState(0);
@@ -112,9 +121,10 @@ export default function HomeArt({ pool, fixed }: { pool: FeaturedArt[]; fixed: F
   }, []);
 
   const current = layers[front];
-  if (!layers[0] && !layers[1]) return null;
+  const empty = !layers[0] && !layers[1];
   return (
     <>
+      {!empty && (
       <div className={'heroart' + (ready ? ' in' : '')} ref={box} aria-hidden>
         <div className="streaks" />
         {/* Both layers always exist, so a card fades in instead of appearing at full opacity. */}
@@ -139,11 +149,17 @@ export default function HomeArt({ pool, fixed }: { pool: FeaturedArt[]; fixed: F
           ))}
         </div>
       </div>
-      {current && (
-        <span className="artcredit" key={current.art}>
-          {current.name} · {current.artist ? `Art by ${current.artist}, ` : 'Art '}© Wizards of the Coast
-        </span>
       )}
+      <footer className="mdfoot">
+        <span className="credit">
+          {current && (
+            <span className="artcredit" key={current.art}>
+              {current.name} · {current.artist ? `Art by ${current.artist}, ` : 'Art '}© Wizards of the Coast
+            </span>
+          )}
+        </span>
+        <span className="legal">{legal}</span>
+      </footer>
     </>
   );
 }

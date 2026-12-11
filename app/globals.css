@@ -683,3 +683,10 @@ span.ws-tab{cursor:default}
 @media(max-width:700px){.pe-odds input[type=number],.pe-odds .sk-input{width:4.2em!important}.pe-odds td,.pe-odds th{padding-right:10px}}
 .pe-head .filters button.small{background:#ffffff14;color:#ffffffd0;box-shadow:none}
 .pe-head .filters button.small:hover{background:#ffffff26;color:#fff}
+/* Home bottom bar: art credit (left) and fan-content notice (right) share one flow, so they can't overlap. */
+.homepage .mdfoot{align-items:flex-end;flex-wrap:wrap;gap:4px 24px}
+.homepage .mdfoot .credit{flex:0 1 auto;min-width:0;white-space:normal}
+.homepage .mdfoot .legal{flex:1 1 360px;max-width:62ch;margin-left:auto;text-align:right}
+.homepage .mdfoot .artcredit{position:static;display:block;white-space:normal}
+@media(max-width:1100px){.homepage .mdfoot{flex-direction:column;align-items:flex-start}.homepage .mdfoot .legal{flex:none;margin-left:0;text-align:left;max-width:none}}
+@media(max-width:700px){.homepage .mdfoot .artcredit{position:static}}
