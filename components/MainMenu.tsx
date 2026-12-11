@@ -19,7 +19,7 @@ export default async function MainMenu({ user }: { user: User }) {
         { href: '/customize', label: 'Customize', hint: 'Colours and art' },
       ]
     : [
-        { href: '/login', label: 'Sign in', hint: 'Start or join a league' },
+        { href: '/login', label: 'Sign up', hint: 'Start or join a league' },
         { href: '/workshop', label: 'Workshop', hint: 'Try the pack designer' },
       ];
   const record = user ? (await getMatchHistory(user.id)).total : null;
