@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { RARITIES, type Card, type Pack } from '@/lib/packs';
@@ -34,6 +34,7 @@ export default function OpenPacks({
   perType,
   maxPerType,
   master,
+  summaryClosed = false,
 }: {
   leagueId: string;
   round: number;
@@ -43,14 +44,21 @@ export default function OpenPacks({
   perType: Record<string, number>;
   maxPerType: number | null;
   master?: MasterInfo;
+  /** From the summary cookie, read on the server. */
+  summaryClosed?: boolean;
 }) {
   const router = useRouter();
   const [viewing, setViewing] = useState<Pack | null>(null);
   const [queue, setQueue] = useState<Record<string, number>>({});
   const [run, setRun] = useState<{ packs: Pack[]; requests: string[]; from: DOMRect | null } | null>(null);
-  const summaryKey = `masterSummaryDone:${leagueId}:${round}`;
-  const [summaryDone, setSummaryDone] = useState(true);
-  useEffect(() => setSummaryDone(localStorage.getItem(summaryKey) === '1'), [summaryKey]);
+  // Whether the Master Pack summary was closed this round. A cookie, so the
+  // server renders the right phase first and nothing jumps once the page loads.
+  const summaryCookie = `msd_${leagueId.slice(0, 8)}_${round}`;
+  const [summaryDone, setSummaryDoneState] = useState(summaryClosed);
+  const setSummaryDone = (done: boolean) => {
+    document.cookie = `${summaryCookie}=${done ? 1 : 0}; path=/; max-age=${60 * 60 * 24 * 60}; samesite=lax`;
+    setSummaryDoneState(done);
+  };
 
   const left = allowed - opened;
   const masterPack = master ? packs.find((p) => p.master) : undefined;
@@ -166,10 +174,7 @@ export default function OpenPacks({
         </p>
         {phase === 'summary' && master && (
           <button
-            onClick={() => {
-              localStorage.setItem(summaryKey, '1');
-              setSummaryDone(true);
-            }}
+            onClick={() => setSummaryDone(true)}
           >
             Finished
           </button>
@@ -243,7 +248,6 @@ export default function OpenPacks({
                 <button
                   className="link"
                   onClick={() => {
-                    localStorage.removeItem(summaryKey);
                     setSummaryDone(false);
                   }}
                 >

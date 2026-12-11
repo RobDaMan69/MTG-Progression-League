@@ -176,6 +176,14 @@ Then open http://localhost:3000.
   wrapped in React `cache()`: loaded once per request even when the layout and the page both ask.
 - Independent queries run together (`Promise.all`); the menu's record, leagues panel and invite badge
   stream in behind `Suspense` so they never hold up the page.
-- `app/loading.tsx` and `app/leagues/[id]/loading.tsx` show placeholder panels the instant you navigate.
+- Every route has a `loading.tsx` whose skeleton uses the page's own classes (panels, grids, card and booster
+  shapes, tables), so the page appears instantly and nothing moves when the data arrives. The pieces live in
+  `components/Skeleton.tsx`; the pack editor's is `components/PackEditorSkeleton.tsx`, measured against the
+  real editor at desktop and phone widths.
+- No layout shift after loading: anything the browser remembers that changes the layout is also put in a cookie
+  so the server can render it right the first time (`msd_…` for a closed Master Pack summary, `wsp` for how many
+  workshop packs this browser holds). Card images reserve their space with `aspect-ratio`.
+- Links are `next/link` (prefetched when they scroll into view); pages that navigate after a save prefetch where
+  they're going (`router.prefetch`). Long image grids load lazily.
 - Scryfall lookups that only matter later (artist credits) run with `after()`, once the response has gone.
 - Vercel's functions run in `iad1` (`regions` in `vercel.json`), next to the Supabase project in us-east-1.

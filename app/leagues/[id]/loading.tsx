@@ -1,6 +1,18 @@
-import Skeleton from '@/components/Skeleton';
+import { SkPage, SkTitle, SkSection, SkLines, SkButtons, SkField, SkLeagueCards, SkPacks, SkCards, SkTable } from '@/components/Skeleton';
 
-/** Switching league tabs: the title and tabs stay, the tab's content shows this until it's ready. */
+/** League overview: the round panel, standings and players. */
 export default function Loading() {
-  return <Skeleton title={false} />;
+  return (
+    <SkPage>
+      <SkSection>
+        <SkLines n={3} />
+      </SkSection>
+      <SkSection>
+        <SkTable rows={3} cols={4} />
+      </SkSection>
+      <SkSection>
+        <SkLines n={3} widths={['30%', '26%', '34%']} />
+      </SkSection>
+    </SkPage>
+  );
 }

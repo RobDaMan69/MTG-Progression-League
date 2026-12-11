@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import type { Pack } from '@/lib/packs';
 import { rollPack } from '@/lib/roll';
 import RipStage from './opening/RipStage';
+import { OPENER_NOTE } from './PackEditorSkeleton';
 
 /** The pack designer's test opener: rolls in the browser and opens it on the stage. Nothing is saved. */
 export default function Opener({ pack }: { pack: Pack }) {
@@ -10,7 +11,7 @@ export default function Opener({ pack }: { pack: Pack }) {
   const [from, setFrom] = useState<DOMRect | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   return (
-    <section>
+    <div className="pe-open">
       <button
         ref={button}
         disabled={!pack.cards.length}
@@ -20,8 +21,8 @@ export default function Opener({ pack }: { pack: Pack }) {
         }}
       >
         Open a test pack
-      </button>{' '}
-      <span className="muted">Test opens use this pack’s odds and aren’t saved.</span>
+      </button>
+      <span className="muted">{OPENER_NOTE}</span>
       {open && (
         <RipStage
           packs={[pack]}
@@ -39,6 +40,6 @@ export default function Opener({ pack }: { pack: Pack }) {
           }}
         />
       )}
-    </section>
+    </div>
   );
 }

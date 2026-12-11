@@ -16,6 +16,7 @@ export default function HomeArt({ pool, fixed }: { pool: FeaturedArt[]; fixed: F
   // Two layers: the one showing and the one fading in.
   const [layers, setLayers] = useState<(FeaturedArt | null)[]>([fixed, null]);
   const [front, setFront] = useState(0);
+  const frontRef = useRef(0);
   const [ready, setReady] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const shown = useRef<string | null>(fixed?.art ?? null);
@@ -61,6 +62,7 @@ export default function HomeArt({ pool, fixed }: { pool: FeaturedArt[]; fixed: F
     const first = pick();
     shown.current = first.art;
     setLayers([first, null]);
+    frontRef.current = 0;
     setFront(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pool, fixed]);
@@ -72,19 +74,27 @@ export default function HomeArt({ pool, fixed }: { pool: FeaturedArt[]; fixed: F
       if (document.hidden) return;
       const next = pick();
       const img = new Image();
-      img.onload = () => {
-        shown.current = next.art;
-        setFront((f) => {
-          const back = 1 - f;
+      img.src = next.art;
+      // Wait until the image is fully decoded, put it in the hidden layer,
+      // let that paint at opacity 0, then flip so the CSS transition fades it in.
+      img
+        .decode()
+        .catch(() => undefined)
+        .then(() => {
+          const back = 1 - frontRef.current;
+          shown.current = next.art;
           setLayers((l) => {
             const copy = [...l];
             copy[back] = next;
             return copy;
           });
-          return back;
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              frontRef.current = back;
+              setFront(back);
+            }),
+          );
         });
-      };
-      img.src = next.art;
     }, EVERY);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -107,19 +117,22 @@ export default function HomeArt({ pool, fixed }: { pool: FeaturedArt[]; fixed: F
     <>
       <div className={'heroart' + (ready ? ' in' : '')} ref={box} aria-hidden>
         <div className="streaks" />
-        {layers.map((a, i) =>
-          a ? (
-            <div key={i} className={'layer' + (i === front ? ' on' : '')}>
-              <div className="aura" style={{ backgroundImage: `url("${a.art}")` }} />
-              <div className="float">
-                <div className="tilt">
-                  <img src={a.art} alt="" onLoad={() => setReady(true)} />
-                  <div className="shine" />
+        {/* Both layers always exist, so a card fades in instead of appearing at full opacity. */}
+        {layers.map((a, i) => (
+          <div key={i} className={'layer' + (i === front ? ' on' : '')}>
+            {a && (
+              <>
+                <div className="aura" style={{ backgroundImage: `url("${a.art}")` }} />
+                <div className="float">
+                  <div className="tilt">
+                    <img src={a.art} alt="" decoding="sync" onLoad={() => setReady(true)} />
+                    <div className="shine" />
+                  </div>
                 </div>
-              </div>
-            </div>
-          ) : null,
-        )}
+              </>
+            )}
+          </div>
+        ))}
         <div className="sparks">
           {Array.from({ length: 14 }, (_, i) => (
             <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 0.7) % 6}s`, animationDuration: `${5 + (i % 5)}s` }} />

@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import { LIMITS, settingsProblems, type LeagueSettings } from '@/lib/settings';
 import { TIEBREAK_LABELS, VISIBILITY_LABELS } from '@/lib/describe';
 import { saveSettings } from '@/app/leagues/actions';
@@ -184,7 +185,7 @@ export default function SettingsForm({
             {packNames.length
               ? `Packs players can open: ${packNames.join(', ')}.`
               : 'No packs chosen yet.'}{' '}
-            <a href={`/leagues/${leagueId}/packs`}>Choose packs</a>
+            <Link href={`/leagues/${leagueId}/packs`}>Choose packs</Link>
           </p>
           <Radio
             name="packChoice"

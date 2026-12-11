@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { freshPack, type Pack } from '@/lib/packs';
+import { freshPack, WORKSHOP_COUNT_COOKIE, type Pack } from '@/lib/packs';
 import { parseBackup } from '@/lib/backup';
 import { downloadBackup } from '@/lib/download';
 import { createMasterPack, savePackType } from '@/app/packs/actions';
@@ -10,17 +10,25 @@ import { BROWSER_KEY } from './PackWorkshop';
 import PackWrapper from './PackWrapper';
 
 /** Your pack collection: open a pack to edit it, make new ones, import old ones. */
-export default function PackLibrary({ packs }: { packs: Pack[] }) {
+export default function PackLibrary({ packs, browserCount = 0 }: { packs: Pack[]; browserCount?: number }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [browserPacks, setBrowserPacks] = useState<Pack[]>([]);
+  // From the workshop's cookie, read on the server, so the banner is there from the first paint.
+  const [showBrowser, setShowBrowser] = useState(browserCount > 0);
   const fileInput = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(BROWSER_KEY);
-      if (raw) setBrowserPacks(parseBackup(raw).filter((p) => p.cards.length || p.cover));
+      const found = raw ? parseBackup(raw).filter((p) => p.cards.length || p.cover) : [];
+      setBrowserPacks(found);
+      // Packs saved before the workshop kept a count cookie: note it now (shown once, then from the server).
+      if (found.length && !browserCount) {
+        document.cookie = `${WORKSHOP_COUNT_COOKIE}=${found.length}; path=/; max-age=31536000; samesite=lax`;
+        setShowBrowser(true);
+      }
     } catch {}
   }, []);
 
@@ -88,13 +96,13 @@ export default function PackLibrary({ packs }: { packs: Pack[] }) {
           </button>
         )}
       </p>
-      {browserPacks.length > 0 && (
+      {showBrowser && (
         <p>
-          This browser has {browserPacks.length} pack(s) from the pack workshop ({browserPacks.map((x) => x.name).join(', ')}).{' '}
+          This browser has {browserCount || browserPacks.length} pack{(browserCount || browserPacks.length) === 1 ? '' : 's'} from the pack workshop.{' '}
           <button
-            disabled={busy}
+            disabled={busy || !browserPacks.length}
             onClick={async () => {
-              if (await add(browserPacks)) setBrowserPacks([]);
+              if (await add(browserPacks)) setShowBrowser(false);
             }}
           >
             Add them to your collection

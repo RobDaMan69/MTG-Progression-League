@@ -84,45 +84,91 @@ export default function PackEditor({
     );
   };
 
+  const sizeInput = (
+    <input
+      type="number"
+      min={1}
+      max={100}
+      value={p.size}
+      onChange={(e) =>
+        update((x) => ({
+          ...x,
+          size: Math.min(100, Math.max(1, Math.floor(Number(e.target.value) || 1))),
+        }))
+      }
+    />
+  );
+
   return (
     <>
-      <section>
-        {top}
-        <p>
-          <label>
-            Name{" "}
-            <input
-              value={p.name}
-              maxLength={60}
-              onChange={(e) => update((x) => ({ ...x, name: e.target.value }))}
-            />
-          </label>{" "}
-          <label>
-            Cards per pack{" "}
-            <input
-              type="number"
-              min={1}
-              max={100}
-              value={p.size}
-              onChange={(e) =>
-                update((x) => ({
-                  ...x,
-                  size: Math.min(
-                    100,
-                    Math.max(1, Math.floor(Number(e.target.value) || 1)),
-                  ),
-                }))
-              }
-            />
-          </label>
-        </p>
-        <div className="packtop">
+      {top && <div className="pe-bar">{top}</div>}
+
+      <section className="pe-main">
+        <div className="pe-preview">
           <div className="wrap">
             <PackWrapper pack={p} />
           </div>
-          <div>
+          <Opener pack={p} />
+        </div>
+
+        <div className="pe-settings">
+          <h2>Pack details</h2>
+          <div className="pe-fields">
+            <label className="pe-field">
+              <span>Name</span>
+              <input
+                value={p.name}
+                maxLength={60}
+                onChange={(e) => update((x) => ({ ...x, name: e.target.value }))}
+              />
+            </label>
+            <label className="pe-field">
+              <span>Cards per pack</span>
+              {sizeInput}
+            </label>
+          </div>
+
+          <h3 className="pe-sub">Odds</h3>
+          <table className="pe-odds">
+            <thead>
+              <tr>
+                <th>Rarity</th>
+                <th>Guaranteed</th>
+                <th>Weight</th>
+                <th>Cards</th>
+              </tr>
+            </thead>
+            <tbody>
+              {RARITIES.map((r) => (
+                <tr key={r}>
+                  <td>
+                    <span className={"pe-rar " + r}>{capitalize(r)}</span>
+                  </td>
+                  {(["g", "w"] as const).map((k) => (
+                    <td key={k}>
+                      <input
+                        type="number"
+                        min={0}
+                        aria-label={r + (k === "g" ? " guaranteed" : " weight")}
+                        value={p.odds[r][k]}
+                        onChange={(e) => setOdds(r, k, e.target.value)}
+                      />
+                    </td>
+                  ))}
+                  <td className="pe-num">{p.cards.filter((c) => c.rarity === r).length}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted pe-help">
+            Guaranteed cards are drawn first. Each remaining slot picks a rarity in
+            proportion to the weights.
+          </p>
+
+          <h3 className="pe-sub">Cover art</h3>
+          <div className="pe-search pe-cover">
             <CardSearch
-              label="Pack art: search a card"
+              label="Search a card"
               small
               onCover={(c) =>
                 update((x) => ({
@@ -131,200 +177,179 @@ export default function PackEditor({
                 }))
               }
             />
-            {!p.cover && (
-              <p className="muted">
-                Pick any card’s art for the wrapper. The artist is credited on
-                the pack.
-              </p>
-            )}
           </div>
+          {!p.cover && (
+            <p className="muted pe-help">
+              Pick any card’s art for the wrapper. The artist is credited on the pack.
+            </p>
+          )}
         </div>
-        <table>
-          <tbody>
-            <tr>
-              <th>Rarity</th>
-              <th>Guaranteed</th>
-              <th>Weight</th>
-              <th>Cards</th>
-            </tr>
-            {RARITIES.map((r) => (
-              <tr key={r}>
-                <td>{capitalize(r)}</td>
-                {(["g", "w"] as const).map((k) => (
-                  <td key={k}>
-                    <input
-                      type="number"
-                      min={0}
-                      aria-label={r + (k === "g" ? " guaranteed" : " weight")}
-                      value={p.odds[r][k]}
-                      onChange={(e) => setOdds(r, k, e.target.value)}
-                    />
-                  </td>
-                ))}
-                <td>{p.cards.filter((c) => c.rarity === r).length}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p>
-          “Guaranteed” cards come first. The remaining cards pick a rarity using
-          the weights.
-        </p>
       </section>
 
       <section>
-        <h2 style={{ marginTop: 0 }}>Cards in this pack ({p.cards.length})</h2>
-        {p.master ? (
-          <p>
-            This is your <strong>Master Pack</strong>: one copy of every card
-            from all your other packs. It updates by itself when you change
-            those packs. A card in more than one pack gets its rarity from the
-            pack you made first. You can change its name, size, odds and art.
-          </p>
-        ) : (
-          <>
-            <CardSearch
-              label="Add cards: search"
-              addAs={addAs}
-              setAddAs={setAddAs}
-              has={(name) => p.cards.some((c) => c.name === name)}
-              onAdd={(c) =>
-                update((x) =>
-                  x.cards.some((y) => y.name === c.name)
-                    ? x
-                    : {
-                        ...x,
-                        cards: [
-                          ...x.cards,
-                          { name: c.name, img: c.img, rarity: addAs },
-                        ],
-                      },
-                )
-              }
-            />
-            <hr />
-            <label htmlFor="list">Card names, one per line</label>
-            <textarea
-              id="list"
-              rows={6}
-              placeholder={"Savannah Lions\nLightning Bolt"}
-              value={list}
-              onChange={(e) => setList(e.target.value)}
-            />
-            <button onClick={importList} disabled={busy}>
-              Add cards
-            </button>
-            <p role="status">{status}</p>
-          </>
-        )}
-        {p.cards.length > 0 && (
-          <div className="filters">
-            <label>
-              Sort by{" "}
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SortKey)}
+        <div className="pe-head">
+          <h2>
+            Cards in this pack <span className="pe-count">{p.cards.length}</span>
+          </h2>
+          {p.cards.length > 0 && (
+            <div className="filters">
+              <label className="pe-inline">
+                Sort by{" "}
+                <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+                  {Object.entries(SORTS).map(([k, label]) => (
+                    <option key={k} value={k}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                className="link"
+                onClick={() => setDesc((d) => !d)}
+                aria-label="Reverse the order"
               >
-                {Object.entries(SORTS).map(([k, label]) => (
-                  <option key={k} value={k}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>{" "}
-            <button
-              className="link"
-              onClick={() => setDesc((d) => !d)}
-              aria-label="Reverse the order"
-            >
-              {desc ? "↑ Reverse" : "↓ Reverse"}
-            </button>
-            <span style={{ flex: 1 }} />
-            <button
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(moxfieldList(p.cards));
-                  setExportMsg(
-                    "Copied. In Moxfield, open a deck, choose Import (or Bulk Edit) and paste. Rarities come in as tags.",
+                {desc ? "↑ Reverse" : "↓ Reverse"}
+              </button>
+              <button
+                className="small"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(moxfieldList(p.cards));
+                    setExportMsg(
+                      "Copied. In Moxfield, open a deck, choose Import (or Bulk Edit) and paste. Rarities come in as tags.",
+                    );
+                  } catch {
+                    setExportMsg("Couldn’t copy. Use Download instead.");
+                  }
+                }}
+              >
+                Copy for Moxfield
+              </button>
+              <button
+                className="small"
+                onClick={() => {
+                  const url = URL.createObjectURL(
+                    new Blob([moxfieldList(p.cards) + "\n"], { type: "text/plain" }),
                   );
-                } catch {
-                  setExportMsg("Couldn’t copy. Use Download instead.");
-                }
-              }}
-            >
-              Copy for Moxfield
-            </button>{" "}
-            <button
-              onClick={() => {
-                const url = URL.createObjectURL(
-                  new Blob([moxfieldList(p.cards) + "\n"], {
-                    type: "text/plain",
-                  }),
-                );
-                const a = Object.assign(document.createElement("a"), {
-                  href: url,
-                  download: (p.name || "pack") + " (Moxfield).txt",
-                });
-                a.click();
-                URL.revokeObjectURL(url);
-              }}
-            >
-              Download .txt
-            </button>
-          </div>
-        )}
+                  const a = Object.assign(document.createElement("a"), {
+                    href: url,
+                    download: (p.name || "pack") + " (Moxfield).txt",
+                  });
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+              >
+                Download .txt
+              </button>
+            </div>
+          )}
+        </div>
         {exportMsg && (
           <p role="status" className="muted">
             {exportMsg}
           </p>
         )}
-        <div className="grid">
-          {shown.map((c) => (
-            <div key={c.name}>
-              <img src={c.img} alt={c.name} loading="lazy" />
-              {p.master ? (
-                <span className="muted">{capitalize(c.rarity)}</span>
-              ) : (
-                <>
-                  <select
-                    aria-label={"Rarity of " + c.name}
-                    value={c.rarity}
-                    onChange={(e) =>
-                      update((x) => ({
-                        ...x,
-                        cards: x.cards.map((y) =>
-                          y.name === c.name
-                            ? { ...y, rarity: e.target.value as Rarity }
-                            : y,
-                        ),
-                      }))
-                    }
-                  >
-                    {RARITIES.map((r) => (
-                      <option key={r} value={r}>
-                        {capitalize(r)}
-                      </option>
-                    ))}
-                  </select>{" "}
-                  <button
-                    aria-label={"Remove " + c.name}
-                    onClick={() =>
-                      update((x) => ({
-                        ...x,
-                        cards: x.cards.filter((y) => y.name !== c.name),
-                      }))
-                    }
-                  >
-                    ✕
-                  </button>
-                </>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
 
-      <Opener pack={p} />
+        {p.master ? (
+          <p className="pe-note">
+            This is your <strong>Master Pack</strong>: one copy of every card from all
+            your other packs. It updates by itself when you change those packs. A card
+            in more than one pack gets its rarity from the pack you made first. You can
+            change its name, size, odds and art.
+          </p>
+        ) : (
+          <div className="pe-add">
+            <div className="pe-search">
+              <h3 className="pe-sub">Search</h3>
+              <CardSearch
+                label="Card name"
+                addAs={addAs}
+                setAddAs={setAddAs}
+                has={(name) => p.cards.some((c) => c.name === name)}
+                onAdd={(c) =>
+                  update((x) =>
+                    x.cards.some((y) => y.name === c.name)
+                      ? x
+                      : {
+                          ...x,
+                          cards: [...x.cards, { name: c.name, img: c.img, rarity: addAs }],
+                        },
+                  )
+                }
+              />
+            </div>
+            <div className="pe-paste">
+              <h3 className="pe-sub">Paste a list</h3>
+              <label className="pe-field">
+                <span>Card names, one per line (added as {addAs})</span>
+                <textarea
+                  rows={4}
+                  placeholder={"Savannah Lions\nLightning Bolt"}
+                  value={list}
+                  onChange={(e) => setList(e.target.value)}
+                />
+              </label>
+              <div className="pe-row">
+                <button onClick={importList} disabled={busy || !list.trim()}>
+                  Add cards
+                </button>
+                <span role="status" className="muted">
+                  {status}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {p.cards.length ? (
+          <div className="grid pe-cards">
+            {shown.map((c) => (
+              <div key={c.name} className="pe-card">
+                <img src={c.img} alt={c.name} loading="lazy" decoding="async" />
+                {p.master ? (
+                  <span className={"pe-rar " + c.rarity}>{capitalize(c.rarity)}</span>
+                ) : (
+                  <div className="pe-tile">
+                    <select
+                      aria-label={"Rarity of " + c.name}
+                      value={c.rarity}
+                      onChange={(e) =>
+                        update((x) => ({
+                          ...x,
+                          cards: x.cards.map((y) =>
+                            y.name === c.name ? { ...y, rarity: e.target.value as Rarity } : y,
+                          ),
+                        }))
+                      }
+                    >
+                      {RARITIES.map((r) => (
+                        <option key={r} value={r}>
+                          {capitalize(r)}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      className="pe-x"
+                      aria-label={"Remove " + c.name}
+                      title="Remove"
+                      onClick={() =>
+                        update((x) => ({
+                          ...x,
+                          cards: x.cards.filter((y) => y.name !== c.name),
+                        }))
+                      }
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="pe-empty">No cards yet. Search for cards or paste a list above.</p>
+        )}
+      </section>
     </>
   );
 }

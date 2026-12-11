@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { saveProfile } from '@/app/leagues/actions';
 import CardSearch from './CardSearch';
@@ -25,6 +25,7 @@ export default function ProfileForm({
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const router = useRouter();
+  useEffect(() => router.prefetch(next), [router, next]);
 
   return (
     <>

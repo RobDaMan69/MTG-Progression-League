@@ -42,3 +42,6 @@ export const freshPack = (): Pack => ({
 
 export const isRarity = (x: unknown): x is Rarity =>
   typeof x === 'string' && (RARITIES as readonly string[]).includes(x);
+
+/** Cookie holding how many packs the workshop has saved in this browser, so the server can lay out pages before they load. */
+export const WORKSHOP_COUNT_COOKIE = 'wsp';

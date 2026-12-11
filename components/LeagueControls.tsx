@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { deleteLeague, newInviteCode, removePlayer } from '@/app/leagues/actions';
 
 export function PlayerButton({ leagueId, userId, label }: { leagueId: string; userId: string; label: string }) {
@@ -35,8 +35,6 @@ export function InviteBox({
   canRenew: boolean;
 }) {
   const [msg, setMsg] = useState('');
-  const [canShare, setCanShare] = useState(false);
-  useEffect(() => setCanShare(typeof navigator !== 'undefined' && 'share' in navigator), []);
   const text = `Join my Magic progression league “${leagueName}”: ${link}`;
   const copy = async (what: string, done: string) => {
     try {
@@ -55,15 +53,16 @@ export function InviteBox({
       <p>
         <button onClick={() => copy(link, 'Link copied.')}>Copy link</button>{' '}
         <button onClick={() => copy(text, 'Message copied. Paste it into Discord or a text.')}>Copy invite message</button>{' '}
-        {canShare && (
-          <button
-            onClick={() =>
-              navigator.share({ title: leagueName, text: `Join my Magic progression league “${leagueName}”`, url: link }).catch(() => {})
-            }
-          >
-            Share…
-          </button>
-        )}
+        {/* Always shown (so nothing moves once the page loads); copies the message where sharing isn't available. */}
+        <button
+          onClick={() =>
+            'share' in navigator
+              ? navigator.share({ title: leagueName, text: `Join my Magic progression league “${leagueName}”`, url: link }).catch(() => {})
+              : copy(text, 'Message copied. Paste it into Discord or a text.')
+          }
+        >
+          Share…
+        </button>
       </p>
       <p className="muted">
         They can open the link before signing in. Or they can enter the code <code className="invite">{code}</code> on the

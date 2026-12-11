@@ -83,7 +83,7 @@ export default function CustomizeForm({ initial }: { initial: Prefs }) {
         <h2>Home screen art</h2>
         {p.art ? (
           <div className="artpick">
-            <img src={p.art.art} alt={p.art.name} />
+            <img src={p.art.art} alt={p.art.name} loading="lazy" decoding="async" />
             <span>
               <strong>{p.art.name}</strong>
               <br />

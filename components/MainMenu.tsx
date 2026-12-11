@@ -4,6 +4,7 @@ import { getMatchHistory } from '@/lib/history';
 import Logo from './Logo';
 import LeagueList from './LeagueList';
 import MenuLinks, { type MenuItem } from './MenuLinks';
+import { SkLeagueCards } from './Skeleton';
 
 type User = { id: string; name: string; avatar: string | null } | null;
 
@@ -45,7 +46,7 @@ export default function MainMenu({ user }: { user: User }) {
             Your leagues <Link href="/leagues">All · New</Link>
           </div>
           <div className="tbody">
-            <Suspense fallback={<p className="muted">Loading…</p>}>
+            <Suspense fallback={<SkLeagueCards n={2} compact />}>
               <LeagueList me={user.id} active compact />
             </Suspense>
           </div>
@@ -82,4 +83,3 @@ function PlayerCard({ user, record }: { user: NonNullable<User>; record: WinLoss
     </Link>
   );
 }
-

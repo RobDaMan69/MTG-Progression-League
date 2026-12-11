@@ -17,6 +17,7 @@ export default function SavedPackEditor({ initial }: { initial: Pack }) {
   const queue = useRef(Promise.resolve());
   const pending = useRef(0);
   const router = useRouter();
+  useEffect(() => router.prefetch('/packs'), [router]);
 
   const save = useCallback(() => {
     pending.current++;
@@ -61,18 +62,19 @@ export default function SavedPackEditor({ initial }: { initial: Pack }) {
       pack={pack}
       update={update}
       top={
-        <p>
-          <Link href="/packs">← Your packs</Link>{' '}
+        <>
+          <Link href="/packs">← Your packs</Link>
           <span className="muted" role="status">
             {state}
           </span>
-          <span style={{ float: 'right' }}>
-            <button onClick={() => downloadBackup([pack], (pack.name || 'pack') + '.json')}>Download</button>{' '}
-            <button className="danger" onClick={remove}>
-              Delete pack
-            </button>
-          </span>
-        </p>
+          <span className="pe-spacer" />
+          <button className="small" onClick={() => downloadBackup([pack], (pack.name || 'pack') + '.json')}>
+            Download
+          </button>
+          <button className="danger small" onClick={remove}>
+            Delete pack
+          </button>
+        </>
       }
     />
   );

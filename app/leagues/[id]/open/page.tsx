@@ -2,6 +2,7 @@ import { getLeague, getLeaguePacks, getRoundProgress } from '@/lib/leagueData';
 import { supabaseServer } from '@/lib/supabase/server';
 import { packsForRound } from '@/lib/settings';
 import OpenPacks from '@/components/OpenPacks';
+import { cookies } from 'next/headers';
 import CraftPanel from '@/components/CraftPanel';
 
 const REASONS: Record<string, string> = { unbeaten: 'winning every match last round', catch_up: 'being behind the leader' };
@@ -83,6 +84,7 @@ export default async function OpenPage({ params }: { params: Promise<{ id: strin
           perType={perType}
           maxPerType={league.settings.packChoice === 'limited' ? league.settings.maxPerPackType : null}
           master={masterMode ? { count: league.settings.masterPacks, unlocked, cards: masterCards } : undefined}
+          summaryClosed={(await cookies()).get(`msd_${id.slice(0, 8)}_${round}`)?.value === '1'}
         />
       }
     </>

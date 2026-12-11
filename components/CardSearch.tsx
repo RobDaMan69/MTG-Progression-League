@@ -82,7 +82,7 @@ export default function CardSearch({
       <div className={small ? 'grid small' : 'grid'}>
         {results.map((c) => (
           <div key={c.name}>
-            <img src={c.img} alt={c.name} />
+            <img src={c.img} alt={c.name} loading="lazy" decoding="async" />
             {onAdd && <button onClick={() => onAdd(c)}>{has?.(c.name) ? 'Added' : 'Add'}</button>}{' '}
             {onCover && <button onClick={() => onCover(c)}>{onAdd ? 'Use as pack art' : 'Use this art'}</button>}
           </div>
