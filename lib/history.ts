@@ -87,10 +87,12 @@ export async function getMatchHistory(me: string) {
     else o.draws++;
     opponents.set(m.opponent, o);
   }
+  // Games against test bots are listed but don't count toward the overall record.
+  const real = matches.filter((m) => !opponents.get(m.opponent)?.bot);
   const total = {
-    wins: matches.filter((m) => m.outcome === 'win').length,
-    losses: matches.filter((m) => m.outcome === 'loss').length,
-    draws: matches.filter((m) => m.outcome === 'draw').length,
+    wins: real.filter((m) => m.outcome === 'win').length,
+    losses: real.filter((m) => m.outcome === 'loss').length,
+    draws: real.filter((m) => m.outcome === 'draw').length,
   };
   return {
     matches,

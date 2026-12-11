@@ -5,6 +5,7 @@ import { normalizePrefs, type FeaturedArt } from '@/lib/prefs';
 import { getMatchHistory } from '@/lib/history';
 import LeagueList from '@/components/LeagueList';
 import Logo from '@/components/Logo';
+import HomeArt from '@/components/HomeArt';
 
 /**
  * The home screen: player card and big menu on the left, a card's art filling
@@ -15,11 +16,18 @@ export default async function Home() {
   const user = await requireProfile('/');
   const db = await supabaseServer();
 
-  let art: FeaturedArt | null = user ? normalizePrefs(user.prefs).art : null;
-  if (!art) {
-    const { data } = await db.rpc('random_art'); // needs migration 0016 and a signed-in user
-    const a = ((data ?? []) as FeaturedArt[])[0];
-    if (a?.art) art = a;
+  // A pool of card art from the card cache, creatures first. HomeArt picks one
+  // each time the page is shown, so it changes whenever you come back.
+  const fixed: FeaturedArt | null = user ? normalizePrefs(user.prefs).art : null;
+  let pool: FeaturedArt[] = [];
+  if (!fixed) {
+    const { data: creatures } = await db.from('cards').select('name, art, artist').not('art', 'is', null).ilike('type_line', '%creature%').limit(400);
+    pool = (creatures ?? []) as FeaturedArt[];
+    if (pool.length < 5) {
+      const { data: any } = await db.from('cards').select('name, art, artist').not('art', 'is', null).limit(400);
+      pool = [...pool, ...((any ?? []) as FeaturedArt[])];
+    }
+    pool = pool.sort(() => Math.random() - 0.5).slice(0, 60).map((c) => ({ name: c.name, art: c.art, artist: c.artist ?? '' }));
   }
 
   const menu = user
@@ -45,7 +53,7 @@ export default async function Home() {
 
   return (
     <div className="mdhome">
-      {art && <div className="mdart" style={{ backgroundImage: `url("${art.art}")` }} aria-hidden />}
+      <HomeArt pool={pool} fixed={fixed} />
       <div className="mdslash" aria-hidden />
 
       <div className="mdtop">
@@ -78,7 +86,9 @@ export default async function Home() {
 
       <div className="mdleft">
         <div className="mdlogo">
-          <Logo id="logo-gold-home" />
+          <Link href="/" aria-label="Home">
+            <Logo id="logo-gold-home" />
+          </Link>
         </div>
         {user && (
           <Link href="/history" className="pcard">
@@ -120,11 +130,7 @@ export default async function Home() {
       </div>
 
       <footer className="mdfoot">
-        {art && (
-          <span className="credit">
-            {art.name} · Art by {art.artist}, © Wizards of the Coast
-          </span>
-        )}
+        <span />
         <span>
           Unofficial Fan Content permitted under the{' '}
           <a href="https://company.wizards.com/en/legal/fancontentpolicy">Fan Content Policy</a>. Not approved/endorsed by Wizards.

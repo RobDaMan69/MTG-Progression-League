@@ -46,10 +46,11 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 
 ## Look and navigation
 
-- Logo "Progression / The League" in the top left: gold lettering with a red and black outline, in the spirit of classic Magic (our own lettering, never Wizards' logo).
+- Logo "PROGRESSION / The League" in the top left of every page, always a link home: capitals with a big first letter, gold-to-orange fill, thick red outline and black edge, like the classic Magic logo.
+- Every page shares the home screen's game-style look: blocky uppercase headings with highlight bars, angled panels and buttons, tab bars, the player card in the sidebar and the icon row (invites, customize, sign out) at the top right.
 - Tabs down the left: Home, Leagues, Packs, History, Customize (room for more). Account (avatar, name, Sign out) at the top right.
-- Home is a full-screen game-style main menu (blocky Chakra Petch lettering, neon highlight bars): player card with record at the top left, big menu (Leagues, Packs, History, Customize), a panel of active leagues, icons at the top right (invites, customize, sign out), and a card's art filling the right side. The art is a random card from the card cache (creatures first) picked when the page loads, so it only changes when you leave and come back, unless the player fixed one on Customize.
-- History: overall record, win/loss against everyone you've played, every confirmed match, every deck you've saved.
+- Home is a full-screen game-style main menu (blocky Chakra Petch lettering, neon highlight bars): player card with record at the top left, big menu (Leagues, Packs, History, Customize), a panel of active leagues, icons at the top right (invites, customize, sign out), and a card's art filling the right side. The art is a random card from the card cache (creatures first), picked in the browser every time the home page is shown (never the same one twice in a row), unless the player fixed one on Customize. It's shown near its real size (Scryfall's art_crop is the largest art-only image) with the edges faded to the subject, a glow, light streaks, sparks and a slight tilt. The home screen never scrolls.
+- History: overall record (games against test bots are listed but not counted), win/loss against everyone you've played, every confirmed match, every deck you've saved.
 - Customize: button colour, highlight colour, background (and whether it drifts), fixed home art, name and picture. Stored in `profiles.prefs`, checked by `lib/prefs.ts`.
 - Colours from Magic: deep space background, red buttons, gold headings and links. A calm, slowly drifting nebula and star background (still for `prefers-reduced-motion`).
 

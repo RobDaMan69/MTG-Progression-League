@@ -14,7 +14,6 @@ export default async function HistoryPage() {
   const user = await requireProfile('/history');
   if (!user) redirect('/login?next=/history');
   const [{ matches, opponents, total, name }, decks] = await Promise.all([getMatchHistory(user.id), getDeckHistory(user.id)]);
-  const played = total.wins + total.losses + total.draws;
 
   return (
     <>
@@ -40,6 +39,7 @@ export default async function HistoryPage() {
           <span className="num">{decks.length}</span>
           <span>Decks</span>
         </div>
+        <p className="muted" style={{ flexBasis: '100%', margin: 0 }}>Games against test bots aren’t counted here.</p>
       </section>
 
       <section>
@@ -81,7 +81,7 @@ export default async function HistoryPage() {
       </section>
 
       <section>
-        <h2>Matches ({played})</h2>
+        <h2>Matches ({matches.length})</h2>
         {matches.length ? (
           <ul className="plain">
             {matches.map((m) => (

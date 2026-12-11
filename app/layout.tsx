@@ -2,8 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Chakra_Petch, Grenze_Gotisch, Metamorphous } from 'next/font/google';
 import { normalizePrefs, prefsStyle } from '@/lib/prefs';
-import { currentUser } from '@/lib/supabase/server';
-import Avatar from '@/components/Avatar';
+import { currentUser, supabaseServer } from '@/lib/supabase/server';
 import Logo from '@/components/Logo';
 import SideNav from '@/components/SideNav';
 import './globals.css';
@@ -21,6 +20,11 @@ export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
   const prefs = normalizePrefs(user?.prefs);
+  let invites = 0;
+  if (user) {
+    const { data } = await (await supabaseServer()).rpc('my_invites');
+    invites = ((data ?? []) as unknown[]).length;
+  }
   return (
     <html
       lang="en"
@@ -40,23 +44,48 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Link className="home" href="/" aria-label="Home">
             <Logo />
           </Link>
+          {user && (
+            <Link href="/history" className="pcard small" title="Your history">
+              <span className="hex">{user.avatar ? <img src={user.avatar} alt="" /> : <span>{user.name[0]}</span>}</span>
+              <span className="pname">{user.name}</span>
+            </Link>
+          )}
           <SideNav />
         </aside>
         <div className="main">
           <header className="site">
             {user ? (
-              <div className="account">
-                <Link href="/customize" className="me" title="Customize your profile and the site">
-                  <Avatar art={user.avatar} name={user.name} size={32} />
-                  <span>{user.name}</span>
+              <div className="mdtop inline">
+                <Link href="/leagues" className="mdicon" title="Invites">
+                  <span className="glyph" aria-hidden>
+                    ✉
+                  </span>
+                  {invites > 0 && <span className="badge">{invites}</span>}
+                  Invites
+                </Link>
+                <Link href="/customize" className="mdicon" title="Customize">
+                  <span className="glyph" aria-hidden>
+                    ✎
+                  </span>
+                  Customize
                 </Link>
                 <form action="/auth/signout" method="post">
-                  <button className="link">Sign out</button>
+                  <button className="mdicon" title="Sign out">
+                    <span className="glyph" aria-hidden>
+                      ⏻
+                    </span>
+                    Sign out
+                  </button>
                 </form>
               </div>
             ) : (
-              <div className="account">
-                <Link href="/login">Sign in</Link>
+              <div className="mdtop inline">
+                <Link href="/login" className="mdicon">
+                  <span className="glyph" aria-hidden>
+                    ➜
+                  </span>
+                  Sign in
+                </Link>
               </div>
             )}
           </header>
