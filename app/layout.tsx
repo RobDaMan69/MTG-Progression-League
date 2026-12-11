@@ -7,6 +7,7 @@ import { currentUser, supabaseServer } from '@/lib/supabase/server';
 import MainMenu from '@/components/MainMenu';
 import HomeArt from '@/components/HomeArt';
 import Ambient from '@/components/Ambient';
+import Icon from '@/components/Icon';
 import './globals.css';
 
 const logoFont = Metamorphous({ weight: '400', subsets: ['latin'], variable: '--font-logo' });
@@ -56,25 +57,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {user ? (
               <div className="mdtop inline">
                 <Link href="/leagues" className="mdicon" title="Invites">
-                  <span className="glyph" aria-hidden>
-                    ✉
-                  </span>
+                  <Icon name="mail" />
                   <Suspense fallback={null}>
                     <InviteBadge />
                   </Suspense>
                   Invites
                 </Link>
                 <Link href="/customize" className="mdicon" title="Customize">
-                  <span className="glyph" aria-hidden>
-                    ✎
-                  </span>
+                  <Icon name="edit" />
                   Customize
                 </Link>
                 <form action="/auth/signout" method="post">
                   <button className="mdicon" title="Sign out">
-                    <span className="glyph" aria-hidden>
-                      ⏻
-                    </span>
+                    <Icon name="power" />
                     Sign out
                   </button>
                 </form>
@@ -82,9 +77,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             ) : (
               <div className="mdtop inline">
                 <Link href="/login" className="mdicon">
-                  <span className="glyph" aria-hidden>
-                    ➜
-                  </span>
+                  <Icon name="signin" />
                   Sign in
                 </Link>
               </div>
