@@ -352,8 +352,7 @@ header.site{min-height:56px}
 :root{--sw:clamp(290px,27vw,400px)}
 .sidebar{position:fixed;top:0;left:0;bottom:0;width:var(--sw);z-index:10;box-sizing:border-box;padding:20px 22px 18px 32px;
   display:flex;flex-direction:column;gap:clamp(8px,2vh,20px);overflow:hidden;color:#fff;font-family:var(--font-menu),sans-serif;
-  background:linear-gradient(90deg,#05060ef2,#05060ecc 75%,#05060e99),repeating-linear-gradient(118deg,transparent 0 40px,#ffffff05 40px 42px);
-  border-right:1px solid #ffffff14}
+  background:none;border:0}
 .mdlogo{width:clamp(170px,17vw,240px);flex:none}
 .mdlogo a{display:block}
 .sidebar .plcard{flex:none;width:100%;box-sizing:border-box}
@@ -371,7 +370,7 @@ header.site{min-height:56px}
 /* Home: the art fills the space right of the menu; never scrolls */
 html:has(.homepage),body:has(.homepage){overflow:hidden;height:100%}
 body:has(.homepage) .main>footer.site{display:none}
-.homepage .mdslash{position:fixed;inset:0 0 0 var(--sw);z-index:-1;background:repeating-linear-gradient(118deg,transparent 0 60px,#ffffff05 60px 62px),linear-gradient(0deg,#05060e 0%,transparent 22%)}
+.homepage .mdslash{position:fixed;inset:0;z-index:-1}
 .heroart{position:fixed;top:0;bottom:0;left:var(--sw);right:0;display:grid;place-items:center;pointer-events:none;perspective:1200px;opacity:0;transition:opacity .8s;z-index:-1}
 .heroart .float{width:min(calc(100vw - var(--sw) - 80px),760px)}
 .heroart .aura{width:min(calc(100vw - var(--sw) - 40px),820px)}
