@@ -131,8 +131,9 @@ section td,section th{padding:4px 10px 4px 0}
 /* The unlocked-packs list is as tall as the cards beside it, and scrolls only past that */
 .summary aside{position:relative;min-height:320px}
 .summary .unlockpanel{position:absolute;inset:0;display:flex;flex-direction:column}
-.summary .unlockpanel ul{flex:1 1 auto;min-height:0;overflow:auto;margin:0 0 12px;scrollbar-width:thin}
-.summary .unlockpanel>button{align-self:flex-start;flex:none}
+.summary .unlockpanel ul{flex:1 1 auto;min-height:0;overflow:auto;margin:0;scrollbar-width:thin}
+.openhead{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.openhead>button{flex:none}
 .summary aside li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .summary aside .booster{transform:scale(.35);transform-origin:top left;margin:0;width:180px;height:260px}
 .summary aside .mini{width:63px;height:91px;flex:none;position:relative}

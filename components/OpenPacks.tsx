@@ -157,12 +157,24 @@ export default function OpenPacks({
   return (
     <>
       <section>
+        <div className="openhead">
         <p>
           <strong>Round {round}.</strong> You’ve opened {opened} of {allowed} pack{allowed === 1 ? '' : 's'}
           {master ? `, including ${master.count} Master Pack${master.count === 1 ? '' : 's'}` : ''}.{' '}
           {left > 0 ? `${left} left to open.` : 'That’s all for this round.'}
           {maxPerType != null && ` At most ${maxPerType} of each pack per round.`}
         </p>
+        {phase === 'summary' && master && (
+          <button
+            onClick={() => {
+              localStorage.setItem(summaryKey, '1');
+              setSummaryDone(true);
+            }}
+          >
+            Finished
+          </button>
+        )}
+        </div>
 
         {phase === 'masters' && masterPack && (
           <>
@@ -217,14 +229,6 @@ export default function OpenPacks({
                   ))}
               </ul>
               {!Object.keys(master.unlocked).length && <p>None this time.</p>}
-              <button
-                onClick={() => {
-                  localStorage.setItem(summaryKey, '1');
-                  setSummaryDone(true);
-                }}
-              >
-                Finished
-              </button>
               </div>
             </aside>
           </div>
