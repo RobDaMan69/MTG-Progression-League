@@ -10,7 +10,7 @@ A website where a group of friends run a progression league. Players open packs 
 2. Each round, every player chooses packs from the pack types the creator designed (land, artifact, aggro, ramp, control, etc.) and opens them.
 3. Cards go into the player's collection. They build a deck from it (minimum 40 cards).
 4. Each player locks their own deck. Once everyone has, the site assigns random opponents. Players play and report results; the opponent confirms.
-5. When every result is in, the round is complete. The creator presses "Start round N" to begin the next one. Every player then sees a "Round N" banner with a fanfare the first time they're in the league for that round (pages check for a new round every 20 seconds), followed by a pop-up for any extra packs or crafts they earned.
+5. When every result is in, the round is complete. The creator presses "Start round N" to begin the next one. Every player then sees a "Round N" banner (a light line slices across the screen and opens into a band, with a synth swell) the first time they're in the league for that round (pages check for a new round every 20 seconds), followed by a pop-up for any extra packs or crafts they earned.
 6. The first player to reach the win target wins the league.
 
 ## League settings (all chosen by the creator, all editable until the league starts)
@@ -41,7 +41,7 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 - Before opening, players can click any pack except the Master Pack to see its card list in a scrollable pop-up (✕ top right).
 - Opening: the pack floats to the centre of the screen, the player clicks it, it shakes, the top rips off and the cards unfold, each labeled with its rarity. Clicking outside the cards makes them dissipate. Players can open one pack or choose several (up to what they have left); a batch still opens one pack at a time, the next floating in after the cards clear, ending with a summary of every card. "Skip to summary" opens the rest at once.
 - In Master Pack rounds the Master Pack is the only pack shown until those are opened; then a summary shows the pulls and, on the right, the packs they unlocked; "Finished" shows all the packs.
-- Crafting shows a hammer striking the chosen card, then it spins and "CRAFTED!" appears with confetti and a fanfare.
+- Crafting is a holographic "fabrication": the card starts as a tinted wireframe ghost in targeting brackets, a glowing scan line materialises it, then a flash, a shockwave ring, streaks of light, a synth chime and a "CRAFTED" title.
 - Respect `prefers-reduced-motion` in all animations.
 
 ## Look and navigation

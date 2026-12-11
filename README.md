@@ -123,8 +123,8 @@ Packs are still saved in the browser. To bring packs over from the prototype, us
   (4 Master Packs, then 4 unlocked packs a round). Existing leagues keep the rules they had.
 - Opening UI (`components/opening/`): `PackContents` (pop-up card list for any pack except the
   Master Pack), `RipStage` (pack floats to the centre, click to rip, cards unfold, click outside
-  to clear; opens one pack or a queue), `CraftStage` (hammer, spin, "CRAFTED!", confetti and a
-  WebAudio fanfare). `OpenPacks` runs Master Packs first, then a summary of the pulls and the
+  to clear; opens one pack or a queue), `CraftStage` (holographic scan-in, flash, light streaks and a
+  WebAudio chime; sounds and effects in `lib/fx.ts`). `OpenPacks` runs Master Packs first, then a summary of the pulls and the
   packs they unlocked, then the other packs.
 
 ## Tests

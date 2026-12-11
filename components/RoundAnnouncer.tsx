@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { leagueRound } from '@/app/leagues/actions';
-import { confetti, sounds } from '@/lib/fx';
+import { burst, sounds } from '@/lib/fx';
 
 export interface Rewards {
   /** Extra packs this round, and why ('unbeaten', 'catch_up'). */
@@ -18,8 +18,9 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Lives on every league page. The first time a player sees a new round (when
- * they come back, or while they're here: it checks every 20 seconds), a banner
- * announces it with a fanfare, then a pop-up lists any extra packs or crafts.
+ * they come back, or while they're here: it checks every 20 seconds), a light
+ * line slices across the screen and opens into a band announcing the round,
+ * with a synth swell; then a pop-up lists any extra packs or crafts.
  */
 export default function RoundAnnouncer({
   leagueId,
@@ -36,7 +37,7 @@ export default function RoundAnnouncer({
 }) {
   const router = useRouter();
   const [show, setShow] = useState<'banner' | 'rewards' | null>(null);
-  const title = useRef<HTMLDivElement>(null);
+  const [leaving, setLeaving] = useState(false);
   const key = `roundSeen:${leagueId}`;
   const hasRewards = rewards.packs > 0 || rewards.crafts > 0;
 
@@ -62,29 +63,51 @@ export default function RoundAnnouncer({
     if (show !== 'banner') return;
     const fx = sounds();
     fx.resume();
-    fx.herald();
-    if (still()) return;
-    title.current?.animate(
-      { transform: ['scale(0.2) rotate(-8deg)', 'scale(1.25) rotate(2deg)', 'scale(1)'], opacity: [0, 1, 1], filter: ['blur(8px)', 'blur(0)', 'blur(0)'] },
-      { duration: 900, easing: 'cubic-bezier(.2,.9,.3,1.2)' },
-    );
-    const t = setTimeout(confetti, 1050);
-    return () => clearTimeout(t);
+    fx.sweep();
+    if (still()) {
+      fx.arrive();
+      return;
+    }
+    const a = setTimeout(() => fx.arrive(), 450);
+    const b = setTimeout(() => burst(innerWidth / 2, innerHeight / 2, 36), 900);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
   }, [show]);
 
   if (!show || typeof document === 'undefined') return null;
-  const next = () => setShow(show === 'banner' && hasRewards ? 'rewards' : null);
+  const next = () => {
+    if (show !== 'banner') return setShow(null);
+    if (leaving) return;
+    setLeaving(true);
+    setTimeout(
+      () => {
+        setLeaving(false);
+        setShow(hasRewards ? 'rewards' : null);
+      },
+      still() ? 0 : 380,
+    );
+  };
 
   return createPortal(
-    <div className="overlay" role="dialog" aria-modal aria-label={`Round ${round}`} onClick={next}>
+    <div className="overlay fxo" role="dialog" aria-modal aria-label={`Round ${round}`} onClick={next}>
       {show === 'banner' ? (
-        <div className="stage newround">
-          <div className="rays" aria-hidden />
-          <div className="kicker">The next round has begun</div>
-          <div className="big" ref={title}>
-            Round {round}
+        <div className={'rstart' + (leaving ? ' out' : '')}>
+          <div className="sweep" aria-hidden />
+          <div className="band">
+            <div className="speed" aria-hidden>
+              {Array.from({ length: 10 }, (_, i) => (
+                <i key={i} style={{ top: `${8 + i * 9}%`, animationDelay: `${(i * 0.37) % 1.6}s`, animationDuration: `${1.1 + (i % 4) * 0.35}s` }} />
+              ))}
+            </div>
+            <span className="kick">League update · New round</span>
+            <div className="rnum">
+              <span className="label">Round</span>
+              <span className="n">{String(round).padStart(2, '0')}</span>
+            </div>
+            <span className="sub">Your packs are ready. Open, build, lock in.</span>
           </div>
-          <div className="sub">Crack your packs, build your deck, and may your draws be kind.</div>
           <div className="hint">Click anywhere to continue</div>
         </div>
       ) : (
@@ -93,7 +116,7 @@ export default function RoundAnnouncer({
           {rewards.packs > 0 && (
             <div className="reward">
               <span className="icon" aria-hidden>
-                🎁
+                +{rewards.packs}
               </span>
               <span>
                 <strong>
@@ -111,7 +134,7 @@ export default function RoundAnnouncer({
           {rewards.crafts > 0 && (
             <div className="reward">
               <span className="icon" aria-hidden>
-                🔨
+                ◆
               </span>
               <span>
                 <strong>
