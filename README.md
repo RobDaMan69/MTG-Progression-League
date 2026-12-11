@@ -178,4 +178,4 @@ Then open http://localhost:3000.
   stream in behind `Suspense` so they never hold up the page.
 - `app/loading.tsx` and `app/leagues/[id]/loading.tsx` show placeholder panels the instant you navigate.
 - Scryfall lookups that only matter later (artist credits) run with `after()`, once the response has gone.
-- Vercel's functions should run in the region closest to the Supabase project (`regions` in `vercel.json`).
+- Vercel's functions run in `iad1` (`regions` in `vercel.json`), next to the Supabase project in us-east-1.
