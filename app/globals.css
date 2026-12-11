@@ -543,3 +543,38 @@ button.oauth:disabled{opacity:.6;cursor:default}
 @keyframes shimmer{from{background-position:100% 0}to{background-position:-200% 0}}
 @keyframes skin{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.sk{animation:none}}
+
+/* Borders that follow the whole angled outline (corners included). The element's
+   own border is made transparent and a frame with the same cut corners is drawn
+   on top: the outer shape minus the inner shape (evenodd). --cut is the corner
+   size, --bw the border width, --frame its colour. */
+section{--cut:16px;--bw:1px;--frame:#ffffff24}
+.leaguecard{--cut:10px;--bw:1px;--frame:var(--line)}
+.leaguecard.yours{--frame:var(--go)}
+.leaguecard:hover{--frame:var(--hl)}
+.plcard{--cut:14px;--bw:2px;--frame:var(--hl)}
+.sk-panel{--cut:16px;--bw:1px;--frame:#ffffff14}
+:is(section,.leaguecard,.plcard,.sk-panel){position:relative;border-color:transparent!important}
+:is(section,.leaguecard,.plcard,.sk-panel)::after{
+  --ci:calc(var(--cut) + var(--bw) * .4142);
+  content:"";position:absolute;inset:calc(var(--bw) * -1);pointer-events:none;z-index:3;background:var(--frame);transition:background .15s;
+  clip-path:polygon(evenodd,
+    0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)),0 0,
+    var(--bw) var(--bw),var(--bw) calc(100% - var(--ci)),var(--ci) calc(100% - var(--bw)),calc(100% - var(--bw)) calc(100% - var(--bw)),
+    calc(100% - var(--bw)) var(--ci),calc(100% - var(--ci)) var(--bw),var(--bw) var(--bw))}
+/* Pop-ups scroll, so their two diagonal edges are background layers instead
+   (a scrolling box's background stays put); the straight edges are its border. */
+.modal{border-color:#ffffff30;background:
+  linear-gradient(to top right,transparent calc(50% - 1.2px),#ffffff30 calc(50% - 1.2px) 50%,transparent 50%) top right/18px 18px no-repeat border-box,
+  linear-gradient(to top right,transparent 50%,#ffffff30 50% calc(50% + 1.2px),transparent calc(50% + 1.2px)) bottom left/18px 18px no-repeat border-box,
+  var(--panel-solid)}
+
+/* Text boxes, dropdowns and text areas: roomy padding, same height as buttons */
+input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]):not([type=hidden]),select,textarea{
+  box-sizing:border-box;padding:9px 12px;min-height:40px;line-height:1.3;font-size:1rem;vertical-align:middle}
+textarea{min-height:90px;resize:vertical}
+select{padding-right:32px}
+input[type=number]{width:6.5em}
+input[type=file]{padding:6px 0;border:0;background:none}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;margin:0 6px 0 0;vertical-align:-3px;accent-color:var(--hl)}
+input::placeholder,textarea::placeholder{color:#ffffff66}
