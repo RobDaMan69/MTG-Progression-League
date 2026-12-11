@@ -1,4 +1,4 @@
-import { getLeague, getLeaguePacks, getMyPacks } from '@/lib/leagueData';
+import { getDefaultPacks, getLeague, getLeaguePacks, getMyPacks } from '@/lib/leagueData';
 import { supabaseServer } from '@/lib/supabase/server';
 import LeaguePackPicker from '@/components/LeaguePackPicker';
 import PackView from '@/components/PackView';
@@ -6,13 +6,15 @@ import PackView from '@/components/PackView';
 export default async function LeaguePacksPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const league = (await getLeague(id))!;
-  const [packs, mine] = await Promise.all([
+  const picking = league.isCreator && league.inSetup;
+  const [packs, mine, defaults] = await Promise.all([
     getLeaguePacks(id, !league.inSetup),
-    league.isCreator && league.inSetup ? getMyPacks() : [],
+    picking ? getMyPacks() : [],
+    picking ? getDefaultPacks() : [],
   ]);
 
-  if (league.isCreator && league.inSetup) {
-    return <LeaguePackPicker leagueId={id} myPacks={mine} chosen={packs.map((p) => p.id!)} />;
+  if (picking) {
+    return <LeaguePackPicker leagueId={id} myPacks={mine} defaultPacks={defaults} chosen={packs.map((p) => p.id!)} />;
   }
 
   // Master Pack rounds: players only see the cards of packs they've unlocked this round.

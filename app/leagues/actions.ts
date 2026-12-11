@@ -19,7 +19,10 @@ export async function createLeague(name: string): Promise<Result> {
   const me = (await s.auth.getUser()).data.user;
   if (me) {
     const { data: master } = await s.from('pack_types').select('id').eq('owner_id', me.id).eq('is_master', true).maybeSingle();
-    if (master) await s.from('league_pack_types').insert({ league_id: data.id, pack_type_id: master.id });
+    // No Master Pack of their own: start with the default packs' Master Pack.
+    const fallback = master ? null : ((await s.rpc('default_packs').select('id').eq('is_master', true).limit(1)).data as { id: string }[] | null)?.[0];
+    const pick = master ?? fallback;
+    if (pick) await s.from('league_pack_types').insert({ league_id: data.id, pack_type_id: pick.id });
   }
   redirect(`/leagues/${data.id}/settings`);
 }

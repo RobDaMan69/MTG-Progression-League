@@ -25,7 +25,7 @@ export default function LoginForm({ next, error }: { next: string; error?: strin
     const { error } = await supabaseBrowser().auth.signInWithOtp({ email, options: { emailRedirectTo: back() } });
     setBusy(false);
     setSent(!error);
-    setMsg(error ? error.message : `Check ${email} for a sign-in link. Open it in this same browser.`);
+    setMsg(error ? emailError(error) : `Check ${email} for a sign-in link. Open it in this same browser.`);
   };
 
   return (
@@ -65,4 +65,12 @@ export default function LoginForm({ next, error }: { next: string; error?: strin
       </button>
     </div>
   );
+}
+
+/** Supabase's sign-in email errors, in plain words. */
+function emailError(e: { message: string; status?: number; code?: string }) {
+  if (e.status === 429 || /rate limit/i.test(e.message) || e.code === 'over_email_send_rate_limit')
+    return 'Too many sign-in emails have been sent in the last hour. Try again later, or sign in with Discord or Google below.';
+  if (/invalid/i.test(e.message)) return 'That email address doesn’t look right. Check it and try again.';
+  return e.message;
 }

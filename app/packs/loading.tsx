@@ -9,6 +9,9 @@ export default function Loading() {
         <SkPacks n={5} />
         <SkButtons n={3} />
       </SkSection>
+      <SkSection>
+        <SkPacks n={5} />
+      </SkSection>
     </SkPage>
   );
 }

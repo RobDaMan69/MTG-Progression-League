@@ -169,6 +169,13 @@ Then open http://localhost:3000.
   most cards, and `home_art_pool()` returns all of it; `HomeArt` deals it like a shuffled deck.
 - `supabase/migrations/0019_card_art_backfill.sql`: cached cards get their art crop from the card image
   address; `fillCardArt` (`lib/cardCache.ts`) looks up the artist of that exact printing once.
+- `supabase/migrations/0020_default_packs.sql`: **default packs**. Every pack of one account (the owner of the
+  featured home pack, i.e. the site owner) shows for every player under "Default packs", live and read-only, and
+  league creators can choose them for their leagues. A league copies its packs when it starts, so edits never
+  change a running league. Change the account with
+  `update public.site_config set default_packs_owner = (select owner_id from public.pack_types where id = '<pack id>');`
+  or turn it off with `update public.site_config set default_packs_owner = null;`.
+
 ## Keeping it fast
 
 - Sign-in is checked on the server with `getClaims()` (the project signs sessions with an asymmetric key),

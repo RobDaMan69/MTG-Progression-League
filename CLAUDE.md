@@ -34,6 +34,7 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 ## Pack design (already prototyped)
 
 - Each pack type has a name, cards per pack, a card list, and optional cover art.
+- **Default packs:** every pack of the site owner's account (`site_config.default_packs_owner`) appears for every player, live (never copied) and read-only, on their Packs page and in the league pack picker. Only the owner edits them; a league copies its packs when it starts, so edits never change a running league.
 - Each designer can have one **Master Pack**: its card list is one copy of every card from all their other packs, kept in sync automatically (a card in several packs takes its rarity from the earliest pack). Its name, size, odds and art are editable; its cards are not.
 - Every card has a rarity: common, uncommon, rare or mythic. The creator sets it per card.
 - Each rarity has a **guaranteed count** and a **weight**. Guaranteed cards are drawn first. Remaining slots pick a rarity in proportion to the weights, then a random card of that rarity. No duplicates within a pack. If a rarity runs out, skip it and renormalize.

@@ -86,6 +86,15 @@ export async function getMyPacks(): Promise<Pack[]> {
   return (data ?? []).map(toPack);
 }
 
+/** The site's default packs: the site owner's packs, live, for everyone else (read-only). */
+export const getDefaultPacks = cache(async (): Promise<Pack[]> => {
+  const me = await myId();
+  if (!me) return [];
+  const db = await supabaseServer();
+  const { data } = await db.rpc('default_packs').select(PACK_FIELDS);
+  return ((data ?? []) as any[]).map(toPack);
+});
+
 /** One pack you can see, and whether it's yours. */
 export async function getPack(id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
