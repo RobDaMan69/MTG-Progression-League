@@ -10,7 +10,7 @@ A website where a group of friends run a progression league. Players open packs 
 2. Each round, every player chooses packs from the pack types the creator designed (land, artifact, aggro, ramp, control, etc.) and opens them.
 3. Cards go into the player's collection. They build a deck from it (minimum 40 cards).
 4. Each player locks their own deck. Once everyone has, the site assigns random opponents. Players play and report results; the opponent confirms.
-5. When every result is in, the round is complete. The creator presses "Start round N" to begin the next one. Every player then sees a "Round N" banner (a light line slices across the screen and opens into a band, with a synth swell) the first time they're in the league for that round (pages check for a new round every 20 seconds), followed by a pop-up for any extra packs or crafts they earned.
+5. When every result is in, the round is complete. The creator presses "Start round N" (at the right end of the league's tab bar: greyed out as "Round N in progress" until every result is in, then glowing) to begin the next one. Every player then sees a "Round N" banner (a light line slices across the screen and opens into a band, with a synth swell) the first time they're in the league for that round (pages check for a new round every 20 seconds), followed by a pop-up for any extra packs or crafts they earned.
 6. The first player to reach the win target wins the league.
 
 ## League settings (all chosen by the creator, all editable until the league starts)

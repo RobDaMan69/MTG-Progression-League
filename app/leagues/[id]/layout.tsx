@@ -4,6 +4,7 @@ import LeagueTabs from '@/components/LeagueTabs';
 import { requireProfile } from '@/lib/profile';
 import { supabaseServer } from '@/lib/supabase/server';
 import RoundAnnouncer from '@/components/RoundAnnouncer';
+import StartNextRound from '@/components/StartNextRound';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const league = await getLeague((await params).id);
@@ -36,7 +37,10 @@ export default async function LeagueLayout({ children, params }: { children: Rea
         rewards={rewards}
       />
       <h1>{league.name}</h1>
-      <LeagueTabs id={id} started={!league.inSetup} />
+      <div className="tabrow">
+        <LeagueTabs id={id} started={!league.inSetup} />
+        {active && league.isCreator && <StartNextRound leagueId={id} round={league.current_round} ready={league.round!.state === 'complete'} />}
+      </div>
       {children}
     </>
   );

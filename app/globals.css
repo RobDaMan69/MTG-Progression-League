@@ -516,3 +516,18 @@ button.oauth.google{background:#fff;color:#1f1f1f;border:1px solid #747775;font-
 button.oauth.google svg{width:20px;height:20px}
 button.oauth.google:hover{background:#f2f2f2}
 button.oauth:disabled{opacity:.6;cursor:default}
+
+/* League tab bar with the creator's round button at the end */
+.tabrow{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;border-bottom:1px solid #ffffff22;margin-bottom:18px}
+.tabrow nav.tabs{border-bottom:0;margin:0;flex:1 1 0;min-width:0}
+.tabrow nav.tabs a{padding-inline:13px}
+.roundgo{flex:none;display:flex;align-items:center;gap:12px;margin:6px 0 8px auto}
+.roundgo .glow{display:inline-block}
+.roundgo button{padding:9px 22px;white-space:nowrap;font-size:.9rem}
+.roundgo button:disabled{background:#262b40;color:#ffffff70;text-shadow:none;box-shadow:none;cursor:default;opacity:1}
+.roundgo .glow.ready{animation:readyglow 1.8s ease-in-out infinite}
+.roundgo .glow.ready button{background:linear-gradient(180deg,color-mix(in srgb,var(--hl) 70%,#fff),var(--hl) 55%,color-mix(in srgb,var(--hl) 70%,#000));color:#05060e;text-shadow:none}
+.roundgo .glow.ready button:hover{filter:brightness(1.12)}
+@keyframes readyglow{0%,100%{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--hl) 60%,transparent))}50%{filter:drop-shadow(0 0 14px var(--hl)) drop-shadow(0 0 4px var(--hl))}}
+@media(max-width:640px){.tabrow{flex-direction:column;align-items:stretch}.roundgo{margin:0 0 10px}}
+@media(prefers-reduced-motion:reduce){.roundgo .glow.ready{animation:none;filter:drop-shadow(0 0 10px var(--hl))}}

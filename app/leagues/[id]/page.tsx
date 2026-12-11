@@ -3,7 +3,6 @@ import { supabaseServer } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { getLeague, getLeaguePacks, getPendingInvites, getRoundProgress } from '@/lib/leagueData';
 import Avatar from '@/components/Avatar';
-import StartNextRound from '@/components/StartNextRound';
 import { AddTestPlayer, CancelInvite, InviteSearch } from '@/components/Invites';
 import { packsForRound, settingsProblems } from '@/lib/settings';
 import StartLeague from '@/components/StartLeague';
@@ -73,12 +72,9 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
           waiting={short ? [`Waiting for players: ${league.players.length} of at least ${s.minPlayers} have joined.`] : startProblems}
         />
       )}
-      {league.status === 'active' && league.round?.state === 'complete' &&
-        (league.isCreator ? (
-          <StartNextRound leagueId={id} next={league.current_round + 1} />
-        ) : (
-          <section>Round {league.current_round} is done. Waiting for the league creator to start round {league.current_round + 1}.</section>
-        ))}
+      {league.status === 'active' && league.round?.state === 'complete' && !league.isCreator && (
+        <section>Round {league.current_round} is done. Waiting for the league creator to start round {league.current_round + 1}.</section>
+      )}
       {league.status === 'complete' && <Winners winners={league.winners} name={(u) => names.get(u) ?? 'Player'} />}
       {league.round && league.status === 'active' && (
         <section>
