@@ -169,3 +169,13 @@ Then open http://localhost:3000.
   most cards, and `home_art_pool()` returns all of it; `HomeArt` deals it like a shuffled deck.
 - `supabase/migrations/0019_card_art_backfill.sql`: cached cards get their art crop from the card image
   address; `fillCardArt` (`lib/cardCache.ts`) looks up the artist of that exact printing once.
+## Keeping it fast
+
+- Sign-in is checked on the server with `getClaims()` (the project signs sessions with an asymmetric key),
+  so no page waits on Supabase's auth server. `currentUser`, `myId`, `getLeague` and `getMatchHistory` are
+  wrapped in React `cache()`: loaded once per request even when the layout and the page both ask.
+- Independent queries run together (`Promise.all`); the menu's record, leagues panel and invite badge
+  stream in behind `Suspense` so they never hold up the page.
+- `app/loading.tsx` and `app/leagues/[id]/loading.tsx` show placeholder panels the instant you navigate.
+- Scryfall lookups that only matter later (artist credits) run with `after()`, once the response has gone.
+- Vercel's functions should run in the region closest to the Supabase project (`regions` in `vercel.json`).

@@ -1,16 +1,22 @@
 import 'server-only';
-import { supabaseServer } from './supabase/server';
+import { cache } from 'react';
+import { myId, supabaseServer } from './supabase/server';
 import { normalizeSettings } from './settings';
 import type { Odds, Pack, Rarity } from './packs';
 
-/** A league the visitor can see (they're in it), or null. */
-export async function getLeague(id: string) {
+/** A league the visitor can see (they're in it), or null. Loaded once per request. */
+export const getLeague = cache(async (id: string) => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const me = await myId();
+  if (!me) return null;
   const db = await supabaseServer();
-  const { data: user } = await db.auth.getUser();
-  if (!user.user) return null;
+  // All three at once. The latest round is the current one; checked below.
   // '*' so the page still loads before the latest migration has been run.
-  const { data } = await db.from('leagues').select('*').eq('id', id).maybeSingle();
+  const [{ data }, { data: latest }, { data: players }] = await Promise.all([
+    db.from('leagues').select('*').eq('id', id).maybeSingle(),
+    db.from('rounds').select('*').eq('league_id', id).order('number', { ascending: false }).limit(1).maybeSingle(),
+    db.from('league_players').select('user_id, joined_at, profiles(*)').eq('league_id', id).order('joined_at'),
+  ]);
   if (!data) return null;
   const l = data as {
     id: string;
@@ -23,22 +29,14 @@ export async function getLeague(id: string) {
     current_round: number;
     winner_ids?: string[] | null;
   };
-  const { data: round } = await db
-    .from('rounds')
-    .select('*')
-    .eq('league_id', id)
-    .eq('number', l.current_round)
-    .maybeSingle();
-  const { data: players } = await db
-    .from('league_players')
-    .select('user_id, joined_at, profiles(*)')
-    .eq('league_id', id)
-    .order('joined_at');
+  let round = latest;
+  if (round && round.number !== l.current_round)
+    round = (await db.from('rounds').select('*').eq('league_id', id).eq('number', l.current_round).maybeSingle()).data;
   return {
     ...l,
     settings: normalizeSettings(l.settings),
-    isCreator: l.creator_id === user.user.id,
-    me: user.user.id,
+    isCreator: l.creator_id === me,
+    me,
     inSetup: l.status === 'setup',
     round: round as {
       number: number;
@@ -54,7 +52,7 @@ export async function getLeague(id: string) {
       bot: !!(Array.isArray(p.profiles) ? p.profiles[0] : p.profiles)?.is_bot,
     })),
   };
-}
+});
 
 // '*' so pages still load before the Master Pack migration (0010) has run.
 const PACK_FIELDS = '*, pack_type_cards(card_name, rarity, position, cards(img))';
@@ -76,13 +74,13 @@ function toPack(t: any): Pack {
 
 /** Your pack collection. */
 export async function getMyPacks(): Promise<Pack[]> {
+  const me = await myId();
+  if (!me) return [];
   const db = await supabaseServer();
-  const { data: user } = await db.auth.getUser();
-  if (!user.user) return [];
   const { data } = await db
     .from('pack_types')
     .select(PACK_FIELDS)
-    .eq('owner_id', user.user.id)
+    .eq('owner_id', me)
     .order('position')
     .order('created_at');
   return (data ?? []).map(toPack);
@@ -92,10 +90,9 @@ export async function getMyPacks(): Promise<Pack[]> {
 export async function getPack(id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const db = await supabaseServer();
-  const { data: user } = await db.auth.getUser();
-  const { data } = await db.from('pack_types').select(PACK_FIELDS).eq('id', id).maybeSingle();
+  const [me, { data }] = await Promise.all([myId(), db.from('pack_types').select(PACK_FIELDS).eq('id', id).maybeSingle()]);
   if (!data) return null;
-  return { pack: toPack(data), mine: data.owner_id === user.user?.id };
+  return { pack: toPack(data), mine: data.owner_id === me };
 }
 
 /** The packs a league's players may open: the chosen packs during setup, the league's own copies after it starts. */

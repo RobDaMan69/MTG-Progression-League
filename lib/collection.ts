@@ -36,18 +36,20 @@ export async function getCollection(leagueId: string, userId: string) {
       .eq('league_id', leagueId)
       .eq('user_id', userId)
       .order('id');
-  let { data: pulls } = await select();
+  let [{ data: pulls }, { data: packs }] = await Promise.all([
+    select(),
+    db
+      .from('opened_packs')
+      .select('id, round, opened_at, league_packs(name)')
+      .eq('league_id', leagueId)
+      .eq('user_id', userId)
+      .order('opened_at', { ascending: false }),
+  ]);
   const names = [...new Set((pulls ?? []).filter((p: any) => one(p.cards)?.type_line == null).map((p: any) => p.card_name))];
   if (names.length) {
     await fillCardDetails(names);
     ({ data: pulls } = await select());
   }
-  const { data: packs } = await db
-    .from('opened_packs')
-    .select('id, round, opened_at, league_packs(name)')
-    .eq('league_id', leagueId)
-    .eq('user_id', userId)
-    .order('opened_at', { ascending: false });
 
   const byName = new Map<string, CollectionCard>();
   const byPack = new Map<string, OpenedPack['cards']>();

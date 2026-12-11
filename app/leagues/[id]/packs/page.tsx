@@ -6,10 +6,12 @@ import PackView from '@/components/PackView';
 export default async function LeaguePacksPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const league = (await getLeague(id))!;
-  const packs = await getLeaguePacks(id, !league.inSetup);
+  const [packs, mine] = await Promise.all([
+    getLeaguePacks(id, !league.inSetup),
+    league.isCreator && league.inSetup ? getMyPacks() : [],
+  ]);
 
   if (league.isCreator && league.inSetup) {
-    const mine = await getMyPacks();
     return <LeaguePackPicker leagueId={id} myPacks={mine} chosen={packs.map((p) => p.id!)} />;
   }
 

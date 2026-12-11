@@ -24,9 +24,17 @@ export async function nextStep(l: LeagueRow, me: string): Promise<{ text: string
   }
 
   const db = await supabaseServer();
-  const [{ data: round }, { data: progress }] = await Promise.all([
+  // Everything this might need, all at once.
+  const [{ data: round }, { data: progress }, { data: crafts }, { data: matches }] = await Promise.all([
     db.from('rounds').select('state').eq('league_id', l.id).eq('number', l.current_round).maybeSingle(),
     db.rpc('round_progress', { p_league: l.id }),
+    db.from('crafts').select('id').eq('league_id', l.id).eq('user_id', me).eq('round', l.current_round).is('card_name', null),
+    db
+      .from('matches')
+      .select('player_a, player_b, reported_by, confirmed')
+      .eq('league_id', l.id)
+      .eq('round', l.current_round)
+      .or(`player_a.eq.${me},player_b.eq.${me}`),
   ]);
   const p = ((progress ?? []) as any[]).find((r) => r.user_id === me);
   const state = round?.state;
@@ -34,13 +42,6 @@ export async function nextStep(l: LeagueRow, me: string): Promise<{ text: string
 
   if (state === 'opening' || state === 'building') {
     const left = p ? Number(p.allowed) - Number(p.opened) : 0;
-    const { data: crafts } = await db
-      .from('crafts')
-      .select('id')
-      .eq('league_id', l.id)
-      .eq('user_id', me)
-      .eq('round', l.current_round)
-      .is('card_name', null);
     const craft = crafts?.length && p && !p.deck_locked ? `, craft ${crafts.length} card${crafts.length === 1 ? '' : 's'}` : '';
     if (state === 'opening' && left > 0) return { text: `${r}open ${left} pack${left === 1 ? '' : 's'}${craft}`, yours: true };
     if (craft) return { text: `${r}${craft.slice(2)}, then lock your deck`, yours: true };
@@ -49,12 +50,6 @@ export async function nextStep(l: LeagueRow, me: string): Promise<{ text: string
     return { text: `${r}waiting for others to lock their decks`, yours: false };
   }
   if (state === 'playing') {
-    const { data: matches } = await db
-      .from('matches')
-      .select('player_a, player_b, reported_by, confirmed')
-      .eq('league_id', l.id)
-      .eq('round', l.current_round)
-      .or(`player_a.eq.${me},player_b.eq.${me}`);
     const open = (matches ?? []).filter((m: any) => m.player_b && !m.confirmed);
     const toConfirm = open.filter((m: any) => m.reported_by && m.reported_by !== me).length;
     const toReport = open.filter((m: any) => !m.reported_by).length;

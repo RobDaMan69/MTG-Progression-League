@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Chakra_Petch, Grenze_Gotisch, Metamorphous } from 'next/font/google';
 import { normalizePrefs, prefsStyle } from '@/lib/prefs';
+import { Suspense } from 'react';
 import { currentUser, supabaseServer } from '@/lib/supabase/server';
 import MainMenu from '@/components/MainMenu';
 import './globals.css';
@@ -19,11 +20,6 @@ export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
   const prefs = normalizePrefs(user?.prefs);
-  let invites = 0;
-  if (user) {
-    const { data } = await (await supabaseServer()).rpc('my_invites');
-    invites = ((data ?? []) as unknown[]).length;
-  }
   return (
     <html
       lang="en"
@@ -50,7 +46,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <span className="glyph" aria-hidden>
                     ✉
                   </span>
-                  {invites > 0 && <span className="badge">{invites}</span>}
+                  <Suspense fallback={null}>
+                    <InviteBadge />
+                  </Suspense>
                   Invites
                 </Link>
                 <Link href="/customize" className="mdicon" title="Customize">
@@ -91,3 +89,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     </html>
   );
 }
+
+/** The number of league invites waiting, streamed in so it never holds up the page. */
+async function InviteBadge() {
+  const { data } = await (await supabaseServer()).rpc('my_invites');
+  const n = ((data ?? []) as unknown[]).length;
+  return n > 0 ? <span className="badge">{n}</span> : null;
+}
+

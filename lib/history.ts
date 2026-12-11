@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { supabaseServer } from './supabase/server';
 
 export type Outcome = 'win' | 'loss' | 'draw';
@@ -33,7 +34,7 @@ export interface PastDeck {
 }
 
 /** Every confirmed match the player has played, in every league, newest first. */
-export async function getMatchHistory(me: string) {
+export const getMatchHistory = cache(async (me: string) => {
   const db = await supabaseServer();
   const { data: rows } = await db
     .from('matches')
@@ -100,7 +101,7 @@ export async function getMatchHistory(me: string) {
     total,
     name: (id: string) => opponents.get(id)?.name ?? 'Player',
   };
-}
+});
 
 /** Every deck the player has saved, in every league, newest first. */
 export async function getDeckHistory(me: string): Promise<PastDeck[]> {

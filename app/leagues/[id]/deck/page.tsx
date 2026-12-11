@@ -21,10 +21,12 @@ export default async function DeckPage({
   const viewing = league.players.find((p) => p.id === player) ?? league.players.find((p) => p.id === league.me)!;
   const isMe = viewing.id === league.me;
   const round = league.round.number;
-  const [{ cards }, deck, basics] = await Promise.all([
+  const building = league.round.state === 'opening' || league.round.state === 'building';
+  const [{ cards }, deck, basics, progressAll] = await Promise.all([
     getCollection(id, viewing.id),
     getDeck(id, viewing.id, round),
     getBasics(),
+    building ? getRoundProgress(id) : null,
   ]);
   const info = Object.fromEntries([...basics, ...cards].map((c: any) => [c.name, c]));
 
@@ -46,8 +48,6 @@ export default async function DeckPage({
     </section>
   );
 
-  const building = league.round.state === 'opening' || league.round.state === 'building';
-  const progressAll = building ? await getRoundProgress(id) : null;
   const waitingFor = league.players.filter((p) => !progressAll?.get(p.id)?.locked).map((p) => p.name);
 
   if (isMe && building && !(deck?.round === round && deck.locked)) {

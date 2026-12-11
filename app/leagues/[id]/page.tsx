@@ -14,39 +14,35 @@ import Standings, { Winners } from '@/components/Standings';
 export default async function LeaguePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const league = (await getLeague(id))!;
-  const packs = await getLeaguePacks(id, !league.inSetup);
-  const h = await headers();
-  const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('host')}`;
   const s = league.settings;
   const short = league.players.length < s.minPlayers;
-  const progress = league.inSetup ? null : await getRoundProgress(id);
   const names = new Map(league.players.map((p) => [p.id, p.name]));
-  const standings = league.inSetup ? [] : await getStandings(id, names);
   const playing = league.status === 'active' && league.round?.state === 'playing';
-  const openMatches = playing
-    ? (await getMatches(id)).filter(
-        (m) => m.round === league.round!.number && m.playerB && !m.confirmed && (m.playerA === league.me || m.playerB === league.me),
-      )
-    : [];
   const playoff = league.round?.kind === 'playoff';
-  const craftsLeft = league.inSetup
-    ? 0
-    : (
-        await (await supabaseServer())
-          .from('crafts')
-          .select('id')
-          .eq('league_id', id)
-          .eq('user_id', league.me)
-          .eq('round', league.current_round)
-          .is('card_name', null)
-      ).data?.length ?? 0;
+  const db = await supabaseServer();
+  // Everything this page shows, loaded at the same time.
+  const [packs, h, progress, standings, allMatches, crafts, invites] = await Promise.all([
+    getLeaguePacks(id, !league.inSetup),
+    headers(),
+    league.inSetup ? null : getRoundProgress(id),
+    league.inSetup ? [] : getStandings(id, names),
+    playing ? getMatches(id) : [],
+    league.inSetup
+      ? null
+      : db.from('crafts').select('id').eq('league_id', id).eq('user_id', league.me).eq('round', league.current_round).is('card_name', null),
+    league.inSetup ? getPendingInvites(id) : [],
+  ]);
+  const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('host')}`;
+  const openMatches = allMatches.filter(
+    (m) => m.round === league.round!.number && m.playerB && !m.confirmed && (m.playerA === league.me || m.playerB === league.me),
+  );
+  const craftsLeft = crafts?.data?.length ?? 0;
   const STATE: Record<string, string> = {
     opening: 'Opening packs',
     building: 'Building decks',
     playing: 'Playing matches',
     complete: 'Complete',
   };
-  const invites = league.inSetup ? await getPendingInvites(id) : [];
   // Shown beside the Start button; the server makes the final check when it's clicked.
   const startProblems = [
     ...(packs.length ? [] : ['Choose at least one pack on the Packs tab.']),

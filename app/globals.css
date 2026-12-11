@@ -531,3 +531,15 @@ button.oauth:disabled{opacity:.6;cursor:default}
 @keyframes readyglow{0%,100%{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--hl) 60%,transparent))}50%{filter:drop-shadow(0 0 14px var(--hl)) drop-shadow(0 0 4px var(--hl))}}
 @media(max-width:640px){.tabrow{flex-direction:column;align-items:stretch}.roundgo{margin:0 0 10px}}
 @media(prefers-reduced-motion:reduce){.roundgo .glow.ready{animation:none;filter:drop-shadow(0 0 10px var(--hl))}}
+
+/* Loading placeholders (shown instantly on navigation) */
+.skeleton{display:flex;flex-direction:column;gap:16px;animation:skin .25s ease-out .1s both}
+.sk{background:linear-gradient(100deg,#ffffff0d 30%,#ffffff1f 50%,#ffffff0d 70%);background-size:300% 100%;animation:shimmer 1.3s linear infinite}
+.sk-title{height:44px;width:min(380px,70%);clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.sk-panel{display:flex;flex-direction:column;gap:12px;padding:22px;background:linear-gradient(160deg,#161b33b0,#0a0d1cb0);border:1px solid #ffffff14;
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+.sk-line{height:14px;border-radius:3px}
+.sk-line.w40{width:40%;height:20px}.sk-line.w60{width:60%}.sk-line.w80{width:80%}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:-200% 0}}
+@keyframes skin{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}

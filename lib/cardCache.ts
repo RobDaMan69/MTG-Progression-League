@@ -25,7 +25,6 @@ export async function fillCardDetails(names: string[]) {
   } catch (e) {
     console.error('fillCardDetails', e);
   }
-  await fillCardArt(unique);
 }
 
 type Db = Awaited<ReturnType<typeof supabaseServer>>;
