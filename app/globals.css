@@ -91,3 +91,12 @@ section td,section th{padding:4px 10px 4px 0}
 .stack .c .noimg{aspect-ratio:488/680;border:1px solid var(--line);border-radius:4.5%;background:var(--panel);padding:6px;font-size:.8rem}
 .stack .c .q{position:absolute;top:8%;right:6px;background:rgba(0,0,0,.78);color:#fff;border-radius:10px;padding:0 7px;font:bold .8rem/1.5 sans-serif}
 .packlink.locked .booster{filter:grayscale(.85) brightness(.8)}
+.avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;object-fit:cover;vertical-align:middle;flex:none;border:2px solid var(--line);background:var(--bg);font-weight:bold}
+.person{display:flex;align-items:center;gap:10px}
+.players li.person{font-size:1.15rem;padding:6px 0}
+.players li .muted{font-size:.85rem}
+.startbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.startbar button{font-size:1.1rem;padding:8px 22px}
+header.site .me{display:inline-flex;align-items:center;gap:8px}
+.avatarpick{display:flex;gap:16px;align-items:center;margin:8px 0}
+header.site a.me{color:inherit;text-decoration:none}

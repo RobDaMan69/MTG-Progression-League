@@ -3,9 +3,11 @@ import Link from 'next/link';
 import { getPack } from '@/lib/leagueData';
 import SavedPackEditor from '@/components/SavedPackEditor';
 import PackView from '@/components/PackView';
+import { requireProfile } from '@/lib/profile';
 
 export default async function PackPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  await requireProfile(`/packs/${id}`);
   const found = await getPack(id);
   if (!found) notFound();
   return (

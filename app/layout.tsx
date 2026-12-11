@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { currentUser } from '@/lib/supabase/server';
+import Avatar from '@/components/Avatar';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -21,7 +22,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <span>
             {user ? (
               <>
-                {user.name}{' '}
+                <Link href="/welcome?next=/" className="me" title="Change your name or picture">
+                  <Avatar art={user.avatar} name={user.name} size={30} />
+                  {user.name}
+                </Link>{' '}
                 <form action="/auth/signout" method="post">
                   <button className="link">Sign out</button>
                 </form>

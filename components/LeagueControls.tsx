@@ -88,7 +88,19 @@ export function InviteBox({
   );
 }
 
-export function LeagueActions({ leagueId, isCreator, me }: { leagueId: string; isCreator: boolean; me: string }) {
+export function LeagueActions({
+  leagueId,
+  isCreator,
+  me,
+  name,
+  started,
+}: {
+  leagueId: string;
+  isCreator: boolean;
+  me: string;
+  name: string;
+  started: boolean;
+}) {
   const [err, setErr] = useState('');
   return (
     <section>
@@ -96,7 +108,13 @@ export function LeagueActions({ leagueId, isCreator, me }: { leagueId: string; i
         <button
           className="danger"
           onClick={async () => {
-            if (!confirm('Delete this league, its settings and its packs for everyone? This can’t be undone.')) return;
+            if (started) {
+              const typed = prompt(
+                `Delete “${name}” for every player? All its rounds, pulls, decks and results go too. This can’t be undone.\n\nType the league’s name to confirm:`,
+              );
+              if (typed === null) return;
+              if (typed.trim() !== name.trim()) return setErr('The name didn’t match, so nothing was deleted.');
+            } else if (!confirm(`Delete “${name}” for everyone? This can’t be undone.`)) return;
             const r = await deleteLeague(leagueId);
             if (r && !r.ok) setErr(r.error);
           }}

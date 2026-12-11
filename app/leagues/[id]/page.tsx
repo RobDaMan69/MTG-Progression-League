@@ -1,7 +1,9 @@
 import { headers } from 'next/headers';
 import { supabaseServer } from '@/lib/supabase/server';
 import Link from 'next/link';
-import { getLeague, getLeaguePacks, getRoundProgress } from '@/lib/leagueData';
+import { getLeague, getLeaguePacks, getPendingInvites, getRoundProgress } from '@/lib/leagueData';
+import Avatar from '@/components/Avatar';
+import { CancelInvite, InviteSearch } from '@/components/Invites';
 import { packsForRound, settingsProblems } from '@/lib/settings';
 import StartLeague from '@/components/StartLeague';
 import { describeSettings } from '@/lib/describe';
@@ -44,8 +46,9 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
     playing: 'Playing matches',
     complete: 'Complete',
   };
+  const invites = league.inSetup ? await getPendingInvites(id) : [];
+  // Shown beside the Start button; the server makes the final check when it's clicked.
   const startProblems = [
-    ...(short ? [`At least ${s.minPlayers} players need to join (${league.players.length} so far).`] : []),
     ...(packs.length ? [] : ['Choose at least one pack on the Packs tab.']),
     ...packs.filter((p) => !p.cards.length && !p.master).map((p) => `The pack “${p.name}” has no cards yet.`),
     ...(s.openingMode === 'master'
@@ -63,7 +66,12 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
 
   return (
     <>
-      {league.isCreator && league.inSetup && <StartLeague leagueId={id} problems={startProblems} />}
+      {league.isCreator && league.inSetup && (
+        <StartLeague
+          leagueId={id}
+          waiting={short ? [`Waiting for players: ${league.players.length} of at least ${s.minPlayers} have joined.`] : startProblems}
+        />
+      )}
       {league.status === 'complete' && <Winners winners={league.winners} name={(u) => names.get(u) ?? 'Player'} />}
       {league.round && league.status === 'active' && (
         <section>
@@ -135,9 +143,11 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
       )}
       <section>
         <h2>Players ({league.players.length} of up to {s.maxPlayers})</h2>
-        <ul className="plain">
+        <ul className="plain players">
           {league.players.map((p) => (
-            <li key={p.id}>
+            <li key={p.id} className="person">
+              <Avatar art={p.avatar} name={p.name} size={44} />
+              <span>
               {p.name}
               {p.id === league.creator_id && <span className="muted"> · runs the league</span>}
               {p.id === league.me && p.id !== league.creator_id && <span className="muted"> · you</span>}
@@ -155,10 +165,22 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
                 </span>
               )}{' '}
               {league.inSetup && league.isCreator && p.id !== league.me && <PlayerButton leagueId={id} userId={p.id} label="Remove" />}
+              </span>
+            </li>
+          ))}
+          {invites.map((p) => (
+            <li key={p.id} className="person">
+              <span style={{ opacity: 0.55, display: 'inline-flex' }}>
+                <Avatar art={p.avatar} name={p.name} size={44} />
+              </span>
+              <span>
+                <span style={{ opacity: 0.7 }}>{p.name}</span> <span className="muted">· invited, hasn’t answered yet</span>{' '}
+                {league.isCreator && <CancelInvite leagueId={id} userId={p.id} />}
+              </span>
             </li>
           ))}
         </ul>
-        {short && league.inSetup && <p className="muted">At least {s.minPlayers} players are needed to start.</p>}
+        {league.inSetup && league.isCreator && <InviteSearch leagueId={id} />}
         {league.inSetup && <InviteBox leagueId={id} leagueName={league.name} code={league.invite_code} link={`${origin}/join/${league.invite_code}`} canRenew={league.isCreator} />}
       </section>
       <section>
@@ -176,7 +198,9 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
           </p>
         ) : null}
       </section>
-      {league.inSetup && <LeagueActions leagueId={id} isCreator={league.isCreator} me={league.me} />}
+      {(league.inSetup || league.isCreator) && (
+        <LeagueActions leagueId={id} isCreator={league.isCreator} me={league.me} name={league.name} started={!league.inSetup} />
+      )}
     </>
   );
 }

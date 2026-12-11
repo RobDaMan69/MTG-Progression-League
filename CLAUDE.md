@@ -6,7 +6,7 @@ A website where a group of friends run a progression league. Players open packs 
 
 ## How a league works
 
-1. The creator makes a league, configures it (see Settings) and invites players.
+1. The creator makes a league, configures it (see Settings) and invites players: by link or code, or by searching registered players by name (they accept or decline on their home page). The creator can delete a league at any time; it's removed for every player.
 2. Each round, every player chooses packs from the pack types the creator designed (land, artifact, aggro, ramp, control, etc.) and opens them.
 3. Cards go into the player's collection. They build a deck from it (minimum 40 cards).
 4. Each player locks their own deck. Once everyone has, the site assigns random opponents. Players play and report results; the opponent confirms.
@@ -39,6 +39,10 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 - Each rarity has a **guaranteed count** and a **weight**. Guaranteed cards are drawn first. Remaining slots pick a rarity in proportion to the weights, then a random card of that rarity. No duplicates within a pack. If a rarity runs out, skip it and renormalize.
 - Cover art is the Scryfall `art_crop` of a chosen card, with the artist credited, styled like a glossy plastic wrapper.
 - Opening animation: wrapper shakes, top rips off, cards fly out spinning, each labeled with its rarity. Respect `prefers-reduced-motion`.
+
+## Players
+
+- Every player picks a display name and a profile picture (any Magic card's art, chosen with the card search, like pack art) before using the site.
 
 ## Scryfall rules
 

@@ -20,11 +20,21 @@ export async function supabaseServer() {
   });
 }
 
-/** The signed-in user's id and name, or null. */
+/** The signed-in user's id, name and profile picture, or null. */
 export async function currentUser() {
   const db = await supabaseServer();
   const { data } = await db.auth.getUser();
   if (!data.user) return null;
-  const { data: profile } = await db.from('profiles').select('display_name').eq('id', data.user.id).maybeSingle();
-  return { id: data.user.id, name: profile?.display_name ?? 'Player', email: data.user.email ?? null };
+  // '*' so this still works before the profile picture migration (0012) has run.
+  const { data: profile } = await db.from('profiles').select('*').eq('id', data.user.id).maybeSingle();
+  return {
+    id: data.user.id,
+    name: (profile?.display_name as string) ?? 'Player',
+    email: data.user.email ?? null,
+    avatar: (profile?.avatar_art as string | null | undefined) ?? null,
+    avatarArtist: (profile?.avatar_artist as string | null | undefined) ?? null,
+    avatarCard: (profile?.avatar_card as string | null | undefined) ?? null,
+    /** False once the profile picture column exists and this player hasn't picked one yet. */
+    hasProfile: !profile || !('avatar_art' in profile) || !!profile.avatar_art,
+  };
 }

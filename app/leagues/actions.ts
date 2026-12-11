@@ -55,12 +55,13 @@ export async function newInviteCode(leagueId: string): Promise<Result> {
   return { ok: true };
 }
 
+/** The creator deletes the league, at any point. It's gone for every player. */
 export async function deleteLeague(leagueId: string): Promise<Result> {
   if (!uuid(leagueId)) return { ok: false, error: 'Unknown league.' };
   const s = await supabaseServer();
-  const { data, error } = await s.from('leagues').delete().eq('id', leagueId).select('id');
-  if (error || !data?.length) return { ok: false, error: friendly(error ?? denied) };
-  revalidatePath('/');
+  const { error } = await s.rpc('delete_league', { p_league: leagueId });
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath('/', 'layout');
   redirect('/');
 }
 
@@ -232,5 +233,72 @@ export async function craftCard(leagueId: string, packId: string, card: string):
   const { error } = await s.rpc('craft_card', { p_league: leagueId, p_pack: packId, p_card: card });
   if (error) return { ok: false, error: friendly(error) };
   revalidatePath(`/leagues/${leagueId}`, 'layout');
+  return { ok: true };
+}
+
+/** Save your name and profile picture (Magic card art from Scryfall). */
+export async function saveProfile(name: string, art: { art: string; artist: string; card: string }): Promise<Result> {
+  const clean = String(name).trim().slice(0, 40);
+  if (!clean) return { ok: false, error: 'Your name can’t be empty.' };
+  if (typeof art?.art !== 'string' || !art.art.startsWith('https://cards.scryfall.io/'))
+    return { ok: false, error: 'Pick a card’s art for your picture.' };
+  const s = await supabaseServer();
+  const { data: me } = await s.auth.getUser();
+  if (!me.user) return { ok: false, error: 'Sign in first.' };
+  const { error } = await s
+    .from('profiles')
+    .update({
+      display_name: clean,
+      avatar_art: art.art,
+      avatar_artist: String(art.artist ?? '').slice(0, 200),
+      avatar_card: String(art.card ?? '').slice(0, 200),
+    })
+    .eq('id', me.user.id);
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath('/', 'layout');
+  return { ok: true };
+}
+
+/** Registered players matching a name, for the creator to invite. */
+export async function searchPlayers(
+  leagueId: string,
+  query: string,
+): Promise<Result<{ players: { id: string; name: string; avatar: string | null; invited: boolean }[] }>> {
+  if (!uuid(leagueId)) return { ok: false, error: 'Unknown league.' };
+  const s = await supabaseServer();
+  const { data, error } = await s.rpc('search_players', { p_league: leagueId, p_query: String(query).slice(0, 40) });
+  if (error) return { ok: false, error: friendly(error) };
+  return {
+    ok: true,
+    players: ((data ?? []) as any[]).map((p) => ({ id: p.id, name: p.display_name, avatar: p.avatar_art, invited: p.invited })),
+  };
+}
+
+export async function invitePlayer(leagueId: string, userId: string): Promise<Result> {
+  if (!uuid(leagueId) || !uuid(userId)) return { ok: false, error: 'Unknown player.' };
+  const s = await supabaseServer();
+  const { error } = await s.rpc('invite_player', { p_league: leagueId, p_user: userId });
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath(`/leagues/${leagueId}`);
+  return { ok: true };
+}
+
+export async function cancelInvite(leagueId: string, userId: string): Promise<Result> {
+  if (!uuid(leagueId) || !uuid(userId)) return { ok: false, error: 'Unknown player.' };
+  const s = await supabaseServer();
+  const { error } = await s.rpc('cancel_invite', { p_league: leagueId, p_user: userId });
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath(`/leagues/${leagueId}`);
+  return { ok: true };
+}
+
+/** Accept (join the league) or decline an invite to you. */
+export async function answerInvite(leagueId: string, accept: boolean): Promise<Result> {
+  if (!uuid(leagueId)) return { ok: false, error: 'Unknown league.' };
+  const s = await supabaseServer();
+  const { error } = await s.rpc('answer_invite', { p_league: leagueId, p_accept: !!accept });
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath('/', 'layout');
+  if (accept) redirect(`/leagues/${leagueId}`);
   return { ok: true };
 }

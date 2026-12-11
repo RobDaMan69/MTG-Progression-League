@@ -31,7 +31,7 @@ export async function getLeague(id: string) {
     .maybeSingle();
   const { data: players } = await db
     .from('league_players')
-    .select('user_id, joined_at, profiles(display_name)')
+    .select('user_id, joined_at, profiles(*)')
     .eq('league_id', id)
     .order('joined_at');
   return {
@@ -50,6 +50,7 @@ export async function getLeague(id: string) {
     players: (players ?? []).map((p: any) => ({
       id: p.user_id as string,
       name: (Array.isArray(p.profiles) ? p.profiles[0] : p.profiles)?.display_name ?? 'Player',
+      avatar: ((Array.isArray(p.profiles) ? p.profiles[0] : p.profiles)?.avatar_art as string | null) ?? null,
     })),
   };
 }
@@ -159,4 +160,18 @@ export async function getBasics() {
     .select('name, img, type_line, cmc, colors, mana_cost')
     .in('name', ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes']);
   return data ?? [];
+}
+
+/** Players invited to a league who haven't answered yet (the creator and members can see these). */
+export async function getPendingInvites(leagueId: string) {
+  const db = await supabaseServer();
+  const { data } = await db
+    .from('league_invites')
+    .select('user_id, created_at, profiles!league_invites_user_id_fkey(*)')
+    .eq('league_id', leagueId)
+    .order('created_at');
+  return (data ?? []).map((r: any) => {
+    const p = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles;
+    return { id: r.user_id as string, name: (p?.display_name as string) ?? 'Player', avatar: (p?.avatar_art as string | null) ?? null };
+  });
 }

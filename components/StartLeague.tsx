@@ -2,23 +2,14 @@
 import { useState } from 'react';
 import { startLeague } from '@/app/leagues/actions';
 
-export default function StartLeague({ leagueId, problems }: { leagueId: string; problems: string[] }) {
+/** The creator's Start button. `waiting` is what still has to happen first. */
+export default function StartLeague({ leagueId, waiting }: { leagueId: string; waiting: string[] }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   return (
-    <section>
-      <h2>Start the league</h2>
-      {problems.length ? (
-        <ul>
-          {problems.map((p) => (
-            <li key={p}>{p}</li>
-          ))}
-        </ul>
-      ) : (
-        <p>Everything’s ready. Starting locks the settings, the player list and the packs, and opens round 1.</p>
-      )}
+    <div className="startbar">
       <button
-        disabled={busy || problems.length > 0}
+        disabled={busy || waiting.length > 0}
         onClick={async () => {
           if (!confirm('Start the league now? Settings, players and packs can’t be changed afterwards.')) return;
           setBusy(true);
@@ -28,10 +19,11 @@ export default function StartLeague({ leagueId, problems }: { leagueId: string; 
         }}
       >
         Start league
-      </button>{' '}
+      </button>
+      {waiting.length > 0 && <span className="muted">{waiting.join(' ')}</span>}
       <span className="error" role="status">
         {msg}
       </span>
-    </section>
+    </div>
   );
 }

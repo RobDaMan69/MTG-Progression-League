@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { currentUser, supabaseServer } from '@/lib/supabase/server';
+import { supabaseServer } from '@/lib/supabase/server';
+import { requireProfile } from '@/lib/profile';
 import JoinForm from '@/components/JoinForm';
 import LoginForm from '@/components/LoginForm';
-import NameForm from '@/components/NameForm';
 
 export const metadata = { title: 'Join a league · Progression League' };
 
@@ -12,7 +12,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
   const code = decodeURIComponent(raw);
   const here = `/join/${encodeURIComponent(code)}`;
   const db = await supabaseServer();
-  const user = await currentUser();
+  const user = await requireProfile(here);
   const { data, error } = await db.rpc('league_preview', { code });
   // Signed out and the database doesn't allow previews yet: sign in first.
   if (error && !user) redirect(`/login?next=${encodeURIComponent(here)}`);
@@ -62,7 +62,6 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
       )}
       {!closed && user && (
         <section>
-          <NameForm name={user.name} />
           <JoinForm code={code} />
         </section>
       )}

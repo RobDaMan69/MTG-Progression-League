@@ -111,6 +111,15 @@ Packs are still saved in the browser. To bring packs over from the prototype, us
   each non-crafted rare or mythic pulled from a Master Pack this round unlocks every league pack
   containing that card.
 
+## Profiles, invites, deleting leagues
+
+- `supabase/migrations/0012_avatars_invites_delete.sql`: `profiles.avatar_art` (Scryfall art
+  only); `/welcome` asks for a name and picture after first sign-in (`lib/profile.ts`).
+- `league_invites`: the creator finds players with `search_players()` and invites them
+  (`invite_player`, `cancel_invite`); invitees see `my_invites()` on the home page and
+  `answer_invite()`. Joining by link clears an invite.
+- `delete_league()`: the creator deletes a league at any stage; everything cascades.
+
 ## Tests
 
 ```bash
