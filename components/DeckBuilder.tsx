@@ -176,9 +176,19 @@ export default function DeckBuilder({
       </div>
       <aside>
         <section>
-          <h2 style={{ marginTop: 0 }}>
-            Round {round} deck: <span className={size >= rules.minDeckSize ? 'ok' : ''}>{size}</span> / {rules.minDeckSize}
-          </h2>
+          <h2 style={{ marginTop: 0 }}>Round {round} deck</h2>
+          {/* Always the same height, so the panel doesn't jump as cards go in and out. */}
+          <div className="deckmeter" aria-live="polite">
+            <div className="bar">
+              <span className={size >= rules.minDeckSize ? 'full' : ''} style={{ width: `${Math.min(100, (size / rules.minDeckSize) * 100)}%` }} />
+            </div>
+            <span>
+              <strong className={size >= rules.minDeckSize ? 'ok' : ''}>{size} cards</strong>
+              <span className="muted">
+                {size >= rules.minDeckSize ? `at least ${rules.minDeckSize}, no maximum` : `${rules.minDeckSize - size} more to reach ${rules.minDeckSize}`}
+              </span>
+            </span>
+          </div>
           {startedFrom != null && (
             <p className="muted">Starting from your round {startedFrom} deck. Save it to use it this round.</p>
           )}
@@ -204,7 +214,7 @@ export default function DeckBuilder({
           <p role="status" className={msg && !msg.startsWith('Deck') ? 'error' : ''}>
             {msg}
           </p>
-          {problems.map((p) => (
+          {problems.filter((p) => !p.startsWith('Your deck has ')).map((p) => (
             <p key={p} className="error">
               {p}
             </p>

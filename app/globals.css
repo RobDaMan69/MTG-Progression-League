@@ -218,3 +218,9 @@ section>h2:first-child,section>h1:first-child{margin-top:0}
 .reward{display:flex;gap:14px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:#120f24}
 .reward .icon{font-size:2rem;line-height:1}
 button.big{font-size:1.2rem;padding:10px 22px}
+.deckmeter{display:flex;flex-direction:column;gap:4px;margin:0 0 12px}
+.deckmeter strong,.deckmeter .muted{display:block}
+.deckmeter .bar{height:8px;border-radius:4px;background:#ffffff14;overflow:hidden}
+.deckmeter .bar span{display:block;height:100%;background:linear-gradient(90deg,#c8262b,#f5b82e);transition:width .2s}
+.deckmeter .bar span.full{background:linear-gradient(90deg,#3f9a5f,#8fd19e)}
+.deckmeter .muted{white-space:nowrap}
