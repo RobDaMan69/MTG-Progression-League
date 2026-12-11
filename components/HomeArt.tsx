@@ -128,7 +128,7 @@ export default function HomeArt({ pool, fixed }: { pool: FeaturedArt[]; fixed: F
       </div>
       {current && (
         <span className="artcredit" key={current.art}>
-          {current.name} · Art by {current.artist}, © Wizards of the Coast
+          {current.name} · {current.artist ? `Art by ${current.artist}, ` : 'Art '}© Wizards of the Coast
         </span>
       )}
     </>

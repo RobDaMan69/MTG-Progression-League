@@ -127,3 +127,28 @@ export async function cardDetails(names: string[]): Promise<CardDetails[]> {
   }
   return out;
 }
+
+/** The id of the printing in a Scryfall image URL (…/front/a/b/<id>.jpg). */
+export function printingId(img: string): string | null {
+  return img.match(/\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(?:jpg|png)/)?.[1] ?? null;
+}
+
+/**
+ * Art crop and artist of exact printings, by Scryfall id (75 per request), so
+ * the credit matches the art shown.
+ */
+export async function printingArt(ids: string[]): Promise<{ id: string; art: string; artist: string }[]> {
+  const out: { id: string; art: string; artist: string }[] = [];
+  for (let i = 0; i < ids.length; i += 75) {
+    const res = await politeFetch('/cards/collection', { identifiers: ids.slice(i, i + 75).map((id) => ({ id })) });
+    if (!res.ok) throw new ScryfallError(`Scryfall error ${res.status}`, res.status);
+    const body = await res.json();
+    for (const c of body.data ?? []) {
+      const face = c.card_faces?.[0] ?? {};
+      const art = c.image_uris?.art_crop ?? face.image_uris?.art_crop;
+      if (art) out.push({ id: c.id, art, artist: c.artist ?? face.artist ?? '' });
+    }
+  }
+  return out;
+}
+

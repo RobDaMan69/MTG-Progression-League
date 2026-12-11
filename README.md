@@ -167,3 +167,5 @@ Then open http://localhost:3000.
   (`components/MainMenu.tsx`) is on every page; the home art crossfades every 15 seconds.
 - `supabase/migrations/0018_home_art_biggest_master.sql`: the featured Master Pack is the one with the
   most cards, and `home_art_pool()` returns all of it; `HomeArt` deals it like a shuffled deck.
+- `supabase/migrations/0019_card_art_backfill.sql`: cached cards get their art crop from the card image
+  address; `fillCardArt` (`lib/cardCache.ts`) looks up the artist of that exact printing once.
