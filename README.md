@@ -175,6 +175,9 @@ Then open http://localhost:3000.
   change a running league. Change the account with
   `update public.site_config set default_packs_owner = (select owner_id from public.pack_types where id = '<pack id>');`
   or turn it off with `update public.site_config set default_packs_owner = null;`.
+- `supabase/migrations/0021_protect_default_packs.sql`: only the default packs' owner can change them, by any
+  route: a guard trigger on `pack_types` and `pack_type_cards` (holds even inside security-definer functions),
+  `sync_master_pack` limited to the caller's own packs, and `site_config` closed to everyone but the SQL Editor.
 
 ## Keeping it fast
 
