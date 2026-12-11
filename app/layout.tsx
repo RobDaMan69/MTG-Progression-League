@@ -3,8 +3,7 @@ import Link from 'next/link';
 import { Chakra_Petch, Grenze_Gotisch, Metamorphous } from 'next/font/google';
 import { normalizePrefs, prefsStyle } from '@/lib/prefs';
 import { currentUser, supabaseServer } from '@/lib/supabase/server';
-import Logo from '@/components/Logo';
-import SideNav from '@/components/SideNav';
+import MainMenu from '@/components/MainMenu';
 import './globals.css';
 
 const logoFont = Metamorphous({ weight: '400', subsets: ['latin'], variable: '--font-logo' });
@@ -41,16 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="stars near" />
         </div>
         <aside className="sidebar">
-          <Link className="home" href="/" aria-label="Home">
-            <Logo />
-          </Link>
-          {user && (
-            <Link href="/history" className="plcard small" title="Your history">
-              <span className="hex">{user.avatar ? <img src={user.avatar} alt="" /> : <span>{user.name[0]}</span>}</span>
-              <span className="pname">{user.name}</span>
-            </Link>
-          )}
-          <SideNav />
+          <MainMenu user={user && user.hasProfile ? user : null} />
         </aside>
         <div className="main">
           <header className="site">

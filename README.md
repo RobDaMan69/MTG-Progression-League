@@ -162,3 +162,6 @@ Then open http://localhost:3000.
 - `supabase/migrations/0016_home_and_customize.sql`: `profiles.prefs` (Customize choices) and
   `random_art()` for the home screen. Pages `/history` (`lib/history.ts`) and `/customize`
   (`components/CustomizeForm.tsx`, `lib/prefs.ts`); `/profile` now redirects to `/customize`.
+- `supabase/migrations/0017_home_art_pool.sql`: `home_art_pool()` gives the home screen's art: cards from
+  the featured Master Pack (the earliest-created one unless `site_config.home_pack` is set). The menu column
+  (`components/MainMenu.tsx`) is on every page; the home art crossfades every 15 seconds.

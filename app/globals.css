@@ -155,15 +155,7 @@ section td,section th{padding:4px 10px 4px 0}
 .sumgrid small{opacity:.7;font-size:.75rem}
 
 /* Layout: logo and tabs on the left, account at the top right */
-.sidebar{position:fixed;top:0;left:0;bottom:0;width:220px;padding:14px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px;z-index:10;background:linear-gradient(180deg,#0a0818ee,#0a081899);border-right:1px solid #3a3150}
-.sidebar a.home{display:block;margin:-2px 0 0 -2px}
 svg.logo{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 3px 6px #000a)}
-nav.side{display:flex;flex-direction:column;gap:4px}
-nav.side a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:1.05rem;border:1px solid transparent;transition:background .2s,border-color .2s}
-nav.side a:hover{background:#ffffff0d;border-color:#ffffff14}
-nav.side a[aria-current]{background:linear-gradient(90deg,color-mix(in srgb,var(--hl) 22%,transparent),transparent);border-color:color-mix(in srgb,var(--hl) 50%,transparent);color:#fff;box-shadow:inset 3px 0 0 var(--hl)}
-nav.side .icon{width:1.3em;text-align:center;color:var(--gold)}
-.main{margin-left:220px;padding:12px max(28px,calc((100vw - 220px - 1240px) / 2)) 16px;position:relative;z-index:1}
 header.site{display:flex;justify-content:flex-end;min-height:44px;margin-bottom:4px}
 .account{display:flex;align-items:center;gap:14px;background:#0a0818aa;border:1px solid #3a3150;border-radius:24px;padding:4px 14px 4px 5px}
 .account a.me{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-weight:bold}
@@ -181,11 +173,6 @@ h2{color:var(--gold-soft)}
 .hero{text-align:center;padding:40px 24px}
 .chip.bot{font-size:.75rem;margin-left:6px;border-color:var(--gold);color:var(--gold)}
 @media(max-width:800px){
-  .sidebar{position:sticky;width:auto;bottom:auto;flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:8px 12px}
-  .sidebar a.home{width:170px}
-  nav.side{flex-direction:row;flex-wrap:wrap}
-  nav.side a{padding:6px 10px;font-size:.95rem}
-  .main{margin-left:0;padding:8px 12px}
   .twocol{grid-template-columns:1fr}
 }
 
@@ -238,7 +225,6 @@ button.big{font-size:1.2rem;padding:10px 22px}
 .deckmeter .muted{white-space:nowrap}
 
 /* Home screen, in the style of a game's main menu */
-.mdhome{position:fixed;inset:0;z-index:15;overflow:hidden;color:#fff;font-family:var(--font-menu),sans-serif}
 .mdslash{position:absolute;inset:0;pointer-events:none;background:
   linear-gradient(118deg,#05060ef2 0%,#05060ecc 30%,transparent 46%),
   repeating-linear-gradient(118deg,transparent 0 60px,#ffffff05 60px 62px),
@@ -248,8 +234,6 @@ button.big{font-size:1.2rem;padding:10px 22px}
 .mdicon .glyph{font-size:1.7rem;line-height:1.1;transition:transform .15s}
 .mdicon:hover .glyph{transform:translateY(-2px);color:var(--hl)}
 .mdicon .badge{position:absolute;top:-4px;right:2px;background:#e0283a;border-radius:10px;min-width:18px;padding:0 5px;font-size:.75rem;line-height:18px;text-align:center}
-.mdleft{position:relative;z-index:1;width:min(560px,92vw);padding:22px 0 90px 40px;display:flex;flex-direction:column;gap:22px}
-.mdlogo{width:240px}
 .plcard{display:flex;align-items:center;gap:14px;width:min(440px,100%);padding:8px 16px 8px 8px;color:#fff;text-decoration:none;
   background:linear-gradient(90deg,#1c2138ee,#0d1020cc);border:2px solid var(--hl);box-shadow:0 0 14px color-mix(in srgb,var(--hl) 40%,transparent),inset 0 0 20px #0008;
   clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
@@ -264,7 +248,6 @@ button.big{font-size:1.2rem;padding:10px 22px}
 .mdmenu{display:flex;flex-direction:column;gap:6px}
 .mdmenu a{display:flex;align-items:baseline;gap:16px;padding:4px 0 4px 18px;border-left:4px solid var(--hl);color:#fff;text-decoration:none;font-weight:700;
   text-transform:uppercase;letter-spacing:.02em;font-size:clamp(1.8rem,3.6vw,2.6rem);line-height:1.15;text-shadow:0 3px 10px #000;transition:transform .2s,border-width .2s,text-shadow .2s}
-.mdmenu a.first{font-size:clamp(2.6rem,5.4vw,4rem)}
 .mdmenu a .hint{font:500 .9rem var(--font-menu),sans-serif;text-transform:none;letter-spacing:0;opacity:0;transform:translateX(-8px);transition:opacity .2s,transform .2s;color:var(--hl)}
 .mdmenu a:hover,.mdmenu a:focus-visible{transform:translateX(10px);border-left-width:8px;text-shadow:0 0 18px color-mix(in srgb,var(--hl) 70%,transparent),0 3px 10px #000}
 .mdmenu a:hover .hint,.mdmenu a:focus-visible .hint{opacity:1;transform:none}
@@ -277,12 +260,6 @@ button.big{font-size:1.2rem;padding:10px 22px}
 .mdfoot{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;justify-content:space-between;gap:20px;padding:8px 28px;font:.75rem Georgia,serif;color:#ffffffaa;background:linear-gradient(0deg,#05060e,transparent)}
 .mdfoot a{color:#ffffffcc}
 .mdfoot .credit{white-space:nowrap}
-@media(max-width:800px){
-  .heroart{left:0;right:0;width:auto;opacity:.5}
-  .mdleft{padding:12px 16px 0}
-  .mdtop{position:relative;top:0;right:0;justify-content:flex-end;padding:12px 16px 0}
-  .mdfoot{flex-direction:column;gap:2px;padding:8px 16px}
-}
 
 /* Customize, History */
 .swatches{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
@@ -315,22 +292,9 @@ table.h2h td.person{display:flex}
 .wl span{display:block;height:100%;background:var(--hl)}
 .result{font-weight:bold}.result.win{color:#8fd19e}.result.loss{color:#ff8a80}.result.draw{color:var(--gold-soft)}
 pre.decklist{white-space:pre-wrap;font:.9rem/1.5 ui-monospace,monospace;background:#0008;padding:10px;border-radius:6px;max-height:320px;overflow:auto}
-body:has(.mdhome) .sidebar,body:has(.mdhome) header.site,body:has(.mdhome) .main>footer.site{display:none}
-body:has(.mdhome) .main{margin:0;padding:0}
 
-/* Home: never scrolls; the left column fits the screen and the leagues panel takes what's left */
-html:has(.mdhome),body:has(.mdhome){overflow:hidden;height:100%}
-.mdleft{height:100vh;height:100dvh;box-sizing:border-box;padding-bottom:64px;gap:clamp(8px,2.2vh,22px)}
-.mdlogo{width:clamp(170px,18vw,250px);flex:none}
-.mdlogo a{display:block}
-.plcard,.mdmenu{flex:none}
-.mdmenu a{font-size:clamp(1.3rem,4.2vh,2.6rem)}
-.mdmenu a.first{font-size:clamp(1.9rem,6.4vh,4rem)}
-.topics{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
-.topics .tbody{max-height:none;flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
 
 /* Home art: near its real size so it stays sharp, edges faded to the subject, with a glow */
-.heroart{position:absolute;top:0;bottom:0;right:2vw;width:58vw;display:grid;place-items:center;pointer-events:none;perspective:1200px;opacity:0;transition:opacity .8s}
 .heroart.in{opacity:1}
 .heroart .float{width:min(52vw,760px);animation:floaty 9s ease-in-out infinite}
 .heroart .tilt{position:relative;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .4s ease-out;transform-style:preserve-3d}
@@ -380,20 +344,55 @@ nav.tabs a{padding:8px 16px;color:#ffffffaa;text-decoration:none;text-transform:
 nav.tabs a:hover{color:#fff}
 nav.tabs a[aria-current]{color:#fff;border-bottom-color:var(--hl);text-shadow:0 0 12px color-mix(in srgb,var(--hl) 60%,transparent);background:linear-gradient(0deg,color-mix(in srgb,var(--hl) 14%,transparent),transparent)}
 
-/* Sidebar like the home menu */
-.sidebar{background:linear-gradient(180deg,#05060ef5,#0a0d1ceb),repeating-linear-gradient(118deg,transparent 0 40px,#ffffff06 40px 42px);border-right:1px solid #ffffff1c;gap:14px}
-nav.side{gap:2px}
-nav.side a{border:0;border-left:3px solid color-mix(in srgb,var(--hl) 55%,transparent);border-radius:0;text-transform:uppercase;font-weight:700;letter-spacing:.04em;padding:8px 12px;transition:transform .15s,border-width .15s,background .15s}
-nav.side a:hover{transform:translateX(4px);background:#ffffff0a;border-left-color:var(--hl)}
-nav.side a[aria-current]{border-left:6px solid var(--hl);box-shadow:none;background:linear-gradient(90deg,color-mix(in srgb,var(--hl) 24%,transparent),transparent);text-shadow:0 0 12px color-mix(in srgb,var(--hl) 60%,transparent)}
-nav.side .icon{color:var(--hl)}
-.plcard.small{width:auto;padding:5px 10px 5px 5px;gap:10px;box-shadow:0 0 10px color-mix(in srgb,var(--hl) 30%,transparent)}
-.plcard.small .hex{width:42px;height:48px}
-.plcard.small .hex img,.plcard.small .hex span{width:38px;height:44px;font-size:1.1rem}
-.plcard.small .pname{font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 header.site{min-height:56px}
 .mdtop.inline{position:static;gap:22px}
 .mdtop.inline .mdicon .glyph{font-size:1.4rem}
-@media(max-width:800px){.plcard.small{display:none}.mdtop.inline{gap:16px}}
-.artcredit{position:absolute;left:28px;bottom:8px;z-index:3;font:.75rem Georgia,serif;color:#ffffffaa;white-space:nowrap}
-@media(max-width:800px){.artcredit{bottom:44px;left:16px}}
+
+/* ===== The menu column on every page (the same as on home) ===== */
+:root{--sw:clamp(290px,27vw,400px)}
+.sidebar{position:fixed;top:0;left:0;bottom:0;width:var(--sw);z-index:10;box-sizing:border-box;padding:20px 22px 18px 32px;
+  display:flex;flex-direction:column;gap:clamp(8px,2vh,20px);overflow:hidden;color:#fff;font-family:var(--font-menu),sans-serif;
+  background:linear-gradient(90deg,#05060ef2,#05060ecc 75%,#05060e99),repeating-linear-gradient(118deg,transparent 0 40px,#ffffff05 40px 42px);
+  border-right:1px solid #ffffff14}
+.mdlogo{width:clamp(170px,17vw,240px);flex:none}
+.mdlogo a{display:block}
+.sidebar .plcard{flex:none;width:100%;box-sizing:border-box}
+.sidebar .mdmenu{flex:none}
+.sidebar .mdmenu a .hint{display:none}
+.mdmenu a{font-size:clamp(1.3rem,min(4vh,2.4vw),2.4rem)}
+.mdmenu a.first{font-size:clamp(1.8rem,min(6vh,3.6vw),3.6rem)}
+.mdmenu a.on{border-left-width:10px;color:#fff;background:linear-gradient(90deg,color-mix(in srgb,var(--hl) 26%,transparent),transparent 80%);
+  text-shadow:0 0 18px color-mix(in srgb,var(--hl) 80%,transparent),0 3px 10px #000}
+.mdmenu a.on .hint{opacity:1;transform:none}
+.sidebar .topics{width:100%;flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+.sidebar .topics .tbody{max-height:none;flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+.main{margin-left:var(--sw);padding:12px max(28px,calc((100vw - var(--sw) - 1240px) / 2)) 16px;position:relative;z-index:1}
+
+/* Home: the art fills the space right of the menu; never scrolls */
+html:has(.homepage),body:has(.homepage){overflow:hidden;height:100%}
+body:has(.homepage) .main>footer.site{display:none}
+.homepage .mdslash{position:fixed;inset:0 0 0 var(--sw);z-index:-1;background:repeating-linear-gradient(118deg,transparent 0 60px,#ffffff05 60px 62px),linear-gradient(0deg,#05060e 0%,transparent 22%)}
+.heroart{position:fixed;top:0;bottom:0;left:var(--sw);right:0;display:grid;place-items:center;pointer-events:none;perspective:1200px;opacity:0;transition:opacity .8s;z-index:-1}
+.heroart .float{width:min(calc(100vw - var(--sw) - 80px),760px)}
+.heroart .aura{width:min(calc(100vw - var(--sw) - 40px),820px)}
+.heroart .layer{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity 1.8s ease-in-out}
+.heroart .layer.on{opacity:1}
+.homepage .mdfoot{left:var(--sw)}
+.artcredit{position:fixed;left:calc(var(--sw) + 24px);bottom:10px;z-index:3;font:.75rem Georgia,serif;color:#ffffffaa;white-space:nowrap;animation:creditin 1.8s ease-in-out}
+@keyframes creditin{from{opacity:0}to{opacity:1}}
+
+@media(max-width:800px){
+  :root{--sw:0px}
+  .sidebar{position:relative;width:auto;bottom:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px;background:#05060ef2}
+  .mdlogo{width:150px}
+  .sidebar .plcard,.sidebar .topics{display:none}
+  .sidebar .mdmenu{flex-direction:row;flex-wrap:wrap;gap:4px 10px}
+  .mdmenu a,.mdmenu a.first{font-size:.9rem;padding:2px 0 2px 7px;border-left-width:3px}
+  .mdmenu a .hint{display:none}
+  .mdmenu a.on{border-left-width:5px}
+  .main{padding:8px 12px}
+  .heroart{opacity:.5}
+  .heroart.in{opacity:.5}
+  .homepage .mdfoot{flex-direction:column;gap:2px;padding:8px 16px}
+  .artcredit{left:16px;bottom:48px}
+}
