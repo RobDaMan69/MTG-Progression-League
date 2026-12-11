@@ -3,24 +3,25 @@
  * "The League" in white blackletter underneath. Our own lettering in the
  * spirit of classic Magic, not Wizards' logo.
  */
-export default function Logo() {
+/** `id` must be unique on the page: the gradient is looked up by it. */
+export default function Logo({ id = 'logo-gold' }: { id?: string }) {
   const word = { x: 4, y: 60, fontSize: 60, fontFamily: 'var(--font-logo)', strokeLinejoin: 'round' as const, paintOrder: 'stroke' };
   return (
     <svg className="logo" viewBox="0 0 400 104" role="img" aria-label="Progression: The League">
       <defs>
-        <linearGradient id="logo-gold" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#ffe45c" />
           <stop offset=".55" stopColor="#f5a623" />
           <stop offset="1" stopColor="#ffd23f" />
         </linearGradient>
       </defs>
-      <text {...word} fill="url(#logo-gold)" stroke="#120a0a" strokeWidth={15}>
+      <text {...word} fill={`url(#${id})`} stroke="#120a0a" strokeWidth={15}>
         Progression
       </text>
-      <text {...word} fill="url(#logo-gold)" stroke="#d9282a" strokeWidth={8.5}>
+      <text {...word} fill={`url(#${id})`} stroke="#d9282a" strokeWidth={8.5}>
         Progression
       </text>
-      <text {...word} fill="url(#logo-gold)" stroke="#120a0a" strokeWidth={1.4}>
+      <text {...word} fill={`url(#${id})`} stroke="#120a0a" strokeWidth={1.4}>
         Progression
       </text>
       <text

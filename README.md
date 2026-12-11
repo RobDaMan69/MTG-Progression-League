@@ -159,3 +159,6 @@ Then open http://localhost:3000.
   Pack, and only once all the round's packs are opened. `finish_round_if_done()` no longer starts
   the next round; the creator calls `start_next_round()`, which hands out rewards and catch-up packs.
   `components/RoundAnnouncer.tsx` shows the new-round banner and the rewards pop-up.
+- `supabase/migrations/0016_home_and_customize.sql`: `profiles.prefs` (Customize choices) and
+  `random_art()` for the home screen. Pages `/history` (`lib/history.ts`) and `/customize`
+  (`components/CustomizeForm.tsx`, `lib/prefs.ts`); `/profile` now redirects to `/customize`.

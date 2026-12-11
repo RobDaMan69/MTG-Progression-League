@@ -47,8 +47,10 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 ## Look and navigation
 
 - Logo "Progression / The League" in the top left: gold lettering with a red and black outline, in the spirit of classic Magic (our own lettering, never Wizards' logo).
-- Tabs down the left: Home, Leagues, Packs, Profile (room for more). Account (avatar, name, Sign out) at the top right.
-- Home is quick: invites, active leagues, start or join a league.
+- Tabs down the left: Home, Leagues, Packs, History, Customize (room for more). Account (avatar, name, Sign out) at the top right.
+- Home is a full-screen game-style main menu (blocky Chakra Petch lettering, neon highlight bars): player card with record at the top left, big menu (Leagues, Packs, History, Customize), a panel of active leagues, icons at the top right (invites, customize, sign out), and a card's art filling the right side. The art is a random card from the card cache (creatures first) picked when the page loads, so it only changes when you leave and come back, unless the player fixed one on Customize.
+- History: overall record, win/loss against everyone you've played, every confirmed match, every deck you've saved.
+- Customize: button colour, highlight colour, background (and whether it drifts), fixed home art, name and picture. Stored in `profiles.prefs`, checked by `lib/prefs.ts`.
 - Colours from Magic: deep space background, red buttons, gold headings and links. A calm, slowly drifting nebula and star background (still for `prefers-reduced-motion`).
 
 ## Testing alone

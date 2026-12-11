@@ -34,6 +34,8 @@ export async function currentUser() {
     avatar: (profile?.avatar_art as string | null | undefined) ?? null,
     avatarArtist: (profile?.avatar_artist as string | null | undefined) ?? null,
     avatarCard: (profile?.avatar_card as string | null | undefined) ?? null,
+    /** Customize choices (migration 0016); checked by lib/prefs.ts before use. */
+    prefs: (profile?.prefs as unknown) ?? {},
     /** False once the profile picture column exists and this player hasn't picked one yet. */
     hasProfile: !profile || !('avatar_art' in profile) || !!profile.avatar_art,
   };

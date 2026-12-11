@@ -5,7 +5,7 @@ import { nextStep } from '@/lib/todo';
 const STATUS = { setup: 'Setting up', active: 'In progress', complete: 'Finished' } as Record<string, string>;
 
 /** The signed-in player's leagues as cards, each with what they need to do next. */
-export default async function LeagueList({ me, active = false }: { me: string; active?: boolean }) {
+export default async function LeagueList({ me, active = false, compact = false }: { me: string; active?: boolean; compact?: boolean }) {
   const db = await supabaseServer();
   let q = db.from('leagues').select('*, league_players(count)').order('created_at', { ascending: false });
   if (active) q = q.neq('status', 'complete');
@@ -14,7 +14,7 @@ export default async function LeagueList({ me, active = false }: { me: string; a
   if (!leagues?.length) return <p className="muted">{active ? 'No active leagues.' : 'You’re not in any leagues yet.'}</p>;
   const steps = await Promise.all(leagues.map((l: any) => nextStep(l, me)));
   return (
-    <div className="leaguecards">
+    <div className={compact ? 'leaguecards compact' : 'leaguecards'}>
       {leagues.map((l: any, i: number) => (
         <Link key={l.id} href={`/leagues/${l.id}`} className={'leaguecard' + (steps[i].yours ? ' yours' : '')}>
           <strong>{l.name}</strong>

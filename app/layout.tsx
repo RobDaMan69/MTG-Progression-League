@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Grenze_Gotisch, Metamorphous } from 'next/font/google';
+import { Chakra_Petch, Grenze_Gotisch, Metamorphous } from 'next/font/google';
+import { normalizePrefs, prefsStyle } from '@/lib/prefs';
 import { currentUser } from '@/lib/supabase/server';
 import Avatar from '@/components/Avatar';
 import Logo from '@/components/Logo';
@@ -9,6 +10,7 @@ import './globals.css';
 
 const logoFont = Metamorphous({ weight: '400', subsets: ['latin'], variable: '--font-logo' });
 const leagueFont = Grenze_Gotisch({ weight: '700', subsets: ['latin'], variable: '--font-league' });
+const menuFont = Chakra_Petch({ weight: ['500', '700'], subsets: ['latin'], variable: '--font-menu' });
 
 export const metadata: Metadata = {
   title: 'Progression League',
@@ -18,8 +20,15 @@ export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
+  const prefs = normalizePrefs(user?.prefs);
   return (
-    <html lang="en" className={`${logoFont.variable} ${leagueFont.variable}`}>
+    <html
+      lang="en"
+      className={`${logoFont.variable} ${leagueFont.variable} ${menuFont.variable}`}
+      style={prefsStyle(prefs) as React.CSSProperties}
+      data-bg={prefs.background}
+      data-motion={prefs.motion ? 'on' : 'off'}
+    >
       <body>
         <div className="cosmos" aria-hidden>
           <div className="nebula one" />
@@ -37,7 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <header className="site">
             {user ? (
               <div className="account">
-                <Link href="/profile" className="me" title="Your profile">
+                <Link href="/customize" className="me" title="Customize your profile and the site">
                   <Avatar art={user.avatar} name={user.name} size={32} />
                   <span>{user.name}</span>
                 </Link>

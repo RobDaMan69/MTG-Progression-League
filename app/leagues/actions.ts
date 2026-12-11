@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { friendly, type Result } from '@/lib/errors';
 import { fillCardDetails } from '@/lib/cardCache';
+import { normalizePrefs } from '@/lib/prefs';
 import { DEFAULT_SETTINGS, normalizeSettings, settingsProblems } from '@/lib/settings';
 
 const denied = { message: 'permission denied' };
@@ -337,4 +338,16 @@ export async function leagueRound(leagueId: string): Promise<{ round: number; st
   if (!l) return null;
   const { data: r } = await s.from('rounds').select('state').eq('league_id', leagueId).eq('number', l.current_round).maybeSingle();
   return { round: l.current_round as number, state: `${l.status}:${r?.state ?? ''}` };
+}
+
+/** Save the Customize page (colours, background, home art). Checked by normalizePrefs. */
+export async function savePrefs(raw: unknown): Promise<Result> {
+  const s = await supabaseServer();
+  const { data: me } = await s.auth.getUser();
+  if (!me.user) return { ok: false, error: 'Sign in first.' };
+  const prefs = normalizePrefs(raw);
+  const { error } = await s.from('profiles').update({ prefs }).eq('id', me.user.id);
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath('/', 'layout');
+  return { ok: true };
 }

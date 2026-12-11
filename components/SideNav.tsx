@@ -6,7 +6,8 @@ const TABS = [
   { href: '/', label: 'Home', icon: '⌂' },
   { href: '/leagues', label: 'Leagues', icon: '⚔' },
   { href: '/packs', label: 'Packs', icon: '✦' },
-  { href: '/profile', label: 'Profile', icon: '☺' },
+  { href: '/history', label: 'History', icon: '⌛' },
+  { href: '/customize', label: 'Customize', icon: '✎' },
 ];
 
 /** The tabs down the left side. Add new sections to TABS. */
