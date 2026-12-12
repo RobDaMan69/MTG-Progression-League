@@ -184,9 +184,11 @@ Then open http://localhost:3000.
 - `supabase/migrations/0022_league_master_packs.sql`: **Master Packs only exist in leagues.** Designers' Master
   Packs are deleted (running leagues keep their own copy) and saving a pack no longer rebuilds one.
   `start_league()` in Master Pack mode makes the league's Master Pack: one copy of every card from the packs the
-  league launched with, `masterSize` cards with `masterRares` guaranteed rares (league settings, default 15 and 1),
+  league launched with, `masterSize` cards with `masterRares` guaranteed rares (league settings, default 10 and 1),
   cover art from its first mythic. `home_art()` returns the home screen's art pool as one jsonb list (the default
   packs' cards, or `site_config.home_pack`'s), so the API's 1000-row limit no longer cuts it to 1000 cards.
+- `supabase/migrations/0023_master_defaults.sql`: new defaults are 10-card Master Packs with 1 guaranteed rare, and
+  3 Master Packs then 3 unlocked packs a round. Leagues still in setup without a saved Master Pack size get 10.
 
 ## Keeping it fast
 
