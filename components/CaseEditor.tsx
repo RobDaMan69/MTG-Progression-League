@@ -1,10 +1,9 @@
 'use client';
 import { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Pack } from '@/lib/packs';
 import { deleteCase, renameCase, setCasePacks } from '@/app/packs/actions';
-import PackWrapper from './PackWrapper';
+import PickTile from './PickTile';
 
 /** Name a case and tick which packs (yours and the default packs) go in it. */
 export default function CaseEditor({
@@ -57,23 +56,20 @@ export default function CaseEditor({
     const all = ids.every((x) => on.has(x));
     return (
       <section>
-        <div className="pick-head">
-          <h2>{title}</h2>
-          <button className="small" onClick={() => change(ids, !all)}>
+        <div className="shelf-head">
+          <h2>
+            {title}
+            <span className="side">
+              {ids.filter((x) => on.has(x)).length} / {ids.length}
+            </span>
+          </h2>
+          <button className="ghost small" onClick={() => change(ids, !all)}>
             {all ? 'Clear all' : 'Select all'}
           </button>
         </div>
-        <div className="grid">
+        <div className="shelf pickgrid">
           {packs.map((p) => (
-            <label key={p.id} className={'packlink' + (on.has(p.id!) ? '' : ' unpicked')}>
-              <PackWrapper pack={p} />
-              <span>
-                <input type="checkbox" checked={on.has(p.id!)} onChange={(e) => change([p.id!], e.target.checked)} /> {p.name}
-              </span>
-              <span className="muted">
-                {p.count ?? p.cards.length} cards · <Link href={`/packs/${p.id}`}>{mine ? 'edit' : 'see cards'}</Link>
-              </span>
-            </label>
+            <PickTile key={p.id} pack={p} on={on.has(p.id!)} mine={mine} onChange={(v) => change([p.id!], v)} />
           ))}
         </div>
       </section>
@@ -83,7 +79,7 @@ export default function CaseEditor({
   return (
     <>
       <section>
-        <div className="pick-head">
+        <div className="shelf-head">
           <label className="pe-field case-name">
             <span>Case name</span>
             <input
@@ -95,7 +91,7 @@ export default function CaseEditor({
             />
           </label>
           <button
-            className="small"
+            className="danger small"
             disabled={busy}
             onClick={async () => {
               if (!confirm(`Delete the case “${saved}”? Its packs stay in your collection.`)) return;
@@ -111,12 +107,12 @@ export default function CaseEditor({
             Delete case
           </button>
         </div>
-        <p>
-          Tick the packs that go in this case. {on.size} pack{on.size === 1 ? '' : 's'} in it. When you choose packs for a
-          league, picking this case ticks all of them.{' '}
-          <span className="muted" role="status">
-            {msg}
-          </span>
+        <p className="shelf-note">
+          <span className="countchip">
+            <b>{on.size}</b> pack{on.size === 1 ? '' : 's'}
+          </span>{' '}
+          Tap packs to add or take them out.{' '}
+          <span role="status">{msg}</span>
         </p>
       </section>
       {section('Your packs', myPacks, true)}

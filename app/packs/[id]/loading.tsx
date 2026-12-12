@@ -1,10 +1,11 @@
 import PackEditorSkeleton from '@/components/PackEditorSkeleton';
+import ScreenHead from '@/components/ScreenHead';
 
 /** A pack you made: the editor's own layout with placeholders. */
 export default function Loading() {
   return (
     <div aria-busy="true" aria-label="Loading pack">
-      <h1>Edit pack</h1>
+      <ScreenHead kicker="Pack designer" title="Edit pack" />
       <PackEditorSkeleton
         bar={
           <>

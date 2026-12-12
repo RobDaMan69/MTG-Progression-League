@@ -5,8 +5,8 @@ import PackLibrary from '@/components/PackLibrary';
 import { getCases, getDefaultPacks, getMyPacks } from '@/lib/leagueData';
 import CaseTile from '@/components/CaseTile';
 import NewCaseButton from '@/components/NewCaseButton';
-import Link from 'next/link';
-import PackWrapper from '@/components/PackWrapper';
+import PackTile from '@/components/PackTile';
+import ScreenHead from '@/components/ScreenHead';
 import { cookies } from 'next/headers';
 
 export const metadata = { title: 'Packs · Progression League' };
@@ -26,45 +26,32 @@ export default async function PacksPage() {
   const browserCount = Number(jar.get(WORKSHOP_COUNT_COOKIE)?.value) || 0;
   return (
     <>
-      <h1>Your packs</h1>
+      <ScreenHead kicker="Collection" title="Packs" />
+      <PackLibrary packs={packs} browserCount={browserCount} />
       <section>
-        <h2>Cases</h2>
-        <p className="muted">
-          Folders for your packs. When you choose a league’s packs, picking a case ticks every pack in it.
-        </p>
-        {myCases.length > 0 && (
-          <div className="grid">
-            {myCases.map((c) => (
-              <CaseTile key={c.id} c={c} packs={byId} />
-            ))}
-          </div>
-        )}
-        <NewCaseButton />
-      </section>
-      <section>
-        <PackLibrary packs={packs} browserCount={browserCount} />
+        <h2>
+          Cases<span className="side">{myCases.length}</span>
+        </h2>
+        <p className="shelf-note">Folders of packs. Pick a case when choosing a league’s packs to add them all.</p>
+        <div className="shelf">
+          {myCases.map((c) => (
+            <CaseTile key={c.id} c={c} packs={byId} />
+          ))}
+          <NewCaseButton />
+        </div>
       </section>
       {defaults.length > 0 && (
         <section>
-          <h2>Default packs</h2>
-          <p className="muted">
-            Ready-made packs everyone can use in their leagues. They stay up to date with their designer’s changes.
-          </p>
-          {defaultCases.length > 0 && (
-            <div className="grid">
-              {defaultCases.map((c) => (
-                <CaseTile key={c.id} c={c} packs={byId} />
-              ))}
-            </div>
-          )}
-          <div className="grid">
+          <h2>
+            Default packs<span className="side">{defaults.length}</span>
+          </h2>
+          <p className="shelf-note">Ready-made for every league, kept up to date by their designer.</p>
+          <div className="shelf">
+            {defaultCases.map((c) => (
+              <CaseTile key={c.id} c={c} packs={byId} />
+            ))}
             {defaults.map((p) => (
-              <Link key={p.id} href={`/packs/${p.id}`} className="packlink" title={`See ${p.name}`}>
-                <PackWrapper pack={p} />
-                <span className="muted">
-                  {p.size} per pack · {p.count ?? p.cards.length} cards
-                </span>
-              </Link>
+              <PackTile key={p.id} pack={p} href={`/packs/${p.id}`} title={`See ${p.name}`} />
             ))}
           </div>
         </section>

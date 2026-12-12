@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { requireProfile } from '@/lib/profile';
 import { getCases, getDefaultPacks, getMyPacks } from '@/lib/leagueData';
 import CaseEditor from '@/components/CaseEditor';
-import PackWrapper from '@/components/PackWrapper';
+import PackTile from '@/components/PackTile';
+import ScreenHead from '@/components/ScreenHead';
 
 export const metadata = { title: 'Case · Progression League' };
 
@@ -22,10 +23,10 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   if (c.mine)
     return (
       <>
-        <h1>Edit case</h1>
-        <p>
-          <Link href="/packs">← Your packs</Link>
-        </p>
+        <Link href="/packs" className="backlink">
+          Packs
+        </Link>
+        <ScreenHead kicker="Case" title="Edit case" />
         <CaseEditor id={c.id} name={c.name} packIds={c.packIds} myPacks={mine} defaultPacks={defaults} />
       </>
     );
@@ -34,20 +35,18 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   const inside = c.packIds.map((x) => byId.get(x)).filter((p) => !!p);
   return (
     <>
-      <h1>{c.name}</h1>
-      <p>
-        <Link href="/packs">← Your packs</Link>
-      </p>
+      <Link href="/packs" className="backlink">
+        Packs
+      </Link>
+      <ScreenHead kicker="Default case" title={c.name} />
       <section>
-        <p className="muted">A default case, kept up to date by its designer. Choose it when picking a league’s packs to tick all of these.</p>
-        <div className="grid">
+        <h2>
+          Packs<span className="side">{inside.length}</span>
+        </h2>
+        <p className="shelf-note">Kept up to date by its designer. Pick it when choosing a league’s packs to add them all.</p>
+        <div className="shelf">
           {inside.map((p) => (
-            <Link key={p.id} href={`/packs/${p.id}`} className="packlink" title={`See ${p.name}`}>
-              <PackWrapper pack={p} />
-              <span className="muted">
-                {p.size} per pack · {p.count ?? p.cards.length} cards
-              </span>
-            </Link>
+            <PackTile key={p.id} pack={p} href={`/packs/${p.id}`} title={`See ${p.name}`} />
           ))}
         </div>
         {!inside.length && <p>This case is empty.</p>}

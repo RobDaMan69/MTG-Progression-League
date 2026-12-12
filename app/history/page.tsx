@@ -5,6 +5,7 @@ import { myId } from '@/lib/supabase/server';
 import { getDeckHistory, getMatchHistory } from '@/lib/history';
 import Avatar from '@/components/Avatar';
 import { deckText } from '@/lib/deck';
+import ScreenHead from '@/components/ScreenHead';
 
 export const metadata = { title: 'History · Progression League' };
 
@@ -22,7 +23,7 @@ export default async function HistoryPage() {
 
   return (
     <>
-      <h1>History</h1>
+      <ScreenHead kicker="Your record" title="History" />
       <section className="record">
         <div>
           <span className="num">{total.wins}</span>

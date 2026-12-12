@@ -6,14 +6,25 @@
 
 type Kids = { children?: React.ReactNode };
 
-/** The page heading (same size and highlight bar as an h1). */
-export function SkTitle({ width = '9ch' }: { width?: string }) {
+/** The page heading, as ScreenHead draws it: a kicker over the title, with the line beneath. */
+export function SkTitle({ width = '9ch', kicker = true }: { width?: string; kicker?: boolean }) {
   return (
-    <h1 aria-hidden className="sk-h1">
-      <span className="sk sk-text" style={{ width }}>
-        &nbsp;
-      </span>
-    </h1>
+    <header className="screen-head" aria-hidden>
+      <div className="titles">
+        {kicker && (
+          <span className="kicker">
+            <span className="sk sk-text" style={{ width: '10ch' }}>
+              &nbsp;
+            </span>
+          </span>
+        )}
+        <h1 className="sk-h1">
+          <span className="sk sk-text" style={{ width }}>
+            &nbsp;
+          </span>
+        </h1>
+      </div>
+    </header>
   );
 }
 
@@ -86,19 +97,102 @@ export function SkLeagueCards({ n = 3, compact = false }: { n?: number; compact?
   );
 }
 
-/** Sealed packs, in the same grid and size as the pack tiles. */
+/** Sealed packs on a shelf, the same size as the pack tiles. */
 export function SkPacks({ n = 4 }: { n?: number }) {
   return (
-    <div className="grid" aria-hidden>
+    <div className="shelf" aria-hidden>
       {Array.from({ length: n }, (_, i) => (
         <div key={i} className="packlink">
           <div className="booster sk sk-booster" />
-          <span className="sk sk-text" style={{ width: '10ch' }}>
-            &nbsp;
+          <span className="packmeta">
+            <span className="sk sk-text" style={{ width: '14ch' }}>
+              &nbsp;
+            </span>
           </span>
         </div>
       ))}
     </div>
+  );
+}
+
+/** Option rows, as in the settings: a name on the left and a control on the right. */
+export function SkOpts({ n = 3 }: { n?: number }) {
+  return (
+    <div className="opts" aria-hidden>
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} className="opt">
+          <div className="opt-l">
+            <span className="opt-name">
+              <span className="sk sk-text" style={{ width: `${10 + ((i * 5) % 9)}ch` }}>
+                &nbsp;
+              </span>
+            </span>
+          </div>
+          <div className="opt-c">
+            <span className="sk num" style={{ width: 136 }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The league banner: kicker, big line, round track and buttons. */
+export function SkHero() {
+  return (
+    <section className="lhero sk-section" aria-hidden>
+      <span className="kicker">
+        <span className="sk sk-text" style={{ width: '8ch' }}>
+          &nbsp;
+        </span>
+      </span>
+      <div className="big">
+        <span className="sk sk-text" style={{ width: '14ch' }}>
+          &nbsp;
+        </span>
+      </div>
+      <div className="track">
+        {[0, 1, 2, 3].map((i) => (
+          <span key={i}>&nbsp;</span>
+        ))}
+      </div>
+      <p className="sub">
+        <span className="sk sk-text" style={{ width: '24ch' }}>
+          &nbsp;
+        </span>
+      </p>
+      <div className="ctas">
+        <span className="sk sk-button" />
+        <span className="sk sk-button" />
+      </div>
+    </section>
+  );
+}
+
+/** Leaderboard or roster rows. */
+export function SkBoard({ n = 4 }: { n?: number }) {
+  return (
+    <ol className="board" aria-hidden>
+      {Array.from({ length: n }, (_, i) => (
+        <li key={i}>
+          <span className="rank">&nbsp;</span>
+          <span className="sk" style={{ width: 40, height: 40, clipPath: 'polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)' }} />
+          <span className="who">
+            <span className="nm">
+              <span className="sk sk-text" style={{ width: '9ch' }}>
+                &nbsp;
+              </span>
+            </span>
+            <span className="bar" />
+          </span>
+          <span className="rec">
+            <span className="sk sk-text" style={{ width: '3ch' }}>
+              &nbsp;
+            </span>
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 

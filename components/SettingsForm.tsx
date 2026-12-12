@@ -2,62 +2,86 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { LIMITS, settingsProblems, type LeagueSettings } from '@/lib/settings';
-import { TIEBREAK_LABELS, VISIBILITY_LABELS } from '@/lib/describe';
+import { TIEBREAK_LABELS, TIEBREAK_SHORT, VISIBILITY_LABELS, VISIBILITY_SHORT } from '@/lib/describe';
 import { saveSettings } from '@/app/leagues/actions';
 
 type Range = readonly [number, number];
 
-function Num({
-  label,
-  value,
-  range,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  range: Range;
-  onChange: (n: number) => void;
-}) {
-  // Keep what the person typed (even "" while editing); store a clamped number.
+/** A number with − and + either side; typing works too. The stored value is always clamped. */
+function Num({ label, value, range, onChange, unit }: { label: string; value: number; range: Range; onChange: (n: number) => void; unit?: string }) {
   const [text, setText] = useState(String(value));
+  const set = (n: number) => {
+    const v = Math.min(range[1], Math.max(range[0], n));
+    setText(String(v));
+    onChange(v);
+  };
   return (
-    <input
-      type="number"
-      aria-label={label}
-      min={range[0]}
-      max={range[1]}
-      value={text}
-      onChange={(e) => {
-        setText(e.target.value);
-        const n = Math.round(Number(e.target.value));
-        if (e.target.value !== '' && Number.isFinite(n)) onChange(Math.min(range[1], Math.max(range[0], n)));
-      }}
-      onBlur={() => setText(String(value))}
-    />
+    <span className="num">
+      <button type="button" className="raw" aria-label={`Less: ${label}`} disabled={value <= range[0]} onClick={() => set(value - 1)}>
+        −
+      </button>
+      <input
+        type="number"
+        aria-label={label}
+        min={range[0]}
+        max={range[1]}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          const n = Math.round(Number(e.target.value));
+          if (e.target.value !== '' && Number.isFinite(n)) onChange(Math.min(range[1], Math.max(range[0], n)));
+        }}
+        onBlur={() => setText(String(value))}
+      />
+      {unit && <span className="unit">{unit}</span>}
+      <button type="button" className="raw" aria-label={`More: ${label}`} disabled={value >= range[1]} onClick={() => set(value + 1)}>
+        +
+      </button>
+    </span>
   );
 }
 
-function Radio<T extends string>({
-  name,
-  value,
-  options,
-  onChange,
-}: {
-  name: string;
-  value: T;
-  options: [T, string][];
-  onChange: (v: T) => void;
-}) {
+/** A row of choices, one lit. */
+function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
-    <>
-      {options.map(([v, label]) => (
-        <p key={v}>
-          <label>
-            <input type="radio" name={name} checked={value === v} onChange={() => onChange(v)} /> {label}
-          </label>
-        </p>
+    <span className="seg" role="radiogroup" aria-label={label}>
+      {options.map(([v, text]) => (
+        <button key={v} type="button" className="raw" role="radio" aria-checked={value === v} onClick={() => onChange(v)}>
+          {text}
+        </button>
       ))}
-    </>
+    </span>
+  );
+}
+
+function Switch({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button type="button" className="raw switch" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}>
+      <span className="knob" />
+    </button>
+  );
+}
+
+/** One option: its name (and a short line of help) on the left, the control on the right. */
+function Opt({ name, hint, sub, children }: { name: string; hint?: React.ReactNode; sub?: boolean; children: React.ReactNode }) {
+  return (
+    <div className={'opt' + (sub ? ' sub' : '')}>
+      <div className="opt-l">
+        <span className="opt-name">{name}</span>
+        {hint && <span className="opt-hint">{hint}</span>}
+      </div>
+      <div className="opt-c">{children}</div>
+    </div>
+  );
+}
+
+function Group({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+  return (
+    <section className="optgroup">
+      <h2>{title}</h2>
+      {note && <p className="shelf-note">{note}</p>}
+      <div className="opts">{children}</div>
+    </section>
   );
 }
 
@@ -86,248 +110,230 @@ export default function SettingsForm({
   };
   const problems = settingsProblems(s, playersJoined);
   const rounds = s.packsByRound;
+  const master = s.openingMode === 'master';
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     const r = await saveSettings(leagueId, name, s);
     setBusy(false);
-    setMsg(r.ok ? 'Settings saved.' : r.error);
+    setMsg(r.ok ? 'Saved.' : r.error);
     if (r.ok) setDirty(false);
   };
 
   return (
-    <form onSubmit={save}>
-      <section>
-        <p>
-          <label>
-            League name{' '}
-            <input
-              value={name}
-              maxLength={80}
-              required
-              onChange={(e) => {
-                setName(e.target.value);
-                setDirty(true);
-              }}
-            />
-          </label>
-        </p>
+    <form onSubmit={save} className="settings">
+      <Group title="League">
+        <Opt name="Name">
+          <input
+            className="namefield"
+            value={name}
+            maxLength={80}
+            required
+            aria-label="League name"
+            onChange={(e) => {
+              setName(e.target.value);
+              setDirty(true);
+              setMsg('');
+            }}
+          />
+        </Opt>
+        <Opt name="Players" hint={`${playersJoined} joined so far`}>
+          <Num label="Minimum players" value={s.minPlayers} range={LIMITS.players} onChange={(n) => set({ minPlayers: n })} />
+          <span className="to">to</span>
+          <Num label="Maximum players" value={s.maxPlayers} range={LIMITS.players} onChange={(n) => set({ maxPlayers: n })} />
+        </Opt>
+      </Group>
 
-        <fieldset>
-          <legend>Players</legend>
-          <p>
-            Between <Num label="Minimum players" value={s.minPlayers} range={LIMITS.players} onChange={(n) => set({ minPlayers: n })} /> and{' '}
-            <Num label="Maximum players" value={s.maxPlayers} range={LIMITS.players} onChange={(n) => set({ maxPlayers: n })} /> players.
-          </p>
-          <p className="muted">The invite link is on the Overview tab.</p>
-        </fieldset>
-
-        <fieldset>
-          <legend>Packs per round</legend>
-          <Radio
-            name="openingMode"
+      <Group title="Packs">
+        <Opt
+          name="Opening"
+          hint={master ? 'Rares and mythics from Master Packs unlock the packs they’re in.' : 'Players open any of the league’s packs.'}
+        >
+          <Seg
+            label="Opening"
             value={s.openingMode}
             onChange={(v) => set({ openingMode: v })}
             options={[
-              ['free', 'Players choose any of the league’s packs'],
-              ['master', 'Each round starts with Master Packs, whose rares and mythics unlock which packs players can open'],
+              ['master', 'Master Packs'],
+              ['free', 'Free pick'],
             ]}
           />
-          {s.openingMode === 'master' && (
-            <>
-              <p>
-                Every player first opens{' '}
-                <Num label="Master Packs per round" value={s.masterPacks} range={LIMITS.masterPacks} onChange={(n) => set({ masterPacks: n })} />{' '}
-                Master Pack(s) each round. Each rare or mythic they pull unlocks every pack that card is in. Then they open the
-                packs below, in any mix of unlocked packs.
-              </p>
-              <p>
-                Each Master Pack has{' '}
-                <Num label="Cards per Master Pack" value={s.masterSize} range={LIMITS.masterSize} onChange={(n) => set({ masterSize: n })} />{' '}
-                cards, including at least{' '}
-                <Num label="Guaranteed rares per Master Pack" value={s.masterRares} range={LIMITS.masterRares} onChange={(n) => set({ masterRares: n })} />{' '}
-                rare(s). The rest are commons and up to 3 uncommons, and each of those has a{' '}
-                <Num label="Upgrade chance (%)" value={s.masterUpgrade} range={LIMITS.percent} onChange={(n) => set({ masterUpgrade: n })} />
-                % chance to be a rare or mythic instead (
-                <Num label="Mythic share of upgrades (%)" value={s.masterMythic} range={LIMITS.percent} onChange={(n) => set({ masterMythic: n })} />
-                % mythic, the rest rare).
-              </p>
-              <p className="muted">
-                The league makes its Master Pack when it starts: one copy of every card from the packs on the Packs tab.
-              </p>
-            </>
-          )}
-          {s.openingMode === 'master' && <p>Then, after the Master Packs:</p>}
-          {rounds.map((n, i) => (
-            <p key={i}>
-              Round {i + 1}
-              {i === rounds.length - 1 && rounds.length > 1 ? ' and every later round' : ''}
-              {i === 0 && rounds.length === 1 ? ' and every later round' : ''}:{' '}
+        </Opt>
+        {master && (
+          <>
+            <Opt sub name="Master Packs a round">
+              <Num label="Master Packs per round" value={s.masterPacks} range={LIMITS.masterPacks} onChange={(n) => set({ masterPacks: n })} />
+            </Opt>
+            <Opt sub name="Cards in a Master Pack">
+              <Num label="Cards per Master Pack" value={s.masterSize} range={LIMITS.masterSize} onChange={(n) => set({ masterSize: n })} />
+            </Opt>
+            <Opt sub name="Guaranteed rares">
+              <Num label="Guaranteed rares per Master Pack" value={s.masterRares} range={LIMITS.masterRares} onChange={(n) => set({ masterRares: n })} />
+            </Opt>
+            <Opt sub name="Upgrade chance" hint="Each common or uncommon can turn rare or mythic.">
+              <Num label="Upgrade chance" unit="%" value={s.masterUpgrade} range={LIMITS.percent} onChange={(n) => set({ masterUpgrade: n })} />
+            </Opt>
+            <Opt sub name="Mythic share" hint="Of the upgrades; the rest are rares.">
+              <Num label="Mythic share of upgrades" unit="%" value={s.masterMythic} range={LIMITS.percent} onChange={(n) => set({ masterMythic: n })} />
+            </Opt>
+          </>
+        )}
+        {rounds.map((n, i) => {
+          const last = i === rounds.length - 1;
+          return (
+            <Opt
+              key={i}
+              name={rounds.length === 1 ? (master ? 'Packs a round, after Master Packs' : 'Packs a round') : `Round ${i + 1}${last ? ' and later' : ''}`}
+              hint={i === 0 && rounds.length > 1 && master ? 'After Master Packs' : undefined}
+            >
+              {i > 0 && last && (
+                <button type="button" className="link" onClick={() => set({ packsByRound: rounds.slice(0, -1) })}>
+                  Remove
+                </button>
+              )}
               <Num
                 key={`${i}-${rounds.length}`}
                 label={`Packs in round ${i + 1}`}
                 value={n}
                 range={LIMITS.packs}
                 onChange={(v) => set({ packsByRound: rounds.map((x, j) => (j === i ? v : x)) })}
-              />{' '}
-              packs
-              {i > 0 && i === rounds.length - 1 && (
-                <>
-                  {' '}
-                  <button type="button" className="link" onClick={() => set({ packsByRound: rounds.slice(0, -1) })}>
-                    Remove
-                  </button>
-                </>
-              )}
-            </p>
-          ))}
-          {rounds.length < LIMITS.rounds && (
-            <button type="button" onClick={() => set({ packsByRound: [...rounds, rounds[rounds.length - 1]] })}>
-              Set a different number for round {rounds.length + 1}
+              />
+            </Opt>
+          );
+        })}
+        {rounds.length < LIMITS.rounds && (
+          <Opt name={`Round ${rounds.length + 1}`} hint="Give a round its own number of packs.">
+            <button type="button" className="ghost small" onClick={() => set({ packsByRound: [...rounds, rounds[rounds.length - 1]] })}>
+              Add round
             </button>
-          )}
-        </fieldset>
-
-        <fieldset>
-          <legend>Choosing packs</legend>
-          <p>
-            {packNames.length
-              ? `Packs players can open: ${packNames.join(', ')}.`
-              : 'No packs chosen yet.'}{' '}
-            <Link href={`/leagues/${leagueId}/packs`}>Choose packs</Link>
-          </p>
-          <Radio
-            name="packChoice"
+          </Opt>
+        )}
+        <Opt name="Pack choice">
+          <Seg
+            label="Pack choice"
             value={s.packChoice}
             onChange={(v) => set({ packChoice: v })}
             options={[
-              ['any', 'Players can pick any mix of pack types'],
-              ['limited', 'Players can pick only a limited number of each pack type per round'],
+              ['any', 'Any mix'],
+              ['limited', 'Limited'],
             ]}
           />
-          {s.packChoice === 'limited' && (
-            <p>
-              At most{' '}
-              <Num label="Packs of each type per round" value={s.maxPerPackType} range={LIMITS.perType} onChange={(n) => set({ maxPerPackType: n })} />{' '}
-              of each pack type per round.
-            </p>
-          )}
-          <p className="muted">Cards per pack are part of each pack’s design, in your pack collection.</p>
-        </fieldset>
+        </Opt>
+        {s.packChoice === 'limited' && (
+          <Opt sub name="Most of one pack a round">
+            <Num label="Packs of each type per round" value={s.maxPerPackType} range={LIMITS.perType} onChange={(n) => set({ maxPerPackType: n })} />
+          </Opt>
+        )}
+        <Opt name="League packs" hint={packNames.length ? packNames.join(', ') : 'None chosen yet'}>
+          <Link className="button ghost small" href={`/leagues/${leagueId}/packs`}>
+            Choose · {packNames.length}
+          </Link>
+        </Opt>
+      </Group>
 
-        <fieldset>
-          <legend>Winning</legend>
-          <p>
-            First to <Num label="Wins needed" value={s.winsToWin} range={LIMITS.wins} onChange={(n) => set({ winsToWin: n })} /> wins.
-          </p>
-          <p>If two players reach that in the same round:</p>
-          <Radio
-            name="tiebreak"
-            value={s.tiebreak}
-            onChange={(v) => set({ tiebreak: v })}
-            options={Object.entries(TIEBREAK_LABELS) as [LeagueSettings['tiebreak'], string][]}
-          />
-        </fieldset>
-
-        <fieldset>
-          <legend>Matches</legend>
-          <p>
-            <Num label="Opponents per round" value={s.opponentsPerRound} range={LIMITS.opponents} onChange={(n) => set({ opponentsPerRound: n })} />{' '}
-            opponents per round.
-          </p>
-          <Radio
-            name="format"
+      <Group title="Matches">
+        <Opt name="Wins to win">
+          <Num label="Wins needed" value={s.winsToWin} range={LIMITS.wins} onChange={(n) => set({ winsToWin: n })} />
+        </Opt>
+        <Opt name="Opponents a round">
+          <Num label="Opponents per round" value={s.opponentsPerRound} range={LIMITS.opponents} onChange={(n) => set({ opponentsPerRound: n })} />
+        </Opt>
+        <Opt name="Format">
+          <Seg
+            label="Match format"
             value={s.matchFormat}
             onChange={(v) => set({ matchFormat: v })}
             options={[
               ['bo1', 'Single game'],
-              ['bo3', 'Best of three'],
+              ['bo3', 'Best of 3'],
             ]}
           />
-          <p>With an odd number of players:</p>
-          <Radio
-            name="odd"
+        </Opt>
+        <Opt name="Odd player count">
+          <Seg
+            label="With an odd number of players"
             value={s.oddPlayers}
             onChange={(v) => set({ oddPlayers: v })}
             options={[
-              ['bye', 'Someone gets a bye'],
-              ['extra_match', 'Someone plays an extra match'],
+              ['bye', 'Bye'],
+              ['extra_match', 'Extra match'],
             ]}
           />
-          {s.oddPlayers === 'bye' && (
-            <p>
-              <label>
-                <input type="checkbox" checked={s.byeIsWin} onChange={(e) => set({ byeIsWin: e.target.checked })} /> A bye counts as a win
-              </label>
-            </p>
-          )}
-        </fieldset>
+        </Opt>
+        {s.oddPlayers === 'bye' && (
+          <Opt sub name="A bye counts as a win">
+            <Switch label="A bye counts as a win" on={s.byeIsWin} onChange={(v) => set({ byeIsWin: v })} />
+          </Opt>
+        )}
+        <Opt name="Tiebreak" hint={TIEBREAK_LABELS[s.tiebreak]}>
+          <Seg
+            label="Tiebreak"
+            value={s.tiebreak}
+            onChange={(v) => set({ tiebreak: v })}
+            options={Object.entries(TIEBREAK_SHORT) as [LeagueSettings['tiebreak'], string][]}
+          />
+        </Opt>
+      </Group>
 
-        <fieldset>
-          <legend>Decks</legend>
-          <p>
-            At least <Num label="Minimum deck size" value={s.minDeckSize} range={LIMITS.deck} onChange={(n) => set({ minDeckSize: n })} /> cards.
-          </p>
-          <p>
-            <label>
-              <input type="checkbox" checked={s.freeBasics} onChange={(e) => set({ freeBasics: e.target.checked })} /> Basic lands are free and
-              unlimited
-            </label>
-          </p>
-        </fieldset>
+      <Group title="Decks">
+        <Opt name="Minimum size">
+          <Num label="Minimum deck size" value={s.minDeckSize} range={LIMITS.deck} onChange={(n) => set({ minDeckSize: n })} />
+        </Opt>
+        <Opt name="Free basic lands" hint="Free and unlimited.">
+          <Switch label="Basic lands are free and unlimited" on={s.freeBasics} onChange={(v) => set({ freeBasics: v })} />
+        </Opt>
+      </Group>
 
-        <fieldset>
-          <legend>Catch-up packs</legend>
-          <p>
-            <label>
-              <input type="checkbox" checked={s.catchUp.enabled} onChange={(e) => set({ catchUp: { ...s.catchUp, enabled: e.target.checked } })} />{' '}
-              Give extra packs to players who fall behind
-            </label>
-          </p>
-          {s.catchUp.enabled && (
-            <p>
-              Players{' '}
-              <Num label="Wins behind" value={s.catchUp.behindBy} range={LIMITS.behindBy} onChange={(n) => set({ catchUp: { ...s.catchUp, behindBy: n } })} />{' '}
-              or more wins behind the leader get{' '}
-              <Num label="Extra packs" value={s.catchUp.packs} range={LIMITS.catchUpPacks} onChange={(n) => set({ catchUp: { ...s.catchUp, packs: n } })} />{' '}
-              extra pack(s) next round.
-            </p>
-          )}
-          <p>
-            Players who win every match in a round (x-0) get{' '}
-            <Num label="Extra packs for x-0" value={s.rewards.unbeatenPacks} range={LIMITS.rewards} onChange={(n) => set({ rewards: { ...s.rewards, unbeatenPacks: n } })} />{' '}
-            extra pack(s) next round.
-          </p>
-          <p>
-            Players who lose every match in a round (0-x) can craft{' '}
-            <Num label="Crafts for 0-x" value={s.rewards.winlessCrafts} range={LIMITS.rewards} onChange={(n) => set({ rewards: { ...s.rewards, winlessCrafts: n } })} />{' '}
-            card(s) next round: any rare or mythic from a pack they open that round.
-          </p>
-          <p className="muted">Set either to 0 to turn it off. Byes don’t count, and playoffs give no rewards.</p>
-        </fieldset>
+      <Group title="Rewards" note="Given the next round. 0 turns one off; byes and playoffs don’t count.">
+        <Opt name="Unbeaten (x-0)" hint="Extra packs.">
+          <Num label="Extra packs for x-0" value={s.rewards.unbeatenPacks} range={LIMITS.rewards} onChange={(n) => set({ rewards: { ...s.rewards, unbeatenPacks: n } })} />
+        </Opt>
+        <Opt name="Winless (0-x)" hint="Crafts: any rare from a pack opened that round.">
+          <Num label="Crafts for 0-x" value={s.rewards.winlessCrafts} range={LIMITS.rewards} onChange={(n) => set({ rewards: { ...s.rewards, winlessCrafts: n } })} />
+        </Opt>
+        <Opt name="Catch-up packs" hint="For players behind the leader.">
+          <Switch label="Catch-up packs" on={s.catchUp.enabled} onChange={(v) => set({ catchUp: { ...s.catchUp, enabled: v } })} />
+        </Opt>
+        {s.catchUp.enabled && (
+          <>
+            <Opt sub name="Wins behind">
+              <Num label="Wins behind" value={s.catchUp.behindBy} range={LIMITS.behindBy} onChange={(n) => set({ catchUp: { ...s.catchUp, behindBy: n } })} />
+            </Opt>
+            <Opt sub name="Extra packs">
+              <Num label="Extra packs" value={s.catchUp.packs} range={LIMITS.catchUpPacks} onChange={(n) => set({ catchUp: { ...s.catchUp, packs: n } })} />
+            </Opt>
+          </>
+        )}
+      </Group>
 
-        <fieldset>
-          <legend>Privacy</legend>
-          <p>Players can see each other’s collections and decks:</p>
-          <Radio
-            name="visibility"
+      <Group title="Privacy">
+        <Opt name="Others’ cards and decks" hint={VISIBILITY_LABELS[s.visibility]}>
+          <Seg
+            label="Players can see each other’s collections and decks"
             value={s.visibility}
             onChange={(v) => set({ visibility: v })}
-            options={Object.entries(VISIBILITY_LABELS) as [LeagueSettings['visibility'], string][]}
+            options={Object.entries(VISIBILITY_SHORT) as [LeagueSettings['visibility'], string][]}
           />
-        </fieldset>
+        </Opt>
+      </Group>
 
-        {problems.map((p) => (
-          <p key={p} className="error">
-            {p}
-          </p>
-        ))}
-        <button disabled={busy || problems.length > 0}>Save settings</button>{' '}
-        <span role="status" className={msg && msg !== 'Settings saved.' ? 'error' : ''}>
-          {msg || (dirty ? 'You have unsaved changes.' : '')}
-        </span>
-      </section>
+      <div className="savebar">
+        <div>
+          {problems.length > 0 ? (
+            <ul className="problems">
+              {problems.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          ) : (
+            <span role="status" className={'state' + (msg && msg !== 'Saved.' ? ' error' : dirty ? ' dirty' : '')}>
+              {msg || (dirty ? 'Unsaved changes' : 'All saved')}
+            </span>
+          )}
+        </div>
+        <button disabled={busy || problems.length > 0 || !dirty}>Save</button>
+      </div>
     </form>
   );
 }

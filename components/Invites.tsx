@@ -27,17 +27,18 @@ export function InviteSearch({ leagueId }: { leagueId: string }) {
   }, [q, leagueId]);
 
   return (
-    <div>
-      <label>
-        Invite someone who’s signed up{' '}
-        <input type="search" placeholder="Search by name" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
-      </label>
-      <ul className="plain">
+    <div className="searchrow">
+      <h3>By name</h3>
+      <input type="search" aria-label="Find a player by name" placeholder="Search players…" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+      <ul className="roster">
         {found.map((p) => (
-          <li key={p.id} className="person">
+          <li key={p.id}>
             <Avatar art={p.avatar} name={p.name} size={32} />
-            <span style={{ flex: 1 }}>{p.name}</span>
+            <span className="who">
+              <span className="nm">{p.name}</span>
+            </span>
             <button
+              className="small"
               disabled={busy || p.invited}
               onClick={async () => {
                 setBusy(true);
@@ -54,9 +55,11 @@ export function InviteSearch({ leagueId }: { leagueId: string }) {
           </li>
         ))}
       </ul>
-      <p role="status" className="muted">
-        {msg}
-      </p>
+      {msg && (
+        <p role="status" className="muted">
+          {msg}
+        </p>
+      )}
     </div>
   );
 }
@@ -110,9 +113,9 @@ export function AddTestPlayer({ leagueId }: { leagueId: string }) {
   const [busy, setBusy] = useState(false);
   const router = useRouter();
   return (
-    <p>
+    <p className="botrow">
       <button
-        className="secondary"
+        className="ghost small"
         disabled={busy}
         onClick={async () => {
           setBusy(true);
@@ -123,12 +126,9 @@ export function AddTestPlayer({ leagueId }: { leagueId: string }) {
           else router.refresh();
         }}
       >
-        Add a test player
+        Add a test bot
       </button>{' '}
-      <span className="muted">
-        Test bots let you try the league alone: they don’t open packs or build decks, and confirm whatever you report
-        against them. Remove them before inviting real players if you like.
-      </span>{' '}
+      <span className="muted">Try the league alone: bots skip packs and decks, and accept any result.</span>{' '}
       <span className="error" role="status">{msg}</span>
     </p>
   );

@@ -1,7 +1,6 @@
-import Link from 'next/link';
 import { getLeague, getLeaguePacks } from '@/lib/leagueData';
-import { describeSettings } from '@/lib/describe';
 import SettingsForm from '@/components/SettingsForm';
+import RulesTiles from '@/components/RulesTiles';
 
 export default async function SettingsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -10,31 +9,20 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
   if (!league.isCreator || !league.inSetup)
     return (
       <section>
-        <p className="muted">
-          {league.inSetup ? 'Only the league creator can change these.' : 'The league has started, so the rules are locked.'}
-        </p>
-        <ul>
-          {describeSettings(league.settings, packs).map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
+        <h2>
+          Rules<span className="side">{league.inSetup ? 'Set by the league creator' : 'Locked'}</span>
+        </h2>
+        <RulesTiles settings={league.settings} packs={packs} />
       </section>
     );
 
   return (
-    <>
-      <SettingsForm
-        leagueId={id}
-        name={league.name}
-        initial={league.settings}
-        packNames={packs.map((p) => p.name)}
-        playersJoined={league.players.length}
-      />
-      {packs.length === 0 && (
-        <p>
-          Next, <Link href={`/leagues/${id}/packs`}>choose which of your packs players can open</Link>.
-        </p>
-      )}
-    </>
+    <SettingsForm
+      leagueId={id}
+      name={league.name}
+      initial={league.settings}
+      packNames={packs.map((p) => p.name)}
+      playersJoined={league.players.length}
+    />
   );
 }

@@ -9,7 +9,7 @@ export function sounds() {
   try {
     ctx = new AudioContext();
   } catch {
-    return { resume() {}, scan() {}, chime() {}, sweep() {}, arrive() {} };
+    return { resume() {}, scan() {}, chime() {}, sweep() {}, arrive() {}, charge() {}, slash() {}, shimmer() {} };
   }
   const c = ctx;
   const out = c.createDynamicsCompressor();
@@ -71,6 +71,24 @@ export function sounds() {
     sweep() {
       whoosh(0, 0.7, 0.16);
       tone(220, 0, 0.6, 'sine', 0.06, 880);
+    },
+    /** A soft rising hum while the pack powers up. */
+    charge(len = 0.6) {
+      tone(110, 0, len, 'sine', 0.05, 220, 0.2);
+      tone(330, 0, len, 'triangle', 0.025, 660, 0.25);
+    },
+    /** The slash: a sharp airy swish, a bright ring and a soft low thump as the pack splits. */
+    slash() {
+      whoosh(0, 0.22, 0.2);
+      tone(2400, 0.02, 0.5, 'sine', 0.06, 1700);
+      tone(3600, 0.02, 0.25, 'sine', 0.025, 2600);
+      tone(95, 0.1, 0.4, 'sine', 0.22, 42, 0.005);
+      whoosh(0.12, 0.55, 0.08);
+    },
+    /** A light sparkle when a rare or mythic turns face up. */
+    shimmer(mythic = false) {
+      const base = mythic ? [1319, 1760, 2349] : [1175, 1568];
+      base.forEach((f, i) => tone(f, i * 0.06, 0.9, 'sine', 0.05));
     },
     /** A wide synth chord swelling in under the new round's title. */
     arrive() {

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import type { Pack } from '@/lib/packs';
 import { setLeaguePack, setLeaguePacks } from '@/app/leagues/actions';
 import type { PackCase } from '@/lib/leagueData';
-import PackWrapper from './PackWrapper';
+import PickTile from './PickTile';
 
 /** The league creator ticks which packs, from their collection and the site's default packs, players may open. */
 export default function LeaguePackPicker({
@@ -58,22 +58,13 @@ export default function LeaguePackPicker({
   };
   const allIn = (ids: string[]) => ids.length > 0 && ids.every((x) => on.has(x));
   const selectAll = (ids: string[]) => (
-    <button className="small" disabled={!ids.length} onClick={() => setMany(ids, !allIn(ids))}>
+    <button className="ghost small" disabled={!ids.length} onClick={() => setMany(ids, !allIn(ids))}>
       {allIn(ids) ? 'Clear all' : 'Select all'}
     </button>
   );
+  const picked = (ids: string[]) => `${ids.filter((x) => on.has(x)).length} / ${ids.length}`;
 
-  const tile = (p: Pack, mine: boolean) => (
-    <label key={p.id} className="packlink">
-      <PackWrapper pack={p} />
-      <span>
-        <input type="checkbox" checked={on.has(p.id!)} onChange={(e) => toggle(p.id!, e.target.checked)} /> {p.name}
-      </span>
-      <span className="muted">
-        {p.size} per pack · {p.count ?? p.cards.length} cards · <Link href={`/packs/${p.id}`}>{mine ? 'edit' : 'see cards'}</Link>
-      </span>
-    </label>
-  );
+  const tile = (p: Pack, mine: boolean) => <PickTile key={p.id} pack={p} on={on.has(p.id!)} mine={mine} onChange={(v) => toggle(p.id!, v)} />;
   const total = myPacks.length + defaultPacks.length;
   const available = new Set([...myPacks, ...defaultPacks].map((p) => p.id!));
   const myIds = myPacks.map((p) => p.id!);
@@ -85,67 +76,70 @@ export default function LeaguePackPicker({
   return (
     <>
       <section>
-        <div className="pick-head">
-          <p>
-            Tick the packs players in this league can open. {on.size} of {total} chosen.{' '}
-            <span className="muted" role="status">
-              {msg}
-            </span>
-          </p>
+        <div className="shelf-head">
+          <span className="countchip">
+            <b>{on.size}</b> of {total} packs in the league
+          </span>
+          <span className="status muted" role="status">
+            {msg}
+          </span>
           <span className="pick-all">
-            <button className="small" disabled={!total || allIn([...myIds, ...defaultIds])} onClick={() => setMany([...myIds, ...defaultIds], true)}>
+            <button className="ghost small" disabled={!total || allIn([...myIds, ...defaultIds])} onClick={() => setMany([...myIds, ...defaultIds], true)}>
               Select all
             </button>
-            <button className="small" disabled={!on.size} onClick={() => setMany([...on], false)}>
+            <button className="ghost small" disabled={!on.size} onClick={() => setMany([...on], false)}>
               Clear all
             </button>
           </span>
         </div>
         {usable.length > 0 && (
-          <div className="cases-pick">
-            <span className="muted">Cases:</span>
+          <div className="chips" style={{ marginTop: 14 }}>
+            <span className="lbl">Cases</span>
             {usable.map((c) => (
               <button
                 key={c.id}
-                className={'small case-chip' + (allIn(c.packIds) ? ' on' : '')}
+                className="raw chip"
                 aria-pressed={allIn(c.packIds)}
-                title={allIn(c.packIds) ? `Untick the ${c.packIds.length} packs in ${c.name}` : `Tick the ${c.packIds.length} packs in ${c.name}`}
+                title={allIn(c.packIds) ? `Take out the ${c.packIds.length} packs in ${c.name}` : `Add the ${c.packIds.length} packs in ${c.name}`}
                 onClick={() => setMany(c.packIds, !allIn(c.packIds))}
               >
-                {c.name} · {c.packIds.length}
+                {c.name}
+                <span className="n">{c.packIds.length}</span>
               </button>
             ))}
           </div>
         )}
         {masterMode && (
-          <p className="muted">
-            This league starts each round with Master Packs. When it starts, it makes its own Master Pack: one copy of every
-            card from the packs you tick here.
+          <p className="shelf-note" style={{ marginTop: 14, marginBottom: 0 }}>
+            The league’s Master Pack is made from one of every card in the packs chosen here.
           </p>
         )}
-        {defaultPacks.length > 0 && (
-          <div className="pick-head">
-            <h2>Your packs</h2>
-            {selectAll(myIds)}
-          </div>
-        )}
+      </section>
+      <section>
+        <div className="shelf-head">
+          <h2>
+            Your packs<span className="side">{picked(myIds)}</span>
+          </h2>
+          {selectAll(myIds)}
+        </div>
         {myPacks.length ? (
-          <div className="grid">{myPacks.map((p) => tile(p, true))}</div>
+          <div className="shelf pickgrid">{myPacks.map((p) => tile(p, true))}</div>
         ) : (
           <p>
-            You don’t have any packs yet. <Link href="/packs">Make some in your pack collection</Link>
+            You don’t have any packs yet. <Link href="/packs">Make some</Link>
             {defaultPacks.length ? ', or choose from the default packs below.' : ', then come back to choose them.'}
           </p>
         )}
       </section>
       {defaultPacks.length > 0 && (
         <section>
-          <div className="pick-head">
-            <h2>Default packs</h2>
+          <div className="shelf-head">
+            <h2>
+              Default packs<span className="side">{picked(defaultIds)}</span>
+            </h2>
             {selectAll(defaultIds)}
           </div>
-          <p className="muted">Ready-made packs, kept up to date by their designer until the league starts.</p>
-          <div className="grid">{defaultPacks.map((p) => tile(p, false))}</div>
+          <div className="shelf pickgrid">{defaultPacks.map((p) => tile(p, false))}</div>
         </section>
       )}
     </>

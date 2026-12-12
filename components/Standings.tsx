@@ -1,59 +1,64 @@
 import type { Standing } from '@/lib/matches';
+import Avatar from './Avatar';
 
-/** The standings table. Wins count confirmed results only; playoffs aren't included. */
+type Player = { id: string; name: string; avatar: string | null };
+
+/**
+ * The leaderboard: rank, picture, name with a bar towards the win target, and
+ * the record. Wins count confirmed results only; playoffs aren't included.
+ */
 export default function Standings({
   rows,
-  names,
+  players,
   me,
   winsToWin,
   winners,
 }: {
   rows: Standing[];
-  names: Map<string, string>;
+  players: Player[];
   me: string;
   winsToWin: number;
   winners: string[];
 }) {
-  const anyByes = rows.some((r) => r.byes > 0);
-  const anyDraws = rows.some((r) => r.draws > 0);
+  const byId = new Map(players.map((p) => [p.id, p]));
   return (
-    <table>
-      <thead>
-        <tr>
-          <th style={{ textAlign: 'left' }}>Player</th>
-          <th>Wins</th>
-          <th>Losses</th>
-          {anyDraws && <th>Draws</th>}
-          {anyByes && <th>Byes</th>}
-          <th style={{ textAlign: 'left' }}>To go</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.userId}>
-            <td>
-              {winners.includes(r.userId) ? '🏆 ' : ''}
-              {r.userId === me ? <strong>{names.get(r.userId) ?? 'Player'}</strong> : (names.get(r.userId) ?? 'Player')}
-            </td>
-            <td style={{ textAlign: 'center' }}>{r.wins}</td>
-            <td style={{ textAlign: 'center' }}>{r.losses}</td>
-            {anyDraws && <td style={{ textAlign: 'center' }}>{r.draws}</td>}
-            {anyByes && <td style={{ textAlign: 'center' }}>{r.byes}</td>}
-            <td className="muted">{r.wins >= winsToWin ? 'reached the target' : `${winsToWin - r.wins} more`}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <ol className="board">
+      {rows.map((r, i) => {
+        const p = byId.get(r.userId);
+        const name = p?.name ?? 'Player';
+        const extra = [r.draws ? `${r.draws}D` : '', r.byes ? `${r.byes} bye${r.byes === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
+        return (
+          <li key={r.userId} className={r.userId === me ? 'me' : ''}>
+            <span className="rank">{i + 1}</span>
+            <Avatar art={p?.avatar} name={name} size={40} />
+            <span className="who">
+              <span className="nm">
+                {winners.includes(r.userId) && <span className="trophy">🏆 </span>}
+                {name}
+              </span>
+              <span className="bar" title={r.wins >= winsToWin ? 'Reached the target' : `${winsToWin - r.wins} more to win`}>
+                <i style={{ width: `${Math.min(100, (r.wins / winsToWin) * 100)}%` }} />
+              </span>
+            </span>
+            <span className="rec">
+              {extra && <small>{extra}</small>}
+              {r.wins}
+              <span className="ls">–{r.losses}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
 export function Winners({ winners, name }: { winners: string[]; name: (id: string) => string }) {
   return (
-    <section>
-      <h2>🏆 {winners.length > 1 ? 'Shared win' : 'League winner'}</h2>
-      <p>
-        {winners.length ? winners.map(name).join(' and ') : 'Nobody'} {winners.length > 1 ? 'share' : 'wins'} the league.
-      </p>
+    <section className="lhero">
+      <span className="kicker">League complete</span>
+      <div className="big">
+        🏆 {winners.length ? winners.map(name).join(' & ') : 'Nobody'} {winners.length > 1 ? 'share the win' : 'wins'}
+      </div>
     </section>
   );
 }

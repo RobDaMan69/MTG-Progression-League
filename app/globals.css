@@ -331,7 +331,7 @@ h2::before{content:"";display:inline-block;width:4px;height:.9em;background:var(
 section{border-radius:0;background:linear-gradient(160deg,#161b33f2,#0a0d1ce8);border:1px solid #ffffff24;
   box-shadow:inset 0 2px 0 color-mix(in srgb,var(--hl) 55%,transparent);
   clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
-button:not(.link):not(.step):not(.swatch):not(.bgtile):not(.mdicon):not(.close):not(.owned):not(.oauth):not(.ws-tab),a.button{
+button:not(.link):not(.step):not(.swatch):not(.bgtile):not(.mdicon):not(.close):not(.owned):not(.oauth):not(.ws-tab):not(.raw),a.button{
   font-family:var(--font-menu),sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-radius:0;
   padding:7px 20px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);border:0}
 button.big{padding:12px 30px}

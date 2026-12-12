@@ -3,18 +3,24 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RARITIES, type Card, type Pack } from '@/lib/packs';
 import { capitalize } from '@/lib/cardSort';
+import { burst, sounds } from '@/lib/fx';
 import PackWrapper from '../PackWrapper';
 
 export type OpenResult = { cards: Card[]; note?: string } | { error: string };
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** The cut runs from the left edge 62% down to the right edge 34% down. */
+const CUT_L = 62, CUT_R = 34;
 
 /**
  * Full-screen pack opening, one pack at a time. The pack floats to the middle
- * of the screen and waits; click it and it shakes, rips open and the cards
- * flip out. Click outside the cards and they fade away, and the next pack
- * floats in. After the last pack of a batch comes a summary of every card.
- * "Skip to summary" opens the rest without the show.
+ * of the screen and waits; click it and it powers up, a slash of light cuts
+ * across it, the two halves fall apart and the cards fly out and flip over
+ * (rares and mythics light up). Click outside the cards and they fade away,
+ * and the next pack floats in. After the last pack of a batch comes a summary
+ * of every card. "Skip to summary" opens the rest without the show.
  *
  * `open(i)` opens the i-th pack on the server (or rolls a test pack).
  */
@@ -39,9 +45,12 @@ export default function RipStage({
   const [all, setAll] = useState<{ card: Card; pack: string }[]>([]);
   const [msg, setMsg] = useState('');
   const box = useRef<HTMLDivElement>(null);
-  const top = useRef<HTMLDivElement>(null);
-  const bottom = useRef<HTMLDivElement>(null);
+  const pieceA = useRef<HTMLDivElement>(null);
+  const pieceB = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLElement>(null);
+  const flash = useRef<HTMLDivElement>(null);
   const spread = useRef<HTMLDivElement>(null);
+  const sfx = useRef<ReturnType<typeof sounds> | null>(null);
   const pack = packs[Math.min(idx, packs.length - 1)];
   const many = packs.length > 1;
 
@@ -64,24 +73,31 @@ export default function RipStage({
         ? `translate(${from.left + from.width / 2 - (to.left + to.width / 2)}px,${from.top + from.height / 2 - (to.top + to.height / 2)}px) scale(${from.width / to.width})`
         : `translateY(${innerHeight - to.top}px) rotate(8deg)`;
     const a = el.animate(
-      [{ transform: start, opacity: idx === 0 ? 1 : 0.3 }, { transform: 'translate(0,-30px) scale(1.12) rotate(-3deg)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }],
+      [{ transform: start, opacity: idx === 0 ? 1 : 0.3 }, { transform: 'translate(0,-24px) scale(1.1) rotate(-2deg)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }],
       { duration: 700, easing: 'cubic-bezier(.2,.8,.3,1)' },
     );
     a.finished.then(() => setStage('ready'), () => {});
     return () => a.cancel();
   }, [stage, idx, from]);
 
-  // 2. Click: open on the server while the pack shakes, then rip.
+  // 2. Click: the pack powers up while it opens on the server, then the slash.
   const rip = async () => {
     if (stage !== 'ready') return;
     setStage('opening');
     setMsg('');
-    const shake = still()
+    const quiet = still();
+    if (!sfx.current && !quiet) sfx.current = sounds();
+    sfx.current?.resume();
+    sfx.current?.charge();
+    const charge = quiet
       ? null
-      : box.current!.animate({ transform: [0, -4, 4, -6, 6, -3, 3, 0].map((d) => `rotate(${d}deg)`) }, { duration: 600, iterations: Infinity });
-    const r = await open(idx);
-    shake?.cancel();
+      : box.current!.animate(
+          { transform: ['none', 'scale(1.04) rotate(-.6deg)', 'scale(1.05) rotate(.6deg)', 'scale(1.06) rotate(-.6deg)', 'scale(1.06)'] },
+          { duration: 520, easing: 'ease-in', fill: 'forwards' },
+        );
+    const [r] = await Promise.all([open(idx), quiet ? null : wait(520)]);
     if ('error' in r) {
+      charge?.cancel();
       setMsg(r.error);
       setStage('ready');
       return;
@@ -89,33 +105,67 @@ export default function RipStage({
     if (r.note) setMsg(r.note);
     setPulls(r.cards);
     setAll((a) => [...a, ...r.cards.map((card) => ({ card, pack: pack.name }))]);
-    if (still()) return setStage('cards');
+    if (quiet) return setStage('cards');
     setStage('rip');
     try {
-      await top.current!.animate(
-        { transform: ['none', 'translate(110px,-140px) rotate(45deg)'], opacity: [1, 0] },
-        { duration: 450, easing: 'ease-in', fill: 'forwards' },
+      // The slash: a line of light drawn across the pack, a beat's pause, then the halves part.
+      sfx.current?.slash();
+      await line.current!.animate(
+        { transform: ['scaleX(0)', 'scaleX(1)'], opacity: [1, 1] },
+        { duration: 150, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' },
       ).finished;
-      await bottom.current!.animate({ transform: ['none', 'translateY(90px) scale(.9)'], opacity: [1, 0] }, { duration: 300, fill: 'forwards' }).finished;
-    } catch {}
-    setStage('cards');
+      await wait(110);
+      const rect = box.current!.getBoundingClientRect();
+      burst(rect.left + rect.width / 2, rect.top + (rect.height * (CUT_L + CUT_R)) / 200, 22);
+      flash.current!.animate({ opacity: [0.95, 0], transform: ['scale(.6)', 'scale(1.6)'] }, { duration: 480, easing: 'ease-out', fill: 'forwards' });
+      line.current!.animate({ opacity: [1, 0] }, { duration: 380, easing: 'ease-out', fill: 'forwards' });
+      charge?.cancel();
+      const part = { duration: 700, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' as const };
+      await Promise.all([
+        pieceA.current!.animate(
+          [
+            { transform: 'none', opacity: 1 },
+            { transform: 'translate(46px,-70px) rotate(-7deg)', opacity: 1, offset: 0.35 },
+            { transform: 'translate(110px,-170px) rotate(-15deg)', opacity: 0, offset: 0.75 },
+            { transform: 'translate(130px,-200px) rotate(-17deg)', opacity: 0 },
+          ],
+          part,
+        ).finished,
+        pieceB.current!.animate(
+          [
+            { transform: 'none', opacity: 1 },
+            { transform: 'translate(-40px,62px) rotate(6deg)', opacity: 1, offset: 0.35 },
+            { transform: 'translate(-100px,160px) rotate(12deg)', opacity: 0, offset: 0.75 },
+            { transform: 'translate(-120px,190px) rotate(14deg)', opacity: 0 },
+          ],
+          part,
+        ).finished,
+        wait(480).then(() => setStage('cards')),
+      ]);
+    } catch {
+      setStage('cards');
+    }
   };
 
-  // 3. Cards unfold: they fly out of the pack face down and flip over.
+  // 3. Cards fly out of the cut face down, flip over, and rares and mythics light up.
   useEffect(() => {
     if (stage !== 'cards' || still() || !spread.current) return;
     const midX = innerWidth / 2, midY = innerHeight / 2;
+    const timers: ReturnType<typeof setTimeout>[] = [];
     [...spread.current.children].forEach((el, i) => {
       const r = el.getBoundingClientRect();
       el.animate(
-        { transform: [`translate(${midX - (r.left + r.width / 2)}px,${midY - (r.top + r.height / 2)}px) scale(.35) rotate(${(i % 2 ? 1 : -1) * 12}deg)`, 'none'], opacity: [0, 1] },
-        { duration: 650, delay: i * 70, easing: 'cubic-bezier(.2,.9,.3,1.1)', fill: 'backwards' },
+        { transform: [`translate(${midX - (r.left + r.width / 2)}px,${midY - (r.top + r.height / 2)}px) scale(.3) rotate(${(i % 2 ? 1 : -1) * 14}deg)`, 'none'], opacity: [0, 1] },
+        { duration: 620, delay: i * 60, easing: 'cubic-bezier(.2,.9,.3,1.1)', fill: 'backwards' },
       );
       el.querySelector('.faces')?.animate(
         { transform: ['rotateY(180deg)', 'rotateY(180deg)', 'rotateY(0deg)'] },
-        { duration: 1000, delay: i * 70, easing: 'ease-in-out', fill: 'backwards' },
+        { duration: 950, delay: i * 60, easing: 'ease-in-out', fill: 'backwards' },
       );
+      const rar = el.getAttribute('data-rarity');
+      if (rar === 'rare' || rar === 'mythic') timers.push(setTimeout(() => sfx.current?.shimmer(rar === 'mythic'), i * 60 + 820));
     });
+    return () => timers.forEach(clearTimeout);
   }, [stage]);
 
   const finish = () => (many && summary && all.length ? setStage('summary') : onClose());
@@ -130,8 +180,8 @@ export default function RipStage({
       await Promise.all(
         [...spread.current.children].map((el, i) =>
           el.animate(
-            { transform: ['none', `translateY(-60px) scale(1.25) rotate(${(i % 2 ? 1 : -1) * 8}deg)`], opacity: [1, 0], filter: ['blur(0)', 'blur(10px)'] },
-            { duration: 550, delay: i * 25, easing: 'ease-in', fill: 'forwards' },
+            { transform: ['none', `translateY(-50px) scale(1.15) rotate(${(i % 2 ? 1 : -1) * 6}deg)`], opacity: [1, 0] },
+            { duration: 480, delay: i * 25, easing: 'ease-in', fill: 'forwards' },
           ).finished.catch(() => {}),
         ),
       );
@@ -163,24 +213,27 @@ export default function RipStage({
 
   const sorted = [...all].sort((a, b) => RARITIES.indexOf(b.card.rarity) - RARITIES.indexOf(a.card.rarity) || a.card.name.localeCompare(b.card.name));
   const busy = stage === 'opening' || stage === 'rip' || stage === 'skipping';
+  const hits = all.filter((a) => a.card.rarity === 'rare' || a.card.rarity === 'mythic').length;
 
   if (typeof document === 'undefined') return null;
   return createPortal(
     <div
-      className="overlay"
+      className="overlay ripstage"
       role="dialog"
       aria-modal
       aria-label={`Opening ${pack.name}`}
       onClick={(e) => {
-        if (!busy && !(e.target as Element).closest('.pcard, .packstack, button, .sumgrid')) leave();
+        if (!busy && !(e.target as Element).closest('.pcard, .slashpack, button, .sumgrid')) leave();
       }}
     >
       <div className="stage">
         {many && stage !== 'summary' && (
           <div className="packcount">
-            Pack {idx + 1} of {packs.length}
+            <span className="kicker">
+              Pack {idx + 1} / {packs.length}
+            </span>
             {!busy && (stage !== 'cards' || idx + 1 < packs.length) && (
-              <button className="secondary" onClick={skip}>
+              <button className="ghost small" onClick={skip}>
                 Skip to summary
               </button>
             )}
@@ -188,13 +241,31 @@ export default function RipStage({
         )}
         {(stage === 'arrive' || stage === 'ready' || stage === 'opening' || stage === 'rip') && (
           <>
-            <div className="packstack" key={idx} onClick={rip}>
-              <PackWrapper pack={pack} boxRef={box} topRef={top} bottomRef={bottom} />
+            <div
+              className={'slashpack' + (stage === 'opening' ? ' charging' : '') + (stage === 'rip' ? ' cut' : '')}
+              key={idx}
+              ref={box}
+              onClick={rip}
+              style={{ '--cl': `${CUT_L}%`, '--cr': `${CUT_R}%` } as React.CSSProperties}
+            >
+              <div className="halo" aria-hidden />
+              <div className="piece a" ref={pieceA}>
+                <PackWrapper pack={pack} />
+              </div>
+              <div className="piece b" ref={pieceB} aria-hidden>
+                <PackWrapper pack={pack} />
+              </div>
+              <div className="slashline" aria-hidden>
+                <i ref={line} />
+              </div>
+              <div className="slashflash" ref={flash} aria-hidden />
             </div>
             <div className="prompt" aria-live="polite">
-              {stage === 'opening' ? 'Opening…' : stage === 'rip' ? '' : `Click the pack to open it`}
+              {stage === 'opening' || stage === 'rip' ? '' : 'Tap the pack to open it'}
             </div>
-            {stage === 'ready' && <div className="hint">{idx === 0 ? 'or click outside to put it back' : 'or click outside to stop here'}</div>}
+            <div className="hint" style={{ visibility: stage === 'ready' ? 'visible' : 'hidden' }}>
+              {idx === 0 ? 'or tap outside to put it back' : 'or tap outside to stop here'}
+            </div>
           </>
         )}
         {stage === 'skipping' && <div className="prompt">Opening the rest…</div>}
@@ -202,7 +273,12 @@ export default function RipStage({
           <>
             <div className="spread" ref={spread}>
               {pulls.map((card, i) => (
-                <div className="pcard" key={`${idx}-${card.name}-${i}`}>
+                <div
+                  className={'pcard ' + card.rarity}
+                  data-rarity={card.rarity}
+                  key={`${idx}-${card.name}-${i}`}
+                  style={{ '--d': `${i * 60 + 780}ms` } as React.CSSProperties}
+                >
                   <div className="faces">
                     <div className="face front">
                       <img src={card.img} alt={card.name} />
@@ -214,18 +290,22 @@ export default function RipStage({
               ))}
             </div>
             <div className="hint">
-              {idx + 1 < packs.length ? 'Click outside the cards for the next pack' : 'Click outside the cards to put them in your collection'}
+              {idx + 1 < packs.length ? 'Tap outside the cards for the next pack' : 'Tap outside the cards to put them in your collection'}
             </div>
           </>
         )}
         {stage === 'summary' && (
           <div className="sumbox">
+            <span className="kicker">Results</span>
             <h2>
-              You opened {new Set(all.map((a) => a.pack)).size > 1 ? `${packs.length} packs` : `${packs.length} × ${packs[0].name}`}: {all.length} cards
+              {new Set(all.map((a) => a.pack)).size > 1 ? `${packs.length} packs` : `${packs.length} × ${packs[0].name}`}
+              <span className="side">
+                {all.length} cards · {hits} rare{hits === 1 ? '' : 's'} or better
+              </span>
             </h2>
             <div className="sumgrid">
               {sorted.map(({ card, pack: from }, i) => (
-                <figure key={`${card.name}-${i}`} className={card.rarity === 'rare' || card.rarity === 'mythic' ? 'hot' : ''}>
+                <figure key={`${card.name}-${i}`} className={card.rarity === 'rare' || card.rarity === 'mythic' ? 'hot ' + card.rarity : ''}>
                   <img src={card.img} alt={card.name} />
                   <figcaption>
                     <span className={'tag ' + card.rarity}>{capitalize(card.rarity)}</span>
@@ -234,7 +314,9 @@ export default function RipStage({
                 </figure>
               ))}
             </div>
-            <button onClick={onClose}>Done</button>
+            <button className="big" onClick={onClose}>
+              Done
+            </button>
           </div>
         )}
         {msg && <div className="error">{msg}</div>}

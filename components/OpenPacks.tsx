@@ -105,6 +105,7 @@ export default function OpenPacks({
         >
           <PackWrapper pack={p} />
         </div>
+        {reason === 'Locked' && <span className="lock">Locked</span>}
         <strong>{p.name}</strong>
         <span className="muted">
           {p.size} cards
@@ -123,7 +124,7 @@ export default function OpenPacks({
           <button disabled>{reason}</button>
         ) : (
           <span>
-            <button onClick={(e) => start([p], (e.currentTarget as Element).closest('.tile'))}>Open 1</button>{' '}
+            <button onClick={(e) => start([p], (e.currentTarget as Element).closest('.tile'))}>Open</button>{' '}
             {isMaster && can > 1 && (
               <button onClick={(e) => start(Array.from({ length: can }, () => p), (e.currentTarget as Element).closest('.tile'))}>
                 Open all {can}
@@ -166,35 +167,39 @@ export default function OpenPacks({
     <>
       <section>
         <div className="openhead">
-        <p>
-          <strong>Round {round}.</strong> You’ve opened {opened} of {allowed} pack{allowed === 1 ? '' : 's'}
-          {master ? `, including ${master.count} Master Pack${master.count === 1 ? '' : 's'}` : ''}.{' '}
-          {left > 0 ? `${left} left to open.` : 'That’s all for this round.'}
-          {maxPerType != null && ` At most ${maxPerType} of each pack per round.`}
-        </p>
-        {phase === 'summary' && master && (
-          <button
-            onClick={() => setSummaryDone(true)}
-          >
-            Finished
-          </button>
-        )}
+          <div className="openstat">
+            <div>
+              <span className="kicker" style={{ marginLeft: 0 }}>
+                {phase === 'masters' ? 'Master Packs first' : phase === 'summary' ? 'Master Pack pulls' : `Round ${round}`}
+              </span>
+              <div className="big">
+                {left}
+                <small>
+                  of {allowed} pack{allowed === 1 ? '' : 's'} left
+                </small>
+              </div>
+            </div>
+            <div className="pips" aria-hidden>
+              {Array.from({ length: allowed }, (_, i) => (
+                <i key={i} className={(master && i < master.count ? 'm' : '') + (i < opened ? ' done' : '')} />
+              ))}
+            </div>
+            {maxPerType != null && <span className="muted">At most {maxPerType} of each</span>}
+          </div>
+          {phase === 'summary' && master && <button onClick={() => setSummaryDone(true)}>Continue</button>}
         </div>
 
         {phase === 'masters' && masterPack && (
           <>
-            <p>
-              Start with your Master Pack{master!.count === 1 ? '' : 's'}. Every rare or mythic you pull unlocks the packs that
-              card is in, for the rest of this round.
-            </p>
-            <div className="grid">{tile(masterPack)}</div>
+            <p className="shelf-note">Every rare or mythic you pull unlocks the packs that card is in, for the rest of this round.</p>
+            <div className="shelf mastershelf">{tile(masterPack)}</div>
           </>
         )}
 
         {phase === 'summary' && master && (
           <div className="summary">
             <div>
-              <h2 style={{ marginTop: 0 }}>Your Master Pack pulls</h2>
+              <h2 style={{ marginTop: 0 }}>Pulls</h2>
               <div className="grid">
                 {[...master.cards]
                   .sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name))
@@ -212,7 +217,9 @@ export default function OpenPacks({
             </div>
             <aside>
               <div className="unlockpanel">
-              <h2 style={{ marginTop: 0 }}>Packs you unlocked</h2>
+              <h2 style={{ marginTop: 0 }}>
+                Unlocked<span className="side">{Object.keys(master.unlocked).length}</span>
+              </h2>
               <ul className="plain">
                 {others
                   .filter((p) => master.unlocked[p.id!])
@@ -242,16 +249,10 @@ export default function OpenPacks({
         {phase === 'packs' && (
           <>
             {master && (
-              <p>
-                Open any mix of the packs your Master Pack rares and mythics unlocked: one at a time, or set how many of each with
-                + and open them together.{' '}
-                <button
-                  className="link"
-                  onClick={() => {
-                    setSummaryDone(false);
-                  }}
-                >
-                  See your Master Pack pulls again
+              <p className="shelf-note">
+                Open unlocked packs one at a time, or pick how many of each with + and open them together.{' '}
+                <button className="link" onClick={() => setSummaryDone(false)}>
+                  Master Pack pulls
                 </button>
               </p>
             )}
@@ -260,7 +261,7 @@ export default function OpenPacks({
                 See everything you pulled in your <Link href={`/leagues/${leagueId}/collection`}>collection</Link>.
               </p>
             )}
-            <div className="grid">{others.map(tile)}</div>
+            <div className="shelf">{others.map(tile)}</div>
             {queued > 0 && (
               <div className="openbar">
                 <span>

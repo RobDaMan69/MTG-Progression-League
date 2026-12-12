@@ -4,8 +4,8 @@ import { SkPage, SkTitle, SkSection, SkLines, SkPacks } from '@/components/Skele
 export default function Loading() {
   return (
     <SkPage>
+      <SkLines n={1} widths={['8ch']} />
       <SkTitle width="8ch" />
-      <SkLines n={1} widths={['10ch']} />
       <SkSection heading={false}>
         <SkLines n={2} widths={['40%', '75%']} />
       </SkSection>

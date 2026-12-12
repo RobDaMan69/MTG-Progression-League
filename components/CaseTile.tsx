@@ -10,8 +10,8 @@ export default function CaseTile({ c, packs }: { c: PackCase; packs: Map<string,
   return (
     <Link href={`/packs/cases/${c.id}`} className="packlink case-tile" title={`Open ${c.name}`}>
       <PackWrapper pack={{ name: c.name, cover }} />
-      <span className="muted">
-        Case · {inside.length} pack{inside.length === 1 ? '' : 's'}
+      <span className="packmeta">
+        Case · <b>{inside.length}</b> pack{inside.length === 1 ? '' : 's'}
       </span>
     </Link>
   );

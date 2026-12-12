@@ -55,3 +55,47 @@ export function describeSettings(s: LeagueSettings, packTypes: { name: string }[
     `Other players’ collections and decks are visible: ${VISIBILITY_LABELS[s.visibility].toLowerCase()}.`,
   ];
 }
+
+/** One or two words for each choice, for tiles and option switches. */
+export const TIEBREAK_SHORT: Record<LeagueSettings['tiebreak'], string> = {
+  head_to_head: 'Head-to-head',
+  playoff: 'Playoff',
+  fewest_losses: 'Fewest losses',
+  shared: 'Shared win',
+};
+export const VISIBILITY_SHORT: Record<LeagueSettings['visibility'], string> = {
+  always: 'Always',
+  after_lock: 'After each round',
+  after_league: 'After the league',
+};
+
+/** The league's rules as short tiles: a label, a big value and a line of detail. */
+export function ruleTiles(s: LeagueSettings, packTypes: { name: string }[]): { k: string; v: string; s?: string }[] {
+  const r = s.packsByRound;
+  const later = r.length > 1 ? r.map((n, i) => `R${i + 1}${i === r.length - 1 ? '+' : ''}: ${n}`).join(' · ') : undefined;
+  const rewards = [s.rewards.unbeatenPacks && `x-0: +${plural(s.rewards.unbeatenPacks, 'pack')}`, s.rewards.winlessCrafts && `0-x: ${plural(s.rewards.winlessCrafts, 'craft')}`].filter(Boolean);
+  return [
+    { k: 'Players', v: `${s.minPlayers}–${s.maxPlayers}` },
+    { k: 'Win target', v: plural(s.winsToWin, 'win'), s: `Ties: ${TIEBREAK_SHORT[s.tiebreak].toLowerCase()}` },
+    s.openingMode === 'master'
+      ? { k: 'Packs a round', v: `${s.masterPacks} Master + ${r[0]}`, s: later ?? `Master Pack: ${s.masterSize} cards, ${plural(s.masterRares, 'rare')}+` }
+      : { k: 'Packs a round', v: `${r[0]}`, s: later },
+    {
+      k: 'Pack types',
+      v: `${packTypes.length}`,
+      s: s.packChoice === 'any' ? 'Any mix' : `At most ${s.maxPerPackType} of each a round`,
+    },
+    {
+      k: 'Matches',
+      v: `${plural(s.opponentsPerRound, 'opponent')}`,
+      s: `${s.matchFormat === 'bo1' ? 'Single games' : 'Best of three'} · odd count: ${s.oddPlayers === 'bye' ? (s.byeIsWin ? 'bye (a win)' : 'bye') : 'extra match'}`,
+    },
+    { k: 'Decks', v: `${s.minDeckSize}+ cards`, s: s.freeBasics ? 'Free basic lands' : 'Basics from packs' },
+    {
+      k: 'Rewards',
+      v: rewards.length ? rewards.join(' · ') : 'None',
+      s: s.catchUp.enabled ? `Catch-up: +${plural(s.catchUp.packs, 'pack')} at ${s.catchUp.behindBy} behind` : undefined,
+    },
+    { k: 'Others’ cards', v: VISIBILITY_SHORT[s.visibility] },
+  ];
+}

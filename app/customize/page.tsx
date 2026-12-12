@@ -3,6 +3,7 @@ import { currentUser } from '@/lib/supabase/server';
 import { normalizePrefs } from '@/lib/prefs';
 import ProfileForm from '@/components/ProfileForm';
 import CustomizeForm from '@/components/CustomizeForm';
+import ScreenHead from '@/components/ScreenHead';
 
 export const metadata = { title: 'Customize · Progression League' };
 
@@ -12,7 +13,7 @@ export default async function CustomizePage() {
   if (!user.avatar) redirect('/welcome?next=/customize');
   return (
     <>
-      <h1>Customize</h1>
+      <ScreenHead kicker="Your look" title="Customize" />
       <CustomizeForm initial={normalizePrefs(user.prefs)} />
       <h2 className="sechead">Name and picture</h2>
       <ProfileForm

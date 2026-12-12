@@ -36,10 +36,10 @@ export default async function OpenPage({ params }: { params: Promise<{ id: strin
           : { data: [] },
       ),
     ]);
-  if (league.inSetup) return <section>Packs open once the league starts.</section>;
+  if (league.inSetup) return <section className="emptynote">Packs open once the league starts.</section>;
   const state = league.round?.state;
   const round = league.current_round;
-  if (state !== 'opening' && state !== 'building') return <section>Pack opening is closed for round {round}.</section>;
+  if (state !== 'opening' && state !== 'building') return <section className="emptynote">Pack opening is closed for round {round}.</section>;
 
   const masterMode = league.settings.openingMode === 'master';
   const mine = ((openedAll ?? []) as any[]).filter((o) => o.round === round);
@@ -65,10 +65,12 @@ export default async function OpenPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       {extra > 0 && (
-        <section>
-          You get {extra} extra pack{extra === 1 ? '' : 's'} this round
-          {reasons.length ? ` for ${reasons.join(' and ')}` : ''}.
-        </section>
+        <div className="banner">
+          <span className="tagchip hl">Bonus</span>
+          <span>
+            +{extra} pack{extra === 1 ? '' : 's'} this round{reasons.length ? ` for ${reasons.join(' and ')}` : ''}.
+          </span>
+        </div>
       )}
       {(crafts ?? []).length > 0 && (
         <CraftPanel
@@ -80,7 +82,7 @@ export default async function OpenPage({ params }: { params: Promise<{ id: strin
           packsLeft={Math.max(0, allowed - (mine?.length ?? 0))}
         />
       )}
-      {state === 'building' && <section>Everyone has opened their packs for round {round}.</section>}
+      {state === 'building' && <div className="banner">Everyone has opened their packs for round {round}.</div>}
       {/* Kept on the page in building too: opening the round's last pack moves the
           round to building, and the cards from that pack are still on screen. */}
       {

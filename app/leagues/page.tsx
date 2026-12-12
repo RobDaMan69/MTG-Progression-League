@@ -6,6 +6,7 @@ import CreateLeagueForm from '@/components/CreateLeagueForm';
 import JoinForm from '@/components/JoinForm';
 import InviteList from '@/components/InviteList';
 import LeagueList from '@/components/LeagueList';
+import ScreenHead from '@/components/ScreenHead';
 
 export const metadata = { title: 'Leagues · Progression League' };
 
@@ -17,7 +18,7 @@ export default async function LeaguesPage() {
   if (!user) redirect('/login?next=/leagues');
   return (
     <>
-      <h1>Leagues</h1>
+      <ScreenHead kicker="Play" title="Leagues" />
       <InviteList />
       <section>
         <h2>All your leagues</h2>

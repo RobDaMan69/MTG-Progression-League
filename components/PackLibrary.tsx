@@ -1,13 +1,12 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { freshPack, WORKSHOP_COUNT_COOKIE, type Pack } from '@/lib/packs';
 import { parseBackup } from '@/lib/backup';
 import { downloadBackup } from '@/lib/download';
 import { exportMyPacks, savePackType } from '@/app/packs/actions';
 import { BROWSER_KEY } from './PackWorkshop';
-import PackWrapper from './PackWrapper';
+import PackTile from './PackTile';
 
 /** Your pack collection: open a pack to edit it, make new ones, import old ones. */
 export default function PackLibrary({ packs, browserCount = 0 }: { packs: Pack[]; browserCount?: number }) {
@@ -61,38 +60,41 @@ export default function PackLibrary({ packs, browserCount = 0 }: { packs: Pack[]
   };
 
   return (
-    <>
-      <div className="grid">
-        {packs.map((p) => (
-          <Link key={p.id} href={`/packs/${p.id}`} className="packlink" title={`Edit ${p.name}`}>
-            <PackWrapper pack={p} />
-            <span className="muted">
-              {p.size} per pack · {p.count ?? p.cards.length} cards
-            </span>
-          </Link>
-        ))}
-      </div>
-      {!packs.length && <p>You haven’t made any packs yet.</p>}
-      <p>
-        <button onClick={newPack} disabled={busy}>
-          New pack
-        </button>
-      </p>
+    <section>
+      <h2>
+        Your packs<span className="side">{packs.length}</span>
+      </h2>
       {showBrowser && (
-        <p>
-          This browser has {browserCount || browserPacks.length} pack{(browserCount || browserPacks.length) === 1 ? '' : 's'} from the pack workshop.{' '}
+        <div className="banner">
+          <span>
+            This browser has {browserCount || browserPacks.length} pack{(browserCount || browserPacks.length) === 1 ? '' : 's'} from the
+            pack workshop.
+          </span>
           <button
+            className="small"
             disabled={busy || !browserPacks.length}
             onClick={async () => {
               if (await add(browserPacks)) setShowBrowser(false);
             }}
           >
-            Add them to your collection
+            Add to collection
           </button>
-        </p>
+        </div>
       )}
-      <p>
+      <div className="shelf">
+        <button className="raw newtile" onClick={newPack} disabled={busy}>
+          <span className="plus" aria-hidden>
+            +
+          </span>
+          New pack
+        </button>
+        {packs.map((p) => (
+          <PackTile key={p.id} pack={p} href={`/packs/${p.id}`} title={`Edit ${p.name}`} />
+        ))}
+      </div>
+      <div className="toolstrip">
         <button
+          className="ghost small"
           disabled={busy || !packs.length}
           onClick={async () => {
             setBusy(true);
@@ -106,10 +108,10 @@ export default function PackLibrary({ packs, browserCount = 0 }: { packs: Pack[]
             setBusy(false);
           }}
         >
-          Download all as a backup
-        </button>{' '}
-        <label>
-          Add packs from a backup{' '}
+          Download backup
+        </button>
+        <label className={'button ghost small' + (busy ? ' off' : '')}>
+          Import backup
           <input
             ref={fileInput}
             type="file"
@@ -128,8 +130,10 @@ export default function PackLibrary({ packs, browserCount = 0 }: { packs: Pack[]
             }}
           />
         </label>
-      </p>
-      <p role="status">{msg}</p>
-    </>
+        <span className="status" role="status">
+          {msg}
+        </span>
+      </div>
+    </section>
   );
 }

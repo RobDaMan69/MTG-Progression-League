@@ -67,7 +67,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ id: st
       <section>
         <h2>Standings</h2>
         <p className="muted">First to {league.settings.winsToWin} wins takes the league. Only confirmed results count.</p>
-        <Standings rows={standings} names={names} me={league.me} winsToWin={league.settings.winsToWin} winners={league.winners} />
+        <Standings rows={standings} players={league.players} me={league.me} winsToWin={league.settings.winsToWin} winners={league.winners} />
       </section>
 
       {[...byRound.keys()]

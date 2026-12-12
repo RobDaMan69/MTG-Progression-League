@@ -11,6 +11,7 @@ import HomeArt from '@/components/HomeArt';
 import Ambient from '@/components/Ambient';
 import Icon from '@/components/Icon';
 import './globals.css';
+import './screens.css';
 
 const logoFont = Metamorphous({ weight: '400', subsets: ['latin'], variable: '--font-logo' });
 const leagueFont = Grenze_Gotisch({ weight: '700', subsets: ['latin'], variable: '--font-league' });

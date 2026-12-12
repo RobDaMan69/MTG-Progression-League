@@ -45,16 +45,27 @@ export function InviteBox({
     }
   };
   return (
-    <>
-      <h3>Invite players</h3>
-      <p>
-        Send your friends this link: <a href={link}>{link}</a>
-      </p>
-      <p>
-        <button onClick={() => copy(link, 'Link copied.')}>Copy link</button>{' '}
-        <button onClick={() => copy(text, 'Message copied. Paste it into Discord or a text.')}>Copy invite message</button>{' '}
+    <div className="invitebox">
+      <h3>Link or code</h3>
+      <div className="codeline">
+        <span className="code" aria-label="Invite code">
+          {code}
+        </span>
+        <span className="muted">Enter it on the Leagues page, or open the link.</span>
+      </div>
+      <div className="linkbox">
+        <input readOnly value={link} aria-label="Invite link" onFocus={(e) => e.target.select()} />
+      </div>
+      <div className="chips">
+        <button className="small" onClick={() => copy(link, 'Link copied.')}>
+          Copy link
+        </button>
+        <button className="ghost small" onClick={() => copy(text, 'Message copied. Paste it into Discord or a text.')}>
+          Copy message
+        </button>
         {/* Always shown (so nothing moves once the page loads); copies the message where sharing isn't available. */}
         <button
+          className="ghost small"
           onClick={() =>
             'share' in navigator
               ? navigator.share({ title: leagueName, text: `Join my Magic progression league “${leagueName}”`, url: link }).catch(() => {})
@@ -63,13 +74,7 @@ export function InviteBox({
         >
           Share…
         </button>
-      </p>
-      <p className="muted">
-        They can open the link before signing in. Or they can enter the code <code className="invite">{code}</code> on the
-        home page.
-      </p>
-      {canRenew && (
-        <p>
+        {canRenew && (
           <button
             className="link"
             onClick={async () => {
@@ -78,12 +83,14 @@ export function InviteBox({
               setMsg(r.ok ? 'New code made. Send the new link.' : r.error);
             }}
           >
-            Make a new code
+            New code
           </button>
-        </p>
-      )}
-      <p role="status">{msg}</p>
-    </>
+        )}
+      </div>
+      <p role="status" className="muted" style={{ margin: 0, minHeight: '1.4em' }}>
+        {msg}
+      </p>
+    </div>
   );
 }
 
@@ -102,10 +109,11 @@ export function LeagueActions({
 }) {
   const [err, setErr] = useState('');
   return (
-    <section>
+    <div className="dangerrow">
+      <span className="error">{err}</span>
       {isCreator ? (
         <button
-          className="danger"
+          className="danger small"
           onClick={async () => {
             if (started) {
               const typed = prompt(
@@ -122,8 +130,7 @@ export function LeagueActions({
         </button>
       ) : (
         <PlayerButton leagueId={leagueId} userId={me} label="Leave league" />
-      )}{' '}
-      <span className="error">{err}</span>
-    </section>
+      )}
+    </div>
   );
 }
