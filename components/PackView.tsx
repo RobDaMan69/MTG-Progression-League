@@ -11,7 +11,7 @@ export default function PackView({ pack: p, note, hidden }: { pack: Pack; note?:
   const total = p.count ?? p.cards.length;
   const counts = RARITIES.map((r) => [r, p.cards.filter((c) => c.rarity === r).length] as const).filter(([, n]) => n);
   return (
-    <section className="packview">
+    <section className="packview" id={p.id ? `p-${p.id}` : undefined}>
       <div className="pv-pack">
         <PackWrapper pack={p} />
       </div>

@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { addTestPlayer, answerInvite, cancelInvite, invitePlayer, searchPlayers } from '@/app/leagues/actions';
+import { answerInvite, cancelInvite, invitePlayer, searchPlayers } from '@/app/leagues/actions';
 import Avatar from './Avatar';
 
 type Player = { id: string; name: string; avatar: string | null; invited?: boolean };
@@ -28,8 +27,15 @@ export function InviteSearch({ leagueId }: { leagueId: string }) {
 
   return (
     <div className="searchrow">
-      <h3>By name</h3>
-      <input type="search" aria-label="Find a player by name" placeholder="Search players…" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+      <input
+        type="search"
+        aria-label="Find a player by name"
+        placeholder="Search players by name…"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        autoComplete="off"
+        autoFocus
+      />
       <ul className="roster">
         {found.map((p) => (
           <li key={p.id}>
@@ -104,32 +110,5 @@ export function AnswerInvite({ leagueId }: { leagueId: string }) {
       </button>{' '}
       <span className="error">{msg}</span>
     </>
-  );
-}
-
-/** Adds a test bot, so the creator can try the league alone. */
-export function AddTestPlayer({ leagueId }: { leagueId: string }) {
-  const [msg, setMsg] = useState('');
-  const [busy, setBusy] = useState(false);
-  const router = useRouter();
-  return (
-    <p className="botrow">
-      <button
-        className="ghost small"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          setMsg('');
-          const r = await addTestPlayer(leagueId);
-          setBusy(false);
-          if (!r.ok) setMsg(r.error);
-          else router.refresh();
-        }}
-      >
-        Add a test bot
-      </button>{' '}
-      <span className="muted">Try the league alone: bots skip packs and decks, and accept any result.</span>{' '}
-      <span className="error" role="status">{msg}</span>
-    </p>
   );
 }

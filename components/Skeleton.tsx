@@ -185,6 +185,7 @@ export function SkBoard({ n = 4 }: { n?: number }) {
             </span>
             <span className="bar" />
           </span>
+          <span className="st" />
           <span className="rec">
             <span className="sk sk-text" style={{ width: '3ch' }}>
               &nbsp;
@@ -259,5 +260,38 @@ export default function Skeleton({ title = true, panels = 2 }: { title?: boolean
         </SkSection>
       ))}
     </SkPage>
+  );
+}
+
+/** The Rules screen's first panel: name, two rows of big choices and two options. */
+export function SkRules() {
+  const tile = (named: boolean) => (i: number) => (
+    <span key={i} className="raw choice" style={{ cursor: 'default' }}>
+      <span className="cv">
+        <span className="sk sk-text" style={{ width: '3ch' }}>
+          &nbsp;
+        </span>
+      </span>
+      {named && <span className="cn">&nbsp;</span>}
+      <span className="cs">&nbsp;</span>
+    </span>
+  );
+  return (
+    <section className="optgroup quick sk-section" aria-hidden>
+      <h2>&nbsp;</h2>
+      <div className="namerow">
+        <span className="kicker">&nbsp;</span>
+        <span className="sk" style={{ display: 'block', width: 'min(460px,100%)', height: 42 }} />
+      </div>
+      <div className="choicerow">
+        <span className="kicker">&nbsp;</span>
+        <div className="choices">{[0, 1, 2].map(tile(true))}</div>
+      </div>
+      <div className="choicerow">
+        <span className="kicker">&nbsp;</span>
+        <div className="choices two">{[0, 1].map(tile(false))}</div>
+      </div>
+      <SkOpts n={2} />
+    </section>
   );
 }

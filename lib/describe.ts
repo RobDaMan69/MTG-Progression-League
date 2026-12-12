@@ -99,3 +99,7 @@ export function ruleTiles(s: LeagueSettings, packTypes: { name: string }[]): { k
     { k: 'Others’ cards', v: VISIBILITY_SHORT[s.visibility] },
   ];
 }
+
+/** The league length presets on the Rules screen, by win target. */
+export const lengthName = (wins: number) =>
+  ({ 5: 'Short', 10: 'Standard', 15: 'Long' } as Record<number, string>)[wins] ?? `First to ${wins}`;

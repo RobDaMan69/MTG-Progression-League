@@ -1,16 +1,12 @@
-import { SkPage, SkSection, SkOpts } from '@/components/Skeleton';
+import { SkPage, SkRules } from '@/components/Skeleton';
 
-/** Settings: groups of option rows. */
+/** Rules: the big choices, then the folded custom rules. */
 export default function Loading() {
   return (
     <SkPage>
       <div className="settings">
-        <SkSection className="optgroup">
-          <SkOpts n={2} />
-        </SkSection>
-        <SkSection className="optgroup">
-          <SkOpts n={4} />
-        </SkSection>
+        <SkRules />
+        <div className="custom sk-section" aria-hidden style={{ height: 54, marginBottom: 18 }} />
       </div>
     </SkPage>
   );

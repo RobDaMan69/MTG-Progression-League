@@ -3,13 +3,13 @@ import { myId, supabaseServer } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { getLeague, getLeaguePacks, getPendingInvites, getRoundProgress } from '@/lib/leagueData';
 import Avatar from '@/components/Avatar';
-import { AddTestPlayer, CancelInvite, InviteSearch } from '@/components/Invites';
+import { CancelInvite } from '@/components/Invites';
 import { packsForRound, settingsProblems } from '@/lib/settings';
 import StartLeague from '@/components/StartLeague';
-import { LeagueActions, PlayerButton, InviteBox } from '@/components/LeagueControls';
+import { PlayerButton, InviteStrip } from '@/components/LeagueControls';
 import { getMatches, getStandings } from '@/lib/matches';
 import Standings from '@/components/Standings';
-import RulesTiles from '@/components/RulesTiles';
+import { lengthName } from '@/lib/describe';
 
 const STATES = ['opening', 'building', 'playing', 'complete'] as const;
 const STATE_LABEL: Record<string, string> = { opening: 'Opening', building: 'Building', playing: 'Playing', complete: 'Complete' };
@@ -49,18 +49,42 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
   const mine = progress?.get(league.me);
   const waitingOn = active ? league.players.filter((p) => !p.bot && !progress?.get(p.id)?.locked).map((p) => p.name) : [];
   const art = (packs.find((p) => p.master && p.cover) ?? packs.find((p) => p.cover))?.cover?.art;
-  // Shown beside the Start button; the server makes the final check when it's clicked.
-  const startProblems = short
-    ? [`${league.players.length} of at least ${s.minPlayers} players have joined.`]
-    : [
-        ...(packs.length ? [] : ['Choose at least one pack on the Packs tab.']),
-        ...packs.filter((p) => !p.count).map((p) => `“${p.name}” has no cards yet.`),
-        ...settingsProblems(s, league.players.length),
-      ];
   const L = (sub: string) => `/leagues/${id}${sub}`;
+  // The lobby's three steps; the league can start once each is ready. The
+  // server makes the final check when Start is pressed.
+  const emptyPacks = packs.filter((p) => !p.count);
+  const ruleProblems = settingsProblems(s, league.players.length);
+  const steps = [
+    {
+      key: 'players',
+      href: L(''),
+      k: 'Players',
+      v: `${league.players.length} / ${s.maxPlayers}`,
+      ok: !short,
+      s: short ? `${s.minPlayers - league.players.length} more to start` : 'Ready',
+    },
+    {
+      key: 'packs',
+      href: L('/packs'),
+      k: 'Packs',
+      v: packs.length ? `${packs.length} chosen` : 'None yet',
+      ok: packs.length > 0 && !emptyPacks.length,
+      s: !packs.length ? 'Choose the league’s packs' : emptyPacks.length ? `“${emptyPacks[0].name}” has no cards` : 'Ready',
+    },
+    {
+      key: 'rules',
+      href: L('/settings'),
+      k: 'Rules',
+      v: lengthName(s.winsToWin),
+      ok: !ruleProblems.length,
+      s: ruleProblems.length ? 'Needs a fix' : s.openingMode === 'master' ? 'Master Packs' : 'Free pick',
+    },
+  ];
+  const startProblems = steps.filter((x) => !x.ok).map((x) => x.s);
+  const host = league.players.find((p) => p.id === league.creator_id)?.name ?? 'the host';
 
   // The banner at the top: where the league is, and what to do next.
-  let hero: { kicker: string; big: string; sub?: React.ReactNode; ctas?: React.ReactNode; list?: string[] };
+  let hero: { kicker: string; big: string; sub?: React.ReactNode; ctas?: React.ReactNode };
   if (league.status === 'complete') {
     const w = league.winners.map((u) => names.get(u) ?? 'Player');
     hero = {
@@ -70,14 +94,9 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
     };
   } else if (league.inSetup) {
     hero = {
-      kicker: 'Setting up',
-      big: `${league.players.length} of ${s.maxPlayers} players`,
-      sub: league.isCreator
-        ? startProblems.length
-          ? 'Before you can start:'
-          : 'Ready when you are. Settings, players and packs lock once it starts.'
-        : 'Waiting for the league creator to start the league.',
-      list: league.isCreator ? startProblems : undefined,
+      kicker: 'Lobby',
+      big: league.isCreator ? (startProblems.length ? 'Get the league ready' : 'Ready to start') : `Waiting for ${host}`,
+      sub: league.isCreator ? undefined : 'The league starts when the host is ready.',
       ctas: league.isCreator ? <StartLeague leagueId={id} waiting={startProblems} /> : undefined,
     };
   } else if (round && round.state === 'opening') {
@@ -87,7 +106,7 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
       kicker: `Round ${round.number}${playoff ? ' · playoff' : ''}`,
       big: mine?.locked ? 'Deck locked' : left > 0 ? `${left} pack${left === 1 ? '' : 's'} to open` : 'Build your deck',
       sub: [
-        mine ? `Opened ${mine.opened} of ${mine.allowed}${extra > 0 ? `, ${extra} bonus` : ''}.` : '',
+        extra > 0 ? `Includes ${extra} bonus pack${extra === 1 ? '' : 's'}.` : '',
         craftsLeft > 0 && !mine?.locked ? `${craftsLeft} craft${craftsLeft === 1 ? '' : 's'} to use before you lock.` : '',
         mine?.locked && waitingOn.length ? `Waiting for ${waitingOn.join(', ')}.` : '',
       ]
@@ -146,18 +165,16 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
   }
   const stateAt = round ? STATES.indexOf(round.state as (typeof STATES)[number]) : -1;
 
-  const status = (pid: string) => {
+  // This round's progress, under each name on the leaderboard.
+  const statusOf = (pid: string): React.ReactNode => {
     const p = progress?.get(pid);
     if (!p || !round) return null;
-    if (round.state === 'opening')
-      return (
-        <>
-          {p.opened}/{p.allowed} opened{p.locked ? <span className="tagchip ok">Locked</span> : p.hasDeck ? <span className="tagchip">Deck saved</span> : null}
-        </>
-      );
-    if (round.state === 'building') return p.locked ? <span className="tagchip ok">Locked</span> : p.hasDeck ? 'Deck saved' : 'Building';
+    if (p.locked) return <span className="tagchip ok">Locked</span>;
+    if (round.state === 'opening') return p.opened < p.allowed ? `${p.opened}/${p.allowed} opened` : 'Building';
+    if (round.state === 'building') return 'Building';
     return null;
   };
+  const status = new Map(league.players.filter((p) => !p.bot).map((p) => [p.id, statusOf(p.id)]));
 
   return (
     <>
@@ -175,36 +192,26 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
           </div>
         )}
         {hero.sub && <p className="sub">{hero.sub}</p>}
-        {hero.list && hero.list.length > 0 && (
-          <ul className="waiting">
-            {hero.list.map((x) => (
-              <li key={x}>{x}</li>
+        {league.inSetup && (
+          <div className="steps">
+            {steps.map((x) => (
+              <Link key={x.key} href={x.href} className={'step' + (x.ok ? ' ok' : '')}>
+                <span className="k">{x.k}</span>
+                <span className="v">{x.v}</span>
+                <span className="s">{x.s}</span>
+              </Link>
             ))}
-          </ul>
+          </div>
         )}
         {hero.ctas && <div className="ctas">{hero.ctas}</div>}
       </section>
 
-      <div className="ovgrid">
-        {!league.inSetup ? (
-          <section>
-            <h2>
-              Standings<span className="side">First to {s.winsToWin}</span>
-            </h2>
-            <Standings rows={standings} players={league.players} me={league.me} winsToWin={s.winsToWin} winners={league.winners} />
-          </section>
-        ) : (
-          <section>
-            <h2>Invite</h2>
-            {league.isCreator && <InviteSearch leagueId={id} />}
-            <InviteBox leagueId={id} leagueName={league.name} code={league.invite_code} link={`${origin}/join/${league.invite_code}`} canRenew={league.isCreator} />
-            {league.isCreator && <AddTestPlayer leagueId={id} />}
-          </section>
-        )}
-        <section>
+      {league.inSetup ? (
+        <section className="lobby">
           <h2>
             Players<span className="side">{league.players.length} / {s.maxPlayers}</span>
           </h2>
+          <InviteStrip leagueId={id} leagueName={league.name} code={league.invite_code} link={`${origin}/join/${league.invite_code}`} host={league.isCreator} />
           <ul className="roster">
             {league.players.map((p) => (
               <li key={p.id}>
@@ -216,9 +223,8 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
                     {p.id === league.creator_id && <span className="tagchip hl">Host</span>}
                     {p.id === league.me && p.id !== league.creator_id && <span className="tagchip hl">You</span>}
                   </span>
-                  {!p.bot && status(p.id) && <span className="st">{status(p.id)}</span>}
                 </span>
-                {league.inSetup && league.isCreator && p.id !== league.me && <PlayerButton leagueId={id} userId={p.id} label="Remove" />}
+                {league.isCreator && p.id !== league.me && <PlayerButton leagueId={id} userId={p.id} label="Remove" />}
               </li>
             ))}
             {invites.map((p) => (
@@ -232,18 +238,26 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
               </li>
             ))}
           </ul>
+          {!league.isCreator && (
+            <div className="dangerrow">
+              <PlayerButton leagueId={id} userId={league.me} label="Leave league" />
+            </div>
+          )}
         </section>
-      </div>
-
-      <section>
-        <h2>
-          Rules
-          {league.inSetup && <span className="side">{league.isCreator ? 'Change them on Settings' : 'Can change until the start'}</span>}
-        </h2>
-        <RulesTiles settings={s} packs={packs.filter((p) => !p.master)} />
-      </section>
-      {(league.inSetup || league.isCreator) && (
-        <LeagueActions leagueId={id} isCreator={league.isCreator} me={league.me} name={league.name} started={!league.inSetup} />
+      ) : (
+        <section>
+          <h2>
+            Standings<span className="side">First to {s.winsToWin}</span>
+          </h2>
+          <Standings
+            rows={standings}
+            players={league.players}
+            me={league.me}
+            winsToWin={s.winsToWin}
+            winners={league.winners}
+            status={active ? status : undefined}
+          />
+        </section>
       )}
     </>
   );

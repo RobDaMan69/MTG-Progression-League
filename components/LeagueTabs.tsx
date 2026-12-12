@@ -4,18 +4,17 @@ import { usePathname } from 'next/navigation';
 
 export default function LeagueTabs({ id, started }: { id: string; started: boolean }) {
   const path = usePathname();
-  const tabs = [
-    ['', 'Overview'],
-    ...(started ? [['/open', 'Open packs'], ['/collection', 'Collection'], ['/deck', 'Deck'], ['/matches', 'Matches']] : []),
-    ['/settings', 'Settings'],
-    ['/packs', 'Packs'],
-  ];
+  // Before the start: the lobby, its packs and its rules. Once it runs, the
+  // packs are shown on the Rules tab (the Packs page is still there behind it).
+  const tabs = started
+    ? [['', 'Overview'], ['/open', 'Open'], ['/collection', 'Collection'], ['/deck', 'Deck'], ['/matches', 'Matches'], ['/settings', 'Rules']]
+    : [['', 'Lobby'], ['/packs', 'Packs'], ['/settings', 'Rules']];
   return (
     <nav className="tabs">
       {tabs.map(([sub, label]) => {
         const href = `/leagues/${id}${sub}`;
         return (
-          <Link key={sub} href={href} aria-current={path === href ? 'page' : undefined}>
+          <Link key={sub} href={href} aria-current={path === href || (started && sub === '/settings' && path === `/leagues/${id}/packs`) ? 'page' : undefined}>
             {label}
           </Link>
         );

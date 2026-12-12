@@ -78,7 +78,7 @@ export default function LeaguePackPicker({
       <section>
         <div className="shelf-head">
           <span className="countchip">
-            <b>{on.size}</b> of {total} packs in the league
+            <b>{on.size}</b> chosen
           </span>
           <span className="status muted" role="status">
             {msg}
@@ -108,11 +108,6 @@ export default function LeaguePackPicker({
               </button>
             ))}
           </div>
-        )}
-        {masterMode && (
-          <p className="shelf-note" style={{ marginTop: 14, marginBottom: 0 }}>
-            The league’s Master Pack is made from one of every card in the packs chosen here.
-          </p>
         )}
       </section>
       <section>

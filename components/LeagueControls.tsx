@@ -1,6 +1,8 @@
 'use client';
 import { useState } from 'react';
-import { deleteLeague, newInviteCode, removePlayer } from '@/app/leagues/actions';
+import { useRouter } from 'next/navigation';
+import { addTestPlayer, deleteLeague, newInviteCode, removePlayer } from '@/app/leagues/actions';
+import { InviteSearch } from './Invites';
 
 export function PlayerButton({ leagueId, userId, label }: { leagueId: string; userId: string; label: string }) {
   const [err, setErr] = useState('');
@@ -21,47 +23,48 @@ export function PlayerButton({ leagueId, userId, label }: { leagueId: string; us
   );
 }
 
-export function InviteBox({
+/**
+ * Getting people into the lobby, in one line: the code, Copy link and Share.
+ * The host also gets invite-by-name (opens a search under the line), a test
+ * bot and a new code.
+ */
+export function InviteStrip({
   leagueId,
   leagueName,
   code,
   link,
-  canRenew,
+  host,
 }: {
   leagueId: string;
   leagueName: string;
   code: string;
   link: string;
-  canRenew: boolean;
+  host: boolean;
 }) {
   const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const router = useRouter();
   const text = `Join my Magic progression league “${leagueName}”: ${link}`;
   const copy = async (what: string, done: string) => {
     try {
       await navigator.clipboard.writeText(what);
       setMsg(done);
     } catch {
-      setMsg('Couldn’t copy. Select the link and copy it yourself.');
+      setMsg(`Couldn’t copy. The link is ${link}`);
     }
   };
   return (
-    <div className="invitebox">
-      <h3>Link or code</h3>
-      <div className="codeline">
-        <span className="code" aria-label="Invite code">
-          {code}
+    <div className="invitestrip">
+      <div className="ivline">
+        <span className="ivcode" title="Invite code: enter it on the Leagues page">
+          <span className="kicker">Code</span>
+          <span className="code" aria-label="Invite code">
+            {code}
+          </span>
         </span>
-        <span className="muted">Enter it on the Leagues page, or open the link.</span>
-      </div>
-      <div className="linkbox">
-        <input readOnly value={link} aria-label="Invite link" onFocus={(e) => e.target.select()} />
-      </div>
-      <div className="chips">
         <button className="small" onClick={() => copy(link, 'Link copied.')}>
           Copy link
-        </button>
-        <button className="ghost small" onClick={() => copy(text, 'Message copied. Paste it into Discord or a text.')}>
-          Copy message
         </button>
         {/* Always shown (so nothing moves once the page loads); copies the message where sharing isn't available. */}
         <button
@@ -72,24 +75,47 @@ export function InviteBox({
               : copy(text, 'Message copied. Paste it into Discord or a text.')
           }
         >
-          Share…
+          Share
         </button>
-        {canRenew && (
-          <button
-            className="link"
-            onClick={async () => {
-              if (!confirm('Make a new code? The old link and code will stop working.')) return;
-              const r = await newInviteCode(leagueId);
-              setMsg(r.ok ? 'New code made. Send the new link.' : r.error);
-            }}
-          >
-            New code
-          </button>
+        {host && (
+          <span className="ivmore">
+            <button className="ghost small" aria-expanded={searching} onClick={() => setSearching((x) => !x)}>
+              By name
+            </button>
+            <button
+              className="ghost small"
+              disabled={busy}
+              title="Bots skip packs and decks and accept any result, so you can try the league alone."
+              onClick={async () => {
+                setBusy(true);
+                setMsg('');
+                const r = await addTestPlayer(leagueId);
+                setBusy(false);
+                if (!r.ok) setMsg(r.error);
+                else router.refresh();
+              }}
+            >
+              Add bot
+            </button>
+            <button
+              className="link"
+              onClick={async () => {
+                if (!confirm('Make a new code? The old link and code will stop working.')) return;
+                const r = await newInviteCode(leagueId);
+                setMsg(r.ok ? 'New code made.' : r.error);
+              }}
+            >
+              New code
+            </button>
+          </span>
         )}
       </div>
-      <p role="status" className="muted" style={{ margin: 0, minHeight: '1.4em' }}>
-        {msg}
-      </p>
+      {searching && <InviteSearch leagueId={leagueId} />}
+      {msg && (
+        <p role="status" className="muted ivmsg">
+          {msg}
+        </p>
+      )}
     </div>
   );
 }

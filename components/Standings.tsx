@@ -1,7 +1,7 @@
 import type { Standing } from '@/lib/matches';
 import Avatar from './Avatar';
 
-type Player = { id: string; name: string; avatar: string | null };
+type Player = { id: string; name: string; avatar: string | null; bot?: boolean };
 
 /**
  * The leaderboard: rank, picture, name with a bar towards the win target, and
@@ -13,12 +13,15 @@ export default function Standings({
   me,
   winsToWin,
   winners,
+  status,
 }: {
   rows: Standing[];
   players: Player[];
   me: string;
   winsToWin: number;
   winners: string[];
+  /** A short line per player under their name, such as this round's progress. */
+  status?: Map<string, React.ReactNode>;
 }) {
   const byId = new Map(players.map((p) => [p.id, p]));
   return (
@@ -35,11 +38,14 @@ export default function Standings({
               <span className="nm">
                 {winners.includes(r.userId) && <span className="trophy">🏆 </span>}
                 {name}
+                {p?.bot && <span className="tagchip">Bot</span>}
               </span>
+
               <span className="bar" title={r.wins >= winsToWin ? 'Reached the target' : `${winsToWin - r.wins} more to win`}>
                 <i style={{ width: `${Math.min(100, (r.wins / winsToWin) * 100)}%` }} />
               </span>
             </span>
+            <span className="st">{status?.get(r.userId)}</span>
             <span className="rec">
               {extra && <small>{extra}</small>}
               {r.wins}
