@@ -146,6 +146,29 @@ describe('rollPack', () => {
       expect(mythics / upgraded).toBeLessThan(0.34);
     });
 
+    it('with rareSlots, the guaranteed rare is a mythic about 30% of the time', () => {
+      const rng = seeded(11);
+      const M: Odds = { ...MASTER, upgrade: { chance: 0, rare: 70, mythic: 30, rareSlots: true } };
+      let mythics = 0;
+      const N = 4000;
+      for (let n = 0; n < N; n++) {
+        const out = rollPack(pool, 10, M, rng);
+        expect(out).toHaveLength(10);
+        expect(count(out, 'rare') + count(out, 'mythic')).toBe(1);
+        mythics += count(out, 'mythic');
+      }
+      expect(mythics / N).toBeGreaterThan(0.27);
+      expect(mythics / N).toBeLessThan(0.33);
+    });
+
+    it('with rareSlots, falls back to whichever of rare or mythic has cards left', () => {
+      const M: Odds = { ...MASTER, upgrade: { chance: 0, rare: 100, mythic: 0, rareSlots: true } };
+      const onlyMythic = rollPack(make({ common: 20, uncommon: 10, mythic: 2 }), 10, M, seeded(2));
+      expect(count(onlyMythic, 'mythic')).toBe(1);
+      const onlyRare = rollPack(make({ common: 20, uncommon: 10, rare: 2 }), 10, { ...M, upgrade: { ...M.upgrade!, rare: 0, mythic: 100 } }, seeded(2));
+      expect(count(onlyRare, 'rare')).toBe(1);
+    });
+
     it('keeps the slot as it was when no rares or mythics are left', () => {
       const out = rollPack(make({ common: 20, uncommon: 10 }), 9, { ...MASTER, upgrade: { chance: 100, rare: 70, mythic: 30 } }, seeded(3));
       expect(out).toHaveLength(9);

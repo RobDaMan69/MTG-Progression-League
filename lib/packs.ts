@@ -4,8 +4,9 @@ export type Rarity = (typeof RARITIES)[number];
 /** g = guaranteed count, w = weight for the remaining slots. */
 export type Odds = Record<Rarity, { g: number; w: number }> & {
   /** Optional: every common or uncommon slot has `chance` % to become a rare or mythic instead,
-   *  picked by the `rare` : `mythic` weights. Used by league Master Packs. */
-  upgrade?: { chance: number; rare: number; mythic: number };
+   *  picked by the `rare` : `mythic` weights. With `rareSlots`, each guaranteed rare is also a
+   *  rare or mythic by those weights. Used by league Master Packs. */
+  upgrade?: { chance: number; rare: number; mythic: number; rareSlots?: boolean };
 };
 
 export interface Card {

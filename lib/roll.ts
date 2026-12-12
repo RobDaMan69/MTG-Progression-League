@@ -9,6 +9,7 @@ import { RARITIES, type Odds, type Rarity } from './packs';
  * Upgrades (odds.upgrade, optional): each common or uncommon slot, guaranteed or
  * not, first has `chance` % to become a rare or mythic slot (by the rare : mythic
  * weights, skipping one with no cards left; with neither left it stays as it was).
+ * With `upgrade.rareSlots`, each guaranteed rare is a rare or mythic by the same weights.
  *
  * 3. No card appears twice. A rarity with no cards left (or weight 0) is
  *    skipped and the odds renormalize across the others.
@@ -33,19 +34,30 @@ export function rollPack<T extends { rarity: Rarity }>(
   };
   const weight = (r: Rarity) => Math.max(0, odds[r]?.w ?? 0);
   const up = odds.upgrade;
-  /** A common or uncommon slot may turn into a rare or mythic one. */
-  const slot = (r: Rarity): Rarity => {
-    if (!up || (r !== 'common' && r !== 'uncommon') || !(rng() * 100 < up.chance)) return r;
+  /** Rare or mythic by the upgrade weights, skipping one with no cards left. */
+  const high = (r: Rarity): Rarity => {
+    if (!up) return r;
     const uw = { rare: Math.max(0, up.rare), mythic: Math.max(0, up.mythic) };
     const live = (['rare', 'mythic'] as const).filter((x) => pool[x].length && uw[x] > 0);
     if (!live.length) return r;
     let x = rng() * live.reduce((s, k) => s + uw[k], 0);
     return live.find((k) => (x -= uw[k]) < 0) ?? live[live.length - 1];
   };
+  /** A common or uncommon slot may turn into a rare or mythic one. */
+  const slot = (r: Rarity): Rarity =>
+    up && (r === 'common' || r === 'uncommon') && rng() * 100 < up.chance ? high(r) : r;
+  /** A guaranteed slot: with rareSlots, a guaranteed rare is a rare or mythic. */
+  const rareSlot = !!up?.rareSlots;
+  const open = (r: Rarity) => pool[r].length > 0 || (rareSlot && r === 'rare' && pool.mythic.length > 0);
+  const guaranteed = (r: Rarity): Rarity => {
+    if (!rareSlot || r !== 'rare') return slot(r);
+    const h = high(r);
+    return pool[h].length ? h : pool.rare.length ? 'rare' : 'mythic';
+  };
 
   for (const r of RARITIES) {
     const g = Math.max(0, Math.floor(odds[r]?.g ?? 0));
-    for (let i = 0; i < g && pool[r].length && out.length < size; i++) take(slot(r));
+    for (let i = 0; i < g && open(r) && out.length < size; i++) take(guaranteed(r));
   }
 
   while (out.length < size) {
