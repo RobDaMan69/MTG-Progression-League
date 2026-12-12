@@ -1,19 +1,18 @@
-import { SkPage, SkSection, SkLines, SkButtons, SkCards } from '@/components/Skeleton';
+import { SkPage, SkSection, SkLines, SkButtons, SkColl, SkSwitch } from '@/components/Skeleton';
 
-/** Deck: your cards on the left, the deck list on the right. */
+/** Deck: whose deck, your cards on the left, the deck panel on the right. */
 export default function Loading() {
   return (
     <SkPage>
-      <SkSection heading={false}>
-        <SkLines n={1} widths={['45%']} />
-      </SkSection>
+      <SkSwitch />
       <div className="builder">
+        <div>
+          <SkColl n={9} />
+        </div>
         <SkSection>
-          <SkCards n={10} />
-        </SkSection>
-        <SkSection>
+          <SkLines n={1} widths={['30%']} />
+          <SkButtons n={2} />
           <SkLines n={4} />
-          <SkButtons n={1} />
         </SkSection>
       </div>
     </SkPage>

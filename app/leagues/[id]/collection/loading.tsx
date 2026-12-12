@@ -1,16 +1,11 @@
-import { SkPage, SkSection, SkLines, SkButtons, SkCards } from '@/components/Skeleton';
+import { SkPage, SkColl, SkSwitch } from '@/components/Skeleton';
 
-/** Collection: whose collection, the filters, then the cards. */
+/** Collection: whose cards, then the toolbar and the cards. */
 export default function Loading() {
   return (
     <SkPage>
-      <SkSection heading={false}>
-        <SkLines n={1} widths={['45%']} />
-      </SkSection>
-      <SkSection heading={false}>
-        <SkButtons n={4} />
-        <SkCards n={12} />
-      </SkSection>
+      <SkSwitch />
+      <SkColl n={12} />
     </SkPage>
   );
 }

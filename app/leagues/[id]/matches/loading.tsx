@@ -1,19 +1,15 @@
-import { SkPage, SkSection, SkLines, SkButtons, SkTable } from '@/components/Skeleton';
+import { SkPage, SkSection, SkVs } from '@/components/Skeleton';
 
-/** Matches: your matches to report, standings, then every round. */
+/** Matches: your matches as versus rows, then each round folded up. */
 export default function Loading() {
   return (
     <SkPage>
       <SkSection>
-        <SkLines n={2} />
-        <SkButtons n={2} />
+        <SkVs n={3} />
       </SkSection>
-      <SkSection>
-        <SkTable rows={3} cols={4} />
-      </SkSection>
-      <SkSection>
-        <SkLines n={3} />
-      </SkSection>
+      {[0, 1].map((i) => (
+        <div key={i} className="custom sk-section" aria-hidden style={{ height: 54, marginBottom: 18 }} />
+      ))}
     </SkPage>
   );
 }

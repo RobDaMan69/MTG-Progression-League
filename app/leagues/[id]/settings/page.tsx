@@ -38,7 +38,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
           </div>
         </section>
       )}
-      {(league.inSetup || league.isCreator) && (
+      {league.isCreator && (
         <LeagueActions leagueId={id} isCreator={league.isCreator} me={league.me} name={league.name} started={!league.inSetup} />
       )}
     </>

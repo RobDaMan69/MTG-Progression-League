@@ -58,7 +58,7 @@ export default async function LeagueLayout({ children, params }: { children: Rea
         title={league.name}
       />
       <div className="tabrow">
-        <LeagueTabs id={id} started={!league.inSetup} />
+        <LeagueTabs id={id} started={!league.inSetup} done={league.status === 'complete'} />
         {active && league.isCreator && <StartNextRound leagueId={id} round={league.current_round} ready={league.round!.state === 'complete'} />}
       </div>
       {children}

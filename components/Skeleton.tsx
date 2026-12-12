@@ -295,3 +295,65 @@ export function SkRules() {
     </section>
   );
 }
+
+/** Whose cards: the row of player chips. */
+export function SkSwitch({ n = 4 }: { n?: number }) {
+  return (
+    <div className="pswitch" aria-hidden>
+      <nav>
+        {Array.from({ length: n }, (_, i) => (
+          <a key={i}>
+            <span className="sk" style={{ width: 24, height: 24, borderRadius: '50%' }} />
+            <span className="sk sk-text" style={{ width: `${4 + (i % 3)}ch` }}>
+              &​nbsp;
+            </span>
+          </a>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+/** The collection's heading, rarity counts and toolbar, then cards. */
+export function SkColl({ n = 10 }: { n?: number }) {
+  return (
+    <section className="coll sk-section" aria-hidden>
+      <h2>
+        <span className="sk sk-text" style={{ width: '10ch' }}>
+          &nbsp;
+        </span>
+      </h2>
+      <div className="rcounts">
+        <span>&nbsp;</span>
+      </div>
+      <div className="toolbar">
+        <span className="sk" style={{ flex: '1 1 180px', height: 40 }} />
+        <span className="sk" style={{ width: 120, height: 40 }} />
+      </div>
+      <SkCards n={n} />
+    </section>
+  );
+}
+
+/** Versus rows, as on Matches. */
+export function SkVs({ n = 3 }: { n?: number }) {
+  return (
+    <ul className="vslist" aria-hidden>
+      {Array.from({ length: n }, (_, i) => (
+        <li key={i} className="vs">
+          <span className="vsside">
+            <span className="sk" style={{ width: 44, height: 44 }} />
+            <span>
+              <span className="vslabel">&nbsp;</span>
+              <span className="vsname">
+                <span className="sk sk-text" style={{ width: '7ch' }}>
+                  &nbsp;
+                </span>
+              </span>
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
