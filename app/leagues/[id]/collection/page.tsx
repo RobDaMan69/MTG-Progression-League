@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import PlayerSwitch from '@/components/PlayerSwitch';
 import { getLeague } from '@/lib/leagueData';
 import { myId } from '@/lib/supabase/server';
 import { getCollection } from '@/lib/collection';
@@ -31,22 +31,7 @@ export default async function CollectionPage({
 
   return (
     <>
-      <section>
-        Viewing:{' '}
-        {league.players.map((p, i) => (
-          <span key={p.id}>
-            {i ? ' · ' : ''}
-            {p.id === viewing.id ? (
-              <strong>{p.id === league.me ? 'Your collection' : p.name}</strong>
-            ) : (
-              <Link href={`/leagues/${id}/collection${p.id === league.me ? '' : `?player=${p.id}`}`}>
-                {p.id === league.me ? 'Your collection' : p.name}
-              </Link>
-            )}
-          </span>
-        ))}
-        {rule && <p className="muted">{rule}</p>}
-      </section>
+      <PlayerSwitch players={league.players} me={league.me} viewing={viewing.id} base={`/leagues/${id}/collection`} note={rule ?? undefined} />
       {!isMe && !cards.length ? (
         <section>Nothing to show for {viewing.name} yet.</section>
       ) : (

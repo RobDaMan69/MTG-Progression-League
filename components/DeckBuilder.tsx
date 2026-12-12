@@ -35,7 +35,8 @@ export function DeckListView({
         return (
           <div key={g}>
             <h3>
-              {g} ({list.reduce((n, x) => n + deck[x], 0)})
+              {g}
+              <span>{list.reduce((n, x) => n + deck[x], 0)}</span>
             </h3>
             <ul>
               {list.map((n) => (
@@ -131,7 +132,7 @@ export default function DeckBuilder({
       Object.entries(deck).map(([name, qty]) => ({ name, qty })),
     );
     setBusy(false);
-    setMsg(r.ok ? 'Deck saved. You can keep changing it until you lock it.' : r.error);
+    setMsg(r.ok ? 'Deck saved. Lock it when you’re ready.' : r.error);
     if (r.ok) setSaved(true);
   };
 
@@ -146,79 +147,82 @@ export default function DeckBuilder({
     if (!r.ok) setMsg(r.error);
   };
 
+  const ready = size >= rules.minDeckSize;
   return (
     <div className="builder">
       <div>
         {rules.freeBasics && (
-          <section>
-            <strong>Basic lands</strong> <span className="muted">(free and unlimited)</span>
-            <div className="grid basics">
+          <section className="basics">
+            <h2>
+              Basic lands<span className="side">Free</span>
+            </h2>
+            <div className="lands">
               {BASICS.map((b) => {
                 const c = info[b];
+                const n = deck[b] ?? 0;
                 return (
-                  <div key={b} style={{ textAlign: 'center' }}>
-                    {c && <img src={c.img} alt={b} loading="lazy" />}
-                    <button className="step" aria-label={`One fewer ${b}`} onClick={() => change(b, -1)} disabled={!deck[b]}>
-                      −
-                    </button>{' '}
-                    <strong>{deck[b] ?? 0}</strong>{' '}
-                    <button className="step" aria-label={`One more ${b}`} onClick={() => change(b, 1)}>
-                      +
-                    </button>
+                  <div key={b} className={'land' + (n ? ' on' : '')}>
+                    {c && <img src={c.img} alt="" loading="lazy" />}
+                    <span className="lname">{b}</span>
+                    <span className="num">
+                      <button type="button" className="raw" aria-label={`One fewer ${b}`} onClick={() => change(b, -1)} disabled={!n}>
+                        −
+                      </button>
+                      <output aria-label={`${b} in deck`}>{n}</output>
+                      <button type="button" className="raw" aria-label={`One more ${b}`} onClick={() => change(b, 1)}>
+                        +
+                      </button>
+                    </span>
                   </div>
                 );
               })}
             </div>
           </section>
         )}
-        <p className="muted">Click a card to add a copy. The number shows copies left / copies you own.</p>
         <CollectionView cards={collection} pick={(c) => change(c.name, 1)} used={deck} />
       </div>
       <aside>
-        <section>
-          <h2 style={{ marginTop: 0 }}>Round {round} deck</h2>
+        <section className="deckpanel">
+          <h2>
+            Deck<span className="side">Round {round}</span>
+          </h2>
           {/* Always the same height, so the panel doesn't jump as cards go in and out. */}
           <div className="deckmeter" aria-live="polite">
-            <div className="bar">
-              <span className={size >= rules.minDeckSize ? 'full' : ''} style={{ width: `${Math.min(100, (size / rules.minDeckSize) * 100)}%` }} />
+            <div className="dcount">
+              <b className={ready ? 'ok' : ''}>{size}</b>
+              <span>/ {rules.minDeckSize}</span>
             </div>
-            <span>
-              <strong className={size >= rules.minDeckSize ? 'ok' : ''}>{size} cards</strong>
-              <span className="muted">
-                {size >= rules.minDeckSize ? `at least ${rules.minDeckSize}, no maximum` : `${rules.minDeckSize - size} more to reach ${rules.minDeckSize}`}
-              </span>
-            </span>
+            <div className="bar">
+              <span className={ready ? 'full' : ''} style={{ width: `${Math.min(100, (size / rules.minDeckSize) * 100)}%` }} />
+            </div>
           </div>
-          {startedFrom != null && (
-            <p className="muted">Starting from your round {startedFrom} deck. Save it to use it this round.</p>
-          )}
-          <button onClick={save} disabled={busy || problems.length > 0 || saved}>
-            {saved ? 'Saved' : 'Save deck'}
-          </button>{' '}
-          <button
-            onClick={lock}
-            disabled={busy || !saved}
-            title={saved ? 'Lock this deck for the round' : 'Save your deck first'}
-          >
-            Lock my deck
-          </button>{' '}
-          <button
-            className="link"
-            onClick={async () => {
-              await navigator.clipboard.writeText(deckText(deck));
-              setMsg('Deck list copied. Paste it into Cockatrice or anywhere that takes "4 Card Name" lines.');
-            }}
-          >
-            Copy deck list
-          </button>
-          <p role="status" className={msg && !msg.startsWith('Deck') ? 'error' : ''}>
-            {msg}
+          <div className="dactions">
+            <button onClick={save} disabled={busy || problems.length > 0 || saved}>
+              {saved ? 'Saved' : 'Save'}
+            </button>
+            <button className="ghost" onClick={lock} disabled={busy || !saved} title={saved ? 'Lock this deck for the round' : 'Save your deck first'}>
+              Lock
+            </button>
+            <button
+              className="link"
+              onClick={async () => {
+                await navigator.clipboard.writeText(deckText(deck));
+                setMsg('Copied. Paste it into Cockatrice or anywhere that takes "4 Card Name" lines.');
+              }}
+            >
+              Copy list
+            </button>
+          </div>
+          <p role="status" className={'dmsg' + (msg && !msg.startsWith('Deck') && !msg.startsWith('Copied') ? ' error' : '')}>
+            {msg || (startedFrom != null ? `Your round ${startedFrom} deck. Save it to use it again.` : saved ? 'Saved. Lock it when you’re ready.' : '')}
           </p>
-          {problems.filter((p) => !p.startsWith('Your deck has ')).map((p) => (
-            <p key={p} className="error">
-              {p}
-            </p>
-          ))}
+          {problems
+            .filter((p) => !p.startsWith('Your deck has '))
+            .map((p) => (
+              <p key={p} className="error">
+                {p}
+              </p>
+            ))}
           <DeckListView deck={deck} info={info} change={change} max={max} />
         </section>
       </aside>

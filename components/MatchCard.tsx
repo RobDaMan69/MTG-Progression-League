@@ -1,7 +1,8 @@
 'use client';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { confirmResult, reportResult, setResult } from '@/app/leagues/actions';
 import { matchStatus, resultText, type MatchLike } from '@/lib/matchText';
+import Avatar from './Avatar';
 
 type M = MatchLike & { id: string };
 
@@ -11,12 +12,14 @@ export function MatchCard({
   match,
   me,
   names,
+  avatars,
   bo3,
 }: {
   leagueId: string;
   match: M;
   me: string;
   names: Record<string, string>;
+  avatars: Record<string, string | null>;
   bo3: boolean;
 }) {
   const name = (id: string) => names[id] ?? 'Player';
@@ -37,43 +40,52 @@ export function MatchCard({
 
   if (!them) {
     return (
-      <li>
-        <strong>Bye</strong> <span className="muted">· {match.winner ? 'counts as a win' : 'no game for you in this slot'}</span>
+      <li className="vs bye">
+        <span className="vsside">
+          <span className="vsname">Bye</span>
+        </span>
+        <span className="vsstate muted">{match.winner ? 'Counts as a win' : 'No game this slot'}</span>
       </li>
     );
   }
 
   const fromMe = (id: string | null) => (id === me ? 'You' : id ? name(id) : '');
   const result = resultText(match, (id) => (id === me ? 'You' : name(id)), bo3);
+  const won = match.winner === me;
 
   return (
-    <li>
-      <strong>vs {name(them)}</strong>{' '}
-      {status === 'confirmed' && <span className="ok">· {result}</span>}
-      {status === 'reported' && (
-        <span className="muted">
-          · {fromMe(match.reportedBy)} reported: {result}
+    <li className={'vs ' + status + (status === 'confirmed' ? (won ? ' won' : match.winner ? ' lost' : ' drew') : '')}>
+      <span className="vsside">
+        <Avatar art={avatars[them]} name={name(them)} size={44} />
+        <span>
+          <span className="vslabel">vs</span>
+          <span className="vsname">{name(them)}</span>
         </span>
-      )}
-      {status === 'unreported' && <span className="muted">· not reported yet</span>}
-      <div>
+      </span>
+      <span className="vsstate">
+        {status === 'confirmed' && <span className="vsresult">{result}</span>}
+        {status === 'reported' && (
+          <span className="muted">
+            {fromMe(match.reportedBy)} reported: <b>{result}</b>
+          </span>
+        )}
         {status === 'reported' && match.reportedBy !== me && !editing && (
-          <>
-            <button disabled={busy} onClick={() => run(() => confirmResult(leagueId, match.id))}>
+          <span className="vsacts">
+            <button className="small" disabled={busy} onClick={() => run(() => confirmResult(leagueId, match.id))}>
               Confirm
-            </button>{' '}
+            </button>
             <button className="link" disabled={busy} onClick={() => setEditing(true)}>
               That’s not right
             </button>
-          </>
+          </span>
         )}
         {status === 'reported' && match.reportedBy === me && !editing && (
-          <>
-            <span className="muted">Waiting for {name(them)} to confirm. </span>
+          <span className="vsacts">
+            <span className="muted">Waiting for {name(them)}</span>
             <button className="link" disabled={busy} onClick={() => setEditing(true)}>
-              Change my report
+              Change
             </button>
-          </>
+          </span>
         )}
         {(status === 'unreported' || editing) && (
           <ReportForm
@@ -84,10 +96,12 @@ export function MatchCard({
             onSubmit={(outcome, mine, theirs) => run(() => reportResult(leagueId, match.id, outcome, mine, theirs))}
           />
         )}
-        <span className="error" role="status">
-          {msg}
-        </span>
-      </div>
+        {msg && (
+          <span className="error" role="status">
+            {msg}
+          </span>
+        )}
+      </span>
     </li>
   );
 }
@@ -105,7 +119,6 @@ function ReportForm({
   onSubmit: (outcome: 'win' | 'loss' | 'draw', mine: number | null, theirs: number | null) => void;
   onCancel?: () => void;
 }) {
-  const group = useId();
   const [outcome, setOutcome] = useState<'win' | 'loss' | 'draw' | ''>('');
   const [mine, setMine] = useState(0);
   const [theirs, setTheirs] = useState(0);
@@ -118,26 +131,27 @@ function ReportForm({
   const games = [0, 1, 2];
   return (
     <form
+      className="report"
       onSubmit={(e) => {
         e.preventDefault();
         if (outcome) onSubmit(outcome, bo3 ? mine : null, bo3 ? theirs : null);
       }}
     >
-      {(['win', 'loss', 'draw'] as const).map((o) => (
-        <label key={o} style={{ marginRight: '.8em' }}>
-          <input type="radio" name={group} checked={outcome === o} onChange={() => pick(o)} />{' '}
-          {o === 'win' ? 'I won' : o === 'loss' ? 'I lost' : 'Draw'}
-        </label>
-      ))}
+      <span className="seg" role="radiogroup" aria-label={`Result against ${opponent}`}>
+        {(['win', 'loss', 'draw'] as const).map((o) => (
+          <button key={o} type="button" className="raw" role="radio" aria-checked={outcome === o} onClick={() => pick(o)}>
+            {o === 'win' ? 'Won' : o === 'loss' ? 'Lost' : 'Draw'}
+          </button>
+        ))}
+      </span>
       {bo3 && outcome && (
-        <span style={{ marginRight: '.8em' }}>
-          Games: me{' '}
+        <span className="games">
           <select value={mine} onChange={(e) => setMine(+e.target.value)} aria-label="Games I won">
             {games.map((g) => (
               <option key={g}>{g}</option>
             ))}
-          </select>{' '}
-          – {opponent}{' '}
+          </select>
+          –
           <select value={theirs} onChange={(e) => setTheirs(+e.target.value)} aria-label={`Games ${opponent} won`}>
             {games.map((g) => (
               <option key={g}>{g}</option>
@@ -145,7 +159,9 @@ function ReportForm({
           </select>
         </span>
       )}
-      <button disabled={busy || !outcome}>Report</button>{' '}
+      <button className="small" disabled={busy || !outcome}>
+        Report
+      </button>
       {onCancel && (
         <button type="button" className="link" onClick={onCancel}>
           Cancel
@@ -177,7 +193,7 @@ export function FixResult({
   if (!open)
     return (
       <button className="link" onClick={() => setOpen(true)}>
-        {match.confirmed ? 'Fix result' : 'Set result'}
+        {match.confirmed ? 'Fix' : 'Set'}
       </button>
     );
   const bye = !match.playerB;

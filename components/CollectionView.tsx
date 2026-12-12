@@ -70,21 +70,22 @@ export default function CollectionView({
 
   return (
     <>
-      <section>
-        <p>
-          <strong>
-            {total} cards{packs ? ` from ${packs.length} pack${packs.length === 1 ? '' : 's'}` : ' in your collection'}
-          </strong>{' '}
-          ·{' '}
-          {RARITIES.filter((r) => counts[r]).map((r, i) => (
-            <span key={r} className={r}>
-              {i ? ', ' : ''}
-              {counts[r]} {r}
+      <section className="coll">
+        <h2>
+          {pick ? 'Your cards' : 'Collection'}
+          <span className="side">
+            {total} cards{packs ? ` · ${packs.length} pack${packs.length === 1 ? '' : 's'}` : ''}
+          </span>
+        </h2>
+        <div className="rcounts">
+          {RARITIES.filter((r) => counts[r]).map((r) => (
+            <span key={r} className={'rc ' + r}>
+              <b>{counts[r]}</b> {r}
             </span>
           ))}
-        </p>
-        <p className="filters">
-          <input type="search" placeholder="Search names" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search names" />{' '}
+        </div>
+        <div className="toolbar">
+          <input type="search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search names" />
           <select value={rarity} onChange={(e) => setRarity(e.target.value as Rarity | '')} aria-label="Rarity">
             <option value="">Any rarity</option>
             {RARITIES.map((r) => (
@@ -92,39 +93,35 @@ export default function CollectionView({
                 {capital(r)}
               </option>
             ))}
-          </select>{' '}
+          </select>
           <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Card type">
             <option value="">Any type</option>
             {TYPES.map((t) => (
               <option key={t}>{t}</option>
             ))}
-          </select>{' '}
-          <label>
-            Sort{' '}
-            <select value={sort} onChange={(e) => setSort(e.target.value as keyof typeof SORTS)}>
-              {Object.entries(SORTS).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
-        </p>
-        <p className="filters">
-          {COLORS.map(([k, label]) => (
-            <label key={k} className="chip">
-              <input
-                type="checkbox"
-                checked={colors.includes(k)}
-                onChange={(e) => setColors((cs) => (e.target.checked ? [...cs, k] : cs.filter((x) => x !== k)))}
-              />{' '}
-              {label}
-            </label>
-          ))}
-        </p>
-        <p className="muted">
-          Showing {shown.length} of {cards.length} different cards.
-        </p>
+          </select>
+          <select value={sort} onChange={(e) => setSort(e.target.value as keyof typeof SORTS)} aria-label="Sort">
+            {Object.entries(SORTS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+          <span className="mana" role="group" aria-label="Colours">
+            {COLORS.map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                className={'raw pip ' + k}
+                aria-pressed={colors.includes(k)}
+                title={label}
+                aria-label={label}
+                onClick={() => setColors((cs) => (cs.includes(k) ? cs.filter((x) => x !== k) : [...cs, k]))}
+              />
+            ))}
+          </span>
+          <span className="shown muted">{shown.length < cards.length ? `${shown.length} of ${cards.length}` : ''}</span>
+        </div>
         <div className="grid">
           {shown.map((c) =>
             pick ? (
@@ -151,12 +148,15 @@ export default function CollectionView({
         </div>
       </section>
       {packs && (
-      <section>
-        <h2>Opened packs</h2>
+      <section className="openedpacks">
+        <h2>
+          Opened packs<span className="side">{packs.length}</span>
+        </h2>
         {packs.map((p) => (
           <details key={p.id}>
             <summary>
-              Round {p.round} · {p.name} · {new Date(p.opened_at).toLocaleString()}
+              <span className="tagchip">R{p.round}</span> {p.name}
+              <span className="muted"> · {new Date(p.opened_at).toLocaleDateString()}</span>
             </summary>
             <div className="grid">
               {p.cards.map((c, i) => (

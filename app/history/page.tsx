@@ -24,103 +24,114 @@ export default async function HistoryPage() {
   return (
     <>
       <ScreenHead kicker="Your record" title="History" />
-      <section className="record">
-        <div>
-          <span className="num">{total.wins}</span>
-          <span>Wins</span>
+      <section>
+        <h2>
+          Record<span className="side">Bots not counted</span>
+        </h2>
+        <div className="stats record4">
+          <div className="stat">
+            <span className="k">Wins</span>
+            <span className="v">{total.wins}</span>
+          </div>
+          <div className="stat">
+            <span className="k">Losses</span>
+            <span className="v">{total.losses}</span>
+          </div>
+          <div className="stat">
+            <span className="k">Draws</span>
+            <span className="v">{total.draws}</span>
+          </div>
+          <div className="stat">
+            <span className="k">Win rate</span>
+            <span className="v">{pct(total.wins, total.losses, total.draws)}%</span>
+          </div>
         </div>
-        <div>
-          <span className="num">{total.losses}</span>
-          <span>Losses</span>
-        </div>
-        <div>
-          <span className="num">{total.draws}</span>
-          <span>Draws</span>
-        </div>
-        <div>
-          <span className="num">{pct(total.wins, total.losses, total.draws)}%</span>
-          <span>Win rate</span>
-        </div>
-        <div>
-          <span className="num">{decks.length}</span>
-          <span>Decks</span>
-        </div>
-        <p className="muted" style={{ flexBasis: '100%', margin: 0 }}>Games against test bots aren’t counted here.</p>
       </section>
 
-      <section>
-        <h2>Against everyone you’ve played</h2>
-        {opponents.length ? (
-          <table className="h2h">
-            <thead>
-              <tr>
-                <th>Opponent</th>
-                <th>W</th>
-                <th>L</th>
-                <th>D</th>
-                <th>Win rate</th>
-              </tr>
-            </thead>
-            <tbody>
-              {opponents.map((o) => (
-                <tr key={o.id}>
-                  <td className="person">
-                    <Avatar art={o.avatar} name={o.name} size={32} /> {o.name}
-                    {o.bot && <span className="chip bot">test bot</span>}
-                  </td>
-                  <td>{o.wins}</td>
-                  <td>{o.losses}</td>
-                  <td>{o.draws}</td>
-                  <td>
-                    <span className="wl">
-                      <span style={{ width: `${pct(o.wins, o.losses, o.draws)}%` }} />
-                    </span>{' '}
-                    {pct(o.wins, o.losses, o.draws)}%
-                  </td>
-                </tr>
+      <div className="ovgrid">
+        <section>
+          <h2>
+            Rivals<span className="side">{opponents.length}</span>
+          </h2>
+          {opponents.length ? (
+            <ul className="roster rivals">
+              {opponents.map((o) => {
+                const games = o.wins + o.losses + o.draws;
+                return (
+                  <li key={o.id}>
+                    <Avatar art={o.avatar} name={o.name} size={38} />
+                    <span className="who">
+                      <span className="nm">
+                        {o.name}
+                        {o.bot && <span className="tagchip">Bot</span>}
+                      </span>
+                      <span className="split" aria-label={`${pct(o.wins, o.losses, o.draws)}% wins`}>
+                        <i className="w" style={{ flexGrow: o.wins }} />
+                        <i className="d" style={{ flexGrow: o.draws }} />
+                        <i className="l" style={{ flexGrow: o.losses || (games ? 0 : 1) }} />
+                      </span>
+                    </span>
+                    <span className="rec">
+                      {o.wins}
+                      <span className="ls">–{o.losses}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="emptynote">No confirmed matches yet.</p>
+          )}
+        </section>
+
+        <section>
+          <h2>
+            Matches<span className="side">{matches.length}</span>
+          </h2>
+          {matches.length ? (
+            <ul className="mlist hist">
+              {matches.map((m) => (
+                <li key={m.id}>
+                  <span className={'tagchip ' + (m.outcome === 'win' ? 'ok' : m.outcome === 'loss' ? 'bad' : '')}>{WORD[m.outcome]}</span>
+                  <span className="who">
+                    <b>{name(m.opponent)}</b>
+                    {m.score && <span className="muted"> {m.score[0]}–{m.score[1]}</span>}
+                  </span>
+                  <Link className="res" href={`/leagues/${m.league}`}>
+                    {m.leagueName} · R{m.round}
+                  </Link>
+                </li>
               ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="muted">No confirmed matches yet.</p>
-        )}
-      </section>
+            </ul>
+          ) : (
+            <p className="emptynote">Matches show here once results are confirmed.</p>
+          )}
+        </section>
+      </div>
 
       <section>
-        <h2>Matches ({matches.length})</h2>
-        {matches.length ? (
-          <ul className="plain">
-            {matches.map((m) => (
-              <li key={m.id}>
-                <span className={'result ' + m.outcome}>{WORD[m.outcome]}</span> against <strong>{name(m.opponent)}</strong>
-                {m.score && ` ${m.score[0]}–${m.score[1]}`}{' '}
-                <span className="muted">
-                  · <Link href={`/leagues/${m.league}`}>{m.leagueName}</Link>, round {m.round}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted">Matches show here once results are confirmed.</p>
-        )}
-      </section>
-
-      <section>
-        <h2>Your decks</h2>
+        <h2>
+          Decks<span className="side">{decks.length}</span>
+        </h2>
         {decks.length ? (
-          decks.map((d) => {
-            const size = d.cards.reduce((n, c) => n + c.qty, 0);
-            return (
-              <details key={`${d.league}-${d.round}`}>
-                <summary>
-                  <strong>{d.leagueName}</strong>, round {d.round} · {size} cards{d.locked ? ' · locked' : ' · not locked'}
-                </summary>
-                <pre className="decklist">{deckText(Object.fromEntries(d.cards.map((c) => [c.name, c.qty])))}</pre>
-              </details>
-            );
-          })
+          <div className="decks">
+            {decks.map((d) => {
+              const size = d.cards.reduce((n, c) => n + c.qty, 0);
+              return (
+                <details key={`${d.league}-${d.round}`}>
+                  <summary>
+                    <b>{d.leagueName}</b>
+                    <span className="muted">
+                      Round {d.round} · {size} cards{d.locked ? '' : ' · not locked'}
+                    </span>
+                  </summary>
+                  <pre className="decklist">{deckText(Object.fromEntries(d.cards.map((c) => [c.name, c.qty])))}</pre>
+                </details>
+              );
+            })}
+          </div>
         ) : (
-          <p className="muted">Decks you save in a league show here.</p>
+          <p className="emptynote">Decks you save in a league show here.</p>
         )}
       </section>
     </>

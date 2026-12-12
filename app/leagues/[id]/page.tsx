@@ -195,7 +195,7 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
         {league.inSetup && (
           <div className="steps">
             {steps.map((x) => (
-              <Link key={x.key} href={x.href} className={'step' + (x.ok ? ' ok' : '')}>
+              <Link key={x.key} href={x.href} className={'lstep' + (x.ok ? ' ok' : '')}>
                 <span className="k">{x.k}</span>
                 <span className="v">{x.v}</span>
                 <span className="s">{x.s}</span>

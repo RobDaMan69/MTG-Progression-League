@@ -1,34 +1,34 @@
-import { SkPage, SkTitle, SkSection, SkTable } from '@/components/Skeleton';
+import { SkPage, SkTitle, SkSection, SkLines } from '@/components/Skeleton';
 
-/** History: the record bar, head-to-head table, matches and decks. */
+/** History: the record tiles, rivals beside matches, then decks. */
 export default function Loading() {
   return (
     <SkPage>
       <SkTitle width="7ch" />
-      <SkSection heading={false} className="record">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div key={i}>
-            <span className="num">
-              <span className="sk sk-text" style={{ width: '2ch' }}>
-                &nbsp;
-              </span>
-            </span>
-            <span>
-              <span className="sk sk-text" style={{ width: '6ch' }}>
-                &nbsp;
-              </span>
-            </span>
-          </div>
-        ))}
-        <p className="muted" style={{ flexBasis: '100%', margin: 0 }}>
-          &nbsp;
-        </p>
-      </SkSection>
       <SkSection>
-        <SkTable rows={4} cols={5} />
+        <div className="stats record4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="stat">
+              <span className="k">&nbsp;</span>
+              <span className="v">
+                <span className="sk sk-text" style={{ width: '2ch' }}>
+                  &nbsp;
+                </span>
+              </span>
+            </div>
+          ))}
+        </div>
       </SkSection>
+      <div className="ovgrid">
+        <SkSection>
+          <SkLines n={4} widths={['60%', '50%', '55%', '45%']} />
+        </SkSection>
+        <SkSection>
+          <SkLines n={4} widths={['80%', '70%', '75%', '65%']} />
+        </SkSection>
+      </div>
       <SkSection>
-        <SkTable rows={4} cols={4} />
+        <SkLines n={3} widths={['40%', '35%', '45%']} />
       </SkSection>
     </SkPage>
   );

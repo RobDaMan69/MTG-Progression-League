@@ -1,23 +1,19 @@
 import { getLeague } from '@/lib/leagueData';
-import { getMatches, getRoundKinds, getStandings, type Match } from '@/lib/matches';
+import { getMatches, getRoundKinds, type Match } from '@/lib/matches';
 import { matchStatus, resultText } from '@/lib/matchText';
 import { FixResult, MatchCard } from '@/components/MatchCard';
-import Standings, { Winners } from '@/components/Standings';
+import { Winners } from '@/components/Standings';
 
 export default async function MatchesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const leagueP = getLeague(id).then((l) => l!);
   // All at once, alongside the league.
-  const [league, matches, standings, kinds] = await Promise.all([
-    leagueP,
-    getMatches(id),
-    getStandings(id, leagueP.then((l) => new Map((l?.players ?? []).map((p) => [p.id, p.name])))),
-    getRoundKinds(id),
-  ]);
+  const [league, matches, kinds] = await Promise.all([leagueP, getMatches(id), getRoundKinds(id)]);
   if (league.inSetup) return <section>Matches start once the league has started and everyone has locked a deck.</section>;
 
   const names = new Map(league.players.map((p) => [p.id, p.name]));
   const nameRecord = Object.fromEntries(names);
+  const avatars = Object.fromEntries(league.players.map((p) => [p.id, p.avatar]));
   const name = (u: string) => names.get(u) ?? 'Player';
   const bo3 = league.settings.matchFormat === 'bo3';
   const running = league.status === 'active';
@@ -37,38 +33,27 @@ export default async function MatchesPage({ params }: { params: Promise<{ id: st
 
       {playingNow && (
         <section>
-          <h2>Your matches: {roundTitle(current!.number)}</h2>
-          {current!.kind === 'playoff' && (
-            <p className="muted">Tied for the win: the tied players play each other. Use your latest locked deck.</p>
-          )}
+          <h2>
+            Your matches<span className="side">{roundTitle(current!.number)}</span>
+          </h2>
+          {current!.kind === 'playoff' && <p className="shelf-note">Tied for the win: play each other with your latest deck.</p>}
           {mine.length ? (
-            <ul className="plain">
+            <ul className="vslist">
               {mine.map((m) => (
-                <MatchCard key={m.id} leagueId={id} match={m} me={league.me} names={nameRecord} bo3={bo3} />
+                <MatchCard key={m.id} leagueId={id} match={m} me={league.me} names={nameRecord} avatars={avatars} bo3={bo3} />
               ))}
             </ul>
           ) : (
-            <p>You have no matches this round.</p>
+            <p className="emptynote">No matches for you this round.</p>
           )}
-          <p className="muted">
-            {bo3 ? 'Best of three.' : 'One game per match.'} One player reports the result and the other confirms it. If you
-            disagree, report what happened and your opponent confirms that instead. The league creator can fix any result.
+          <p className="shelf-note">
+            {bo3 ? 'Best of three. ' : ''}Report each result; your opponent confirms it.
           </p>
         </section>
       )}
       {running && current && current.state !== 'playing' && (
-        <section>
-          <p>
-            Round {current.number} pairings appear here once everyone has locked their deck.
-          </p>
-        </section>
+        <div className="banner">Round {current.number} pairings appear once everyone has locked a deck.</div>
       )}
-
-      <section>
-        <h2>Standings</h2>
-        <p className="muted">First to {league.settings.winsToWin} wins takes the league. Only confirmed results count.</p>
-        <Standings rows={standings} players={league.players} me={league.me} winsToWin={league.settings.winsToWin} winners={league.winners} />
-      </section>
 
       {[...byRound.keys()]
         .sort((a, b) => b - a)
@@ -76,47 +61,46 @@ export default async function MatchesPage({ params }: { params: Promise<{ id: st
           const list = byRound.get(n)!;
           const open = list.filter((m) => matchStatus(m) !== 'confirmed' && matchStatus(m) !== 'bye').length;
           return (
-            <section key={n}>
-              <details open={n === current?.number}>
-                <summary>
-                  <strong>{roundTitle(n)}</strong>{' '}
-                  <span className="muted">
-                    · {list.length} match{list.length === 1 ? '' : 'es'}
-                    {open ? ` · ${open} still to confirm` : ' · all results in'}
-                  </span>
-                </summary>
-                <table>
-                  <tbody>
-                    {list.map((m) => {
-                      const status = matchStatus(m);
-                      return (
-                        <tr key={m.id}>
-                          <td>
-                            {name(m.playerA)} {m.playerB ? `vs ${name(m.playerB)}` : ''}
-                          </td>
-                          <td>
-                            {status === 'unreported' ? (
-                              <span className="muted">not reported</span>
-                            ) : status === 'reported' ? (
-                              <span className="muted">
-                                {resultText(m, name, bo3)} (reported by {name(m.reportedBy!)}, not confirmed)
-                              </span>
-                            ) : (
-                              resultText(m, name, bo3)
-                            )}
-                          </td>
-                          {league.isCreator && running && (
-                            <td>
-                              <FixResult leagueId={id} match={m} names={nameRecord} bo3={bo3} />
-                            </td>
-                          )}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </details>
-            </section>
+            <details key={n} className="custom rounds" open={n === current?.number}>
+              <summary>
+                <span>{roundTitle(n)}</span>
+                <span className="cs">{open ? `${open} to confirm` : 'All results in'}</span>
+              </summary>
+              <ul className="mlist">
+                {list.map((m) => {
+                  const status = matchStatus(m);
+                  return (
+                    <li key={m.id} className={status}>
+                      <span className="who">
+                        <b className={m.confirmed && m.winner === m.playerA ? 'w' : ''}>{name(m.playerA)}</b>
+                        {m.playerB ? (
+                          <>
+                            <span className="muted"> vs </span>
+                            <b className={m.confirmed && m.winner === m.playerB ? 'w' : ''}>{name(m.playerB)}</b>
+                          </>
+                        ) : (
+                          <span className="muted"> · bye</span>
+                        )}
+                      </span>
+                      <span className="res">
+                        {status === 'unreported' ? (
+                          <span className="muted">Not reported</span>
+                        ) : status === 'reported' ? (
+                          <span className="muted">{resultText(m, name, bo3)} · unconfirmed</span>
+                        ) : (
+                          resultText(m, name, bo3)
+                        )}
+                      </span>
+                      {league.isCreator && running && (
+                        <span className="fix">
+                          <FixResult leagueId={id} match={m} names={nameRecord} bo3={bo3} />
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
           );
         })}
     </>

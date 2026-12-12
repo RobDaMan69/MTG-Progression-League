@@ -5,6 +5,7 @@ import { myId } from '@/lib/supabase/server';
 import { deckSize } from '@/lib/deck';
 import DeckBuilder, { DeckListView } from '@/components/DeckBuilder';
 import CopyDeck from '@/components/CopyDeck';
+import PlayerSwitch from '@/components/PlayerSwitch';
 import DeckVisual from '@/components/DeckVisual';
 
 export default async function DeckPage({
@@ -41,23 +42,7 @@ export default async function DeckPage({
   const progressAll = building ? progressEvery : null;
   const info = Object.fromEntries([...basics, ...cards].map((c: any) => [c.name, c]));
 
-  const switcher = (
-    <section>
-      Viewing:{' '}
-      {league.players.map((p, i) => (
-        <span key={p.id}>
-          {i ? ' · ' : ''}
-          {p.id === viewing.id ? (
-            <strong>{p.id === league.me ? 'Your deck' : p.name}</strong>
-          ) : (
-            <Link href={`/leagues/${id}/deck${p.id === league.me ? '' : `?player=${p.id}`}`}>
-              {p.id === league.me ? 'Your deck' : p.name}
-            </Link>
-          )}
-        </span>
-      ))}
-    </section>
-  );
+  const switcher = <PlayerSwitch players={league.players} me={league.me} viewing={viewing.id} base={`/leagues/${id}/deck`} />;
 
   const waitingFor = league.players.filter((p) => !progressAll?.get(p.id)?.locked).map((p) => p.name);
 
@@ -68,10 +53,9 @@ export default async function DeckPage({
       <>
         {switcher}
         {unopened > 0 && (
-          <section>
-            You still have {unopened} unopened pack{unopened === 1 ? '' : 's'} this round.{' '}
-            <Link href={`/leagues/${id}/open`}>Open them</Link> to build with those cards too.
-          </section>
+          <div className="banner">
+            {unopened} unopened pack{unopened === 1 ? '' : 's'} this round. <Link href={`/leagues/${id}/open`}>Open them</Link>
+          </div>
         )}
         <DeckBuilder
           leagueId={id}
@@ -106,26 +90,30 @@ export default async function DeckPage({
     <>
       {switcher}
       {isMe && building && deck.locked && (
-        <section>
-          {waitingFor.length
-            ? `Waiting for ${waitingFor.join(', ')} to lock ${waitingFor.length === 1 ? 'their deck' : 'their decks'}. Matches start once everyone has.`
-            : 'Everyone has locked. Matches are starting.'}
-        </section>
+        <div className="banner">
+          <span className="tagchip ok">Locked</span>
+          {waitingFor.length ? `Waiting for ${waitingFor.join(', ')}.` : 'Everyone has locked. Matches are starting.'}
+        </div>
       )}
       <div className="builder deckview">
         <section>
-          <h2 style={{ marginTop: 0 }}>
-            {isMe ? 'Your' : `${viewing.name}’s`} round {deck.round} deck
-            {deck.locked ? <span className="muted"> · locked</span> : ''}
+          <h2>
+            {isMe ? 'Your deck' : `${viewing.name}’s deck`}
+            <span className="side">
+              Round {deck.round}
+              {deck.locked ? ' · locked' : ''}
+            </span>
           </h2>
           <DeckVisual deck={deck.cards} info={info} />
         </section>
         <aside>
-          <section>
-            <h2 style={{ marginTop: 0 }}>{deckSize(deck.cards)} cards</h2>
-            <p>
+          <section className="deckpanel">
+            <div className="dcount">
+              <b>{deckSize(deck.cards)}</b> cards
+            </div>
+            <div className="dactions">
               <CopyDeck deck={deck.cards} />
-            </p>
+            </div>
             <DeckListView deck={deck.cards} info={info} />
           </section>
         </aside>
