@@ -35,6 +35,7 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 
 - Each pack type has a name, cards per pack, a card list, and optional cover art.
 - **Default packs:** every pack of the site owner's account (`site_config.default_packs_owner`) appears for every player, live (never copied) and read-only, on their Packs page and in the league pack picker. Only the owner edits them; a league copies its packs when it starts, so edits never change a running league.
+- **Cases:** folders for packs on the Packs page. A player can put their own packs and the default packs in their cases (a pack can be in several). The default packs' owner's cases show for everyone, read-only. In the league pack picker, picking a case ticks all its packs (again unticks them); "Select all" and "Clear all" work on every pack or one section.
 - Designers don't make Master Packs; the Packs page shows only real packs. Lists of packs load without their card lists (a count instead); card lists load only where they're shown, a page of 1000 rows at a time (the API's row limit), so nothing is silently cut off.
 - Every card has a rarity: common, uncommon, rare or mythic. The creator sets it per card.
 - Each rarity has a **guaranteed count** and a **weight**. Guaranteed cards are drawn first. Remaining slots pick a rarity in proportion to the weights, then a random card of that rarity. No duplicates within a pack. If a rarity runs out, skip it and renormalize.

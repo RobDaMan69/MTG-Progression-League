@@ -99,6 +99,22 @@ export async function setLeaguePack(leagueId: string, packId: string, on: boolea
   return { ok: true };
 }
 
+/** Tick or untick several packs at once (Select all, or a whole case). */
+export async function setLeaguePacks(leagueId: string, packIds: string[], on: boolean): Promise<Result> {
+  const ids = [...new Set(packIds)].filter(uuid);
+  if (!uuid(leagueId)) return { ok: false, error: 'Unknown league.' };
+  if (!ids.length) return { ok: true };
+  const s = await supabaseServer();
+  const { error } = on
+    ? await s
+        .from('league_pack_types')
+        .upsert(ids.map((pack_type_id) => ({ league_id: leagueId, pack_type_id })), { ignoreDuplicates: true })
+    : await s.from('league_pack_types').delete().eq('league_id', leagueId).in('pack_type_id', ids);
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath(`/leagues/${leagueId}`, 'layout');
+  return { ok: true };
+}
+
 export async function renameMe(name: string): Promise<Result> {
   const clean = String(name).trim().slice(0, 40);
   if (!clean) return { ok: false, error: 'Your name can’t be empty.' };

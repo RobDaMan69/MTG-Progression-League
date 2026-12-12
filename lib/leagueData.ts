@@ -239,3 +239,30 @@ export async function getPendingInvites(leagueId: string) {
     return { id: r.user_id as string, name: (p?.display_name as string) ?? 'Player', avatar: (p?.avatar_art as string | null) ?? null };
   });
 }
+
+export interface PackCase {
+  id: string;
+  name: string;
+  mine: boolean;
+  packIds: string[];
+}
+
+/** Your cases (folders of packs) and the default packs owner's, read-only. Empty before migration 0024. */
+export const getCases = cache(async (): Promise<PackCase[]> => {
+  const me = await myId();
+  if (!me) return [];
+  const db = await supabaseServer();
+  const { data } = await db
+    .from('pack_cases')
+    .select('id, name, owner_id, pack_case_packs(pack_type_id, added_at)')
+    .order('position')
+    .order('created_at');
+  return ((data ?? []) as any[]).map((c) => ({
+    id: c.id,
+    name: c.name,
+    mine: c.owner_id === me,
+    packIds: [...(c.pack_case_packs ?? [])]
+      .sort((a: any, b: any) => String(a.added_at).localeCompare(String(b.added_at)))
+      .map((p: any) => p.pack_type_id as string),
+  }));
+});

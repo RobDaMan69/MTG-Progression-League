@@ -189,6 +189,10 @@ Then open http://localhost:3000.
   packs' cards, or `site_config.home_pack`'s), so the API's 1000-row limit no longer cuts it to 1000 cards.
 - `supabase/migrations/0023_master_defaults.sql`: new defaults are 10-card Master Packs with 1 guaranteed rare, and
   3 Master Packs then 3 unlocked packs a round. Leagues still in setup without a saved Master Pack size get 10.
+- `supabase/migrations/0024_pack_cases.sql`: **cases**, folders of packs (`pack_cases`, `pack_case_packs`). Your own
+  packs and the default packs can go in your cases; the default packs' owner's cases are visible to everyone,
+  read-only. Pages: the Cases section of `/packs`, `/packs/cases/[id]`. The league pack picker has Select all /
+  Clear all and a button per case that ticks all its packs (`setLeaguePacks`).
 
 ## Keeping it fast
 

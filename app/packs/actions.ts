@@ -44,3 +44,55 @@ export async function deletePackType(id: string): Promise<Result> {
 export async function exportMyPacks(): Promise<Pack[]> {
   return getMyPacksFull();
 }
+
+const caseName = (name: unknown) => String(name ?? '').trim().slice(0, 40);
+
+/** Make a case (a folder of packs). */
+export async function createCase(name: string): Promise<Result<{ id: string }>> {
+  const s = await supabaseServer();
+  const { data, error } = await s
+    .from('pack_cases')
+    .insert({ name: caseName(name) || 'New case' })
+    .select('id')
+    .single();
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath('/packs', 'layout');
+  return { ok: true, id: data.id as string };
+}
+
+export async function renameCase(id: string, name: string): Promise<Result> {
+  const clean = caseName(name);
+  if (!uuid(id)) return { ok: false, error: 'Unknown case.' };
+  if (!clean) return { ok: false, error: 'A case needs a name.' };
+  const s = await supabaseServer();
+  const { data, error } = await s.from('pack_cases').update({ name: clean }).eq('id', id).select('id');
+  if (error || !data?.length) return { ok: false, error: friendly(error ?? { message: 'permission denied' }) };
+  revalidatePath('/packs', 'layout');
+  return { ok: true };
+}
+
+/** Delete a case. Its packs stay. */
+export async function deleteCase(id: string): Promise<Result> {
+  if (!uuid(id)) return { ok: false, error: 'Unknown case.' };
+  const s = await supabaseServer();
+  const { data, error } = await s.from('pack_cases').delete().eq('id', id).select('id');
+  if (error || !data?.length) return { ok: false, error: friendly(error ?? { message: 'permission denied' }) };
+  revalidatePath('/packs', 'layout');
+  return { ok: true };
+}
+
+/** Put packs in a case, or take them out. */
+export async function setCasePacks(caseId: string, packIds: string[], on: boolean): Promise<Result> {
+  const ids = [...new Set(packIds)].filter(uuid);
+  if (!uuid(caseId)) return { ok: false, error: 'Unknown case.' };
+  if (!ids.length) return { ok: true };
+  const s = await supabaseServer();
+  const { error } = on
+    ? await s
+        .from('pack_case_packs')
+        .upsert(ids.map((pack_type_id) => ({ case_id: caseId, pack_type_id })), { ignoreDuplicates: true })
+    : await s.from('pack_case_packs').delete().eq('case_id', caseId).in('pack_type_id', ids);
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath('/packs', 'layout');
+  return { ok: true };
+}

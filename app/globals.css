@@ -717,3 +717,20 @@ span.ws-tab{cursor:default}
 /* Behind other pages the art is dimmed and still: its effects only run on the home screen. */
 .heroart.away :is(.float,.aura,.sparks i),.heroart.away .shine::before,.heroart.away .streaks::before{animation-play-state:paused!important}
 .heroart.away .sparks{opacity:0;transition:opacity .7s}
+
+/* Cases (folders of packs) and the pack pickers' bulk buttons */
+.pick-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pick-head>p{margin:0;flex:1 1 320px}
+.pick-head>h2{margin-bottom:0}
+.pick-all{display:flex;gap:8px}
+.cases-pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.case-chip{background:#ffffff14;color:#ffffffd8;box-shadow:none}
+.case-chip.on{background:var(--go,#c8262b);color:#fff}
+.packlink.unpicked .booster{opacity:.55}
+.case-name{flex:1 1 260px;max-width:420px}
+/* A case: the booster with two more peeking out behind it (static, no animation) */
+.case-tile .booster{isolation:isolate}
+.case-tile .booster::before,.case-tile .booster::after{content:"";position:absolute;inset:0;border-radius:8px;z-index:-1;
+  background:linear-gradient(135deg,#3a1430,#7a1d2a 50%,#2a0f24);box-shadow:0 4px 10px #0008}
+.case-tile .booster::before{transform:translate(14px,-10px) rotate(6deg)}
+.case-tile .booster::after{transform:translate(7px,-5px) rotate(3deg);background:linear-gradient(135deg,#5b1f2a,#a8242b 50%,#3a1430)}
