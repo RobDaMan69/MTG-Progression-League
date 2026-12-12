@@ -179,6 +179,9 @@ Then open http://localhost:3000.
   route: a guard trigger on `pack_types` and `pack_type_cards` (holds even inside security-definer functions),
   `sync_master_pack` limited to the caller's own packs, and `site_config` closed to everyone but the SQL Editor.
 
+- `supabase/imports/`: one-off data imports, run by hand in the SQL Editor (not migrations).
+  `2026-12-pack-lists.sql` adds the 54 packs from Pack_Lists.zip to the site owner's collection; safe to re-run.
+
 ## Keeping it fast
 
 - Sign-in is checked on the server with `getClaims()` (the project signs sessions with an asymmetric key),
