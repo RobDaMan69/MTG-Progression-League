@@ -38,20 +38,24 @@ export const getMatchHistory = cache(async (me: string) => {
   const db = await supabaseServer();
   const { data: rows } = await db
     .from('matches')
-    .select('id, league_id, round, player_a, player_b, winner, games_a, games_b, confirmed')
+    // League names (through the round) and both players come in the same request.
+    .select(
+      'id, league_id, round, player_a, player_b, winner, games_a, games_b, confirmed, rounds(leagues(name)), pa:profiles!player_a(*), pb:profiles!player_b(*)',
+    )
     .or(`player_a.eq.${me},player_b.eq.${me}`)
     .eq('confirmed', true)
     .not('player_b', 'is', null)
     .order('round', { ascending: false });
   const list = (rows ?? []) as any[];
-  const leagueIds = [...new Set(list.map((m) => m.league_id as string))];
-  const oppIds = [...new Set(list.map((m) => (m.player_a === me ? m.player_b : m.player_a) as string))];
-  const [{ data: leagues }, { data: people }] = await Promise.all([
-    leagueIds.length ? db.from('leagues').select('id, name').in('id', leagueIds) : Promise.resolve({ data: [] }),
-    oppIds.length ? db.from('profiles').select('*').in('id', oppIds) : Promise.resolve({ data: [] }),
-  ]);
-  const leagueName = new Map(((leagues ?? []) as any[]).map((l) => [l.id, l.name as string]));
-  const person = new Map(((people ?? []) as any[]).map((p) => [p.id, p]));
+  const one = (x: any) => (Array.isArray(x) ? x[0] : x);
+  const leagueName = new Map(list.map((m) => [m.league_id as string, one(one(m.rounds)?.leagues)?.name as string | undefined]));
+  const person = new Map<string, any>();
+  for (const m of list) {
+    const a = one(m.pa);
+    const b = one(m.pb);
+    if (a) person.set(m.player_a, a);
+    if (b) person.set(m.player_b, b);
+  }
 
   const matches: PastMatch[] = list.map((m) => {
     const mineA = m.player_a === me;
@@ -108,16 +112,13 @@ export async function getDeckHistory(me: string): Promise<PastDeck[]> {
   const db = await supabaseServer();
   const { data: rows } = await db
     .from('decks')
-    .select('league_id, round, locked_at, deck_cards(card_name, qty)')
+    .select('league_id, round, locked_at, deck_cards(card_name, qty), leagues(name)')
     .eq('user_id', me)
     .order('submitted_at', { ascending: false });
   const list = (rows ?? []) as any[];
-  const ids = [...new Set(list.map((d) => d.league_id as string))];
-  const { data: leagues } = ids.length ? await db.from('leagues').select('id, name').in('id', ids) : { data: [] };
-  const leagueName = new Map(((leagues ?? []) as any[]).map((l) => [l.id, l.name as string]));
   return list.map((d) => ({
     league: d.league_id,
-    leagueName: leagueName.get(d.league_id) ?? 'League',
+    leagueName: ((Array.isArray(d.leagues) ? d.leagues[0] : d.leagues)?.name as string) ?? 'League',
     round: d.round,
     locked: !!d.locked_at,
     cards: ((d.deck_cards ?? []) as any[])

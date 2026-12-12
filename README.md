@@ -200,6 +200,9 @@ Then open http://localhost:3000.
   1 guaranteed rare) and each common or uncommon slot has a 10% chance to be a rare (70%) or mythic (30%) instead.
   The roller (`roll_indexes`, and `lib/roll.ts`) supports optional `odds.upgrade = {chance, rare, mythic}`;
   packs without it roll as before. Leagues already running keep their Master Pack's odds.
+- `supabase/migrations/0027_my_league_steps.sql`: `my_league_steps()` gives the leagues panel every running
+  league's next step in one call (it made four requests per league, on every page). `lib/todo.ts` falls back to
+  the old queries until the migration has run.
 
 ## Keeping it fast
 
@@ -215,6 +218,17 @@ Then open http://localhost:3000.
 - No layout shift after loading: anything the browser remembers that changes the layout is also put in a cookie
   so the server can render it right the first time (`msd_…` for a closed Master Pack summary, `wsp` for how many
   workshop packs this browser holds). Card images reserve their space with `aspect-ratio`.
+- Pages never wait for one query before starting the next when they don't have to. League pages ask for the
+  league and everything else at once (rows for "this round" are fetched for every round, a handful, and filtered
+  here; anything that truly needs the league's round is chained onto it with `.then`). Pages start their data
+  alongside the profile check, and the root layout starts the menu's leagues panel, record and invite badge
+  (`getMyLeagues`, `getMatchHistory`, `getMyInvites`, all `cache()`d) before it awaits the profile.
+- One request instead of several: match and deck history embed league names and players; the leagues panel uses
+  `my_league_steps()`; league card lists are filtered by league in the same request as the packs.
+- Scryfall is never waited on while a page loads or a pack saves: missing card details are looked up in `after()`.
+- Pack cover art is an `<img loading="lazy">` inside the wrapper (not a CSS background, which browsers fetch for
+  every pack on the page at once). The sign-in page loads the Supabase browser client after it's up.
+- Lists that can pass 1000 rows (a player's pulls, card lists) are read a page of 1000 at a time.
 - Pack lists (Packs page, league pack picker, league overview and settings) load each pack's card count, not its
   cards (`getMyPacks`, `getDefaultPacks`, `getLeaguePacks` in `lib/leagueData.ts`). Card lists load only where
   they're shown, a page of 1000 rows at a time; "Download all as a backup" fetches them when clicked.

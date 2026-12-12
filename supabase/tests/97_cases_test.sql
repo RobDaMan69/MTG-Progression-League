@@ -52,3 +52,20 @@ select test.must_fail($$select * from pack_cases$$, 'permission denied');
 reset role;
 update site_config set default_packs_owner = null;
 select 'case tests passed';
+
+-- The leagues panel's next steps, one row per running league of the caller.
+set role authenticated;
+select test.as_user('carol');
+select test.ok((select count(*) from my_league_steps()) =
+  (select count(*) from leagues l join league_players lp on lp.league_id = l.id and lp.user_id = auth.uid() where l.status = 'active'),
+  'a row per running league');
+select test.ok((select bool_and(s.allowed = p.allowed and s.opened = p.opened and s.has_deck = p.has_deck and s.deck_locked = p.deck_locked)
+                  from my_league_steps() s cross join lateral round_progress(s.league_id) p where p.user_id = auth.uid()),
+  'same numbers as round_progress');
+select test.as_user('alice');
+select test.ok(not exists (select 1 from my_league_steps() s
+                            where not exists (select 1 from league_players lp where lp.league_id = s.league_id and lp.user_id = auth.uid())),
+  'only your own leagues');
+set role anon;
+select test.must_fail($$select * from my_league_steps()$$, 'permission denied');
+reset role;

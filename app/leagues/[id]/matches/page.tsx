@@ -6,13 +6,19 @@ import Standings, { Winners } from '@/components/Standings';
 
 export default async function MatchesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const league = (await getLeague(id))!;
+  const leagueP = getLeague(id).then((l) => l!);
+  // All at once, alongside the league.
+  const [league, matches, standings, kinds] = await Promise.all([
+    leagueP,
+    getMatches(id),
+    getStandings(id, leagueP.then((l) => new Map((l?.players ?? []).map((p) => [p.id, p.name])))),
+    getRoundKinds(id),
+  ]);
   if (league.inSetup) return <section>Matches start once the league has started and everyone has locked a deck.</section>;
 
   const names = new Map(league.players.map((p) => [p.id, p.name]));
   const nameRecord = Object.fromEntries(names);
   const name = (u: string) => names.get(u) ?? 'Player';
-  const [matches, standings, kinds] = await Promise.all([getMatches(id), getStandings(id, names), getRoundKinds(id)]);
   const bo3 = league.settings.matchFormat === 'bo3';
   const running = league.status === 'active';
   const current = league.round;

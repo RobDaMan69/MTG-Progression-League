@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { Chakra_Petch, Grenze_Gotisch, Metamorphous } from 'next/font/google';
 import { normalizePrefs, prefsStyle } from '@/lib/prefs';
 import { Suspense } from 'react';
-import { currentUser, supabaseServer } from '@/lib/supabase/server';
+import { currentUser, myId } from '@/lib/supabase/server';
+import { getMyInvites, getMyLeagues } from '@/lib/todo';
+import { getMatchHistory } from '@/lib/history';
 import MainMenu from '@/components/MainMenu';
 import HomeArt from '@/components/HomeArt';
 import Ambient from '@/components/Ambient';
@@ -21,6 +23,10 @@ export const metadata: Metadata = {
 export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#0d0b1d' };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // The menu's leagues panel, record and invite badge: started now, alongside
+  // the profile, rather than after it. (The sign-in check itself needs no request.)
+  const me = await myId();
+  if (me) for (const p of [getMyLeagues(me, true), getMatchHistory(me), getMyInvites()]) p.catch(() => {});
   const user = await currentUser();
   const prefs = normalizePrefs(user?.prefs);
   return (
@@ -98,8 +104,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
 /** The number of league invites waiting, streamed in so it never holds up the page. */
 async function InviteBadge() {
-  const { data } = await (await supabaseServer()).rpc('my_invites');
-  const n = ((data ?? []) as unknown[]).length;
+  const n = (await getMyInvites()).length;
   return n > 0 ? <span className="badge">{n}</span> : null;
 }
 

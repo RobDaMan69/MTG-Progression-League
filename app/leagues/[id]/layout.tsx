@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { getLeague } from '@/lib/leagueData';
 import LeagueTabs from '@/components/LeagueTabs';
 import { requireProfile } from '@/lib/profile';
-import { supabaseServer } from '@/lib/supabase/server';
+import { myId, supabaseServer } from '@/lib/supabase/server';
 import RoundAnnouncer from '@/components/RoundAnnouncer';
 import StartNextRound from '@/components/StartNextRound';
 
@@ -13,19 +13,27 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function LeagueLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
-  await requireProfile(`/leagues/${id}`);
-  const league = await getLeague(id);
+  const db = await supabaseServer();
+  const me = await myId();
+  // All at once: the round's rewards are asked for every round (a few rows) so
+  // they don't have to wait for the league to say which round is current.
+  // Missing tables (migrations not run yet) just mean no rewards.
+  const [, league, { data: bonuses }, { data: crafts }] = await Promise.all([
+    requireProfile(`/leagues/${id}`),
+    getLeague(id),
+    db.from('round_bonus').select('*').eq('league_id', id).eq('user_id', me ?? ''),
+    db.from('crafts').select('round').eq('league_id', id).eq('user_id', me ?? '').is('card_name', null),
+  ]);
   if (!league) notFound();
   const active = league.status === 'active' && !!league.round;
   let rewards = { packs: 0, reasons: [] as string[], crafts: 0 };
   if (active) {
-    const db = await supabaseServer();
-    // Missing tables (migrations not run yet) just mean no rewards.
-    const [{ data: bonus }, { data: crafts }] = await Promise.all([
-      db.from('round_bonus').select('*').eq('league_id', id).eq('user_id', league.me).eq('round', league.current_round).maybeSingle(),
-      db.from('crafts').select('id').eq('league_id', id).eq('user_id', league.me).eq('round', league.current_round).is('card_name', null),
-    ]);
-    rewards = { packs: bonus?.packs ?? 0, reasons: bonus?.reasons ?? [], crafts: crafts?.length ?? 0 };
+    const bonus = ((bonuses ?? []) as any[]).find((b) => b.round === league.current_round);
+    rewards = {
+      packs: bonus?.packs ?? 0,
+      reasons: bonus?.reasons ?? [],
+      crafts: ((crafts ?? []) as any[]).filter((c) => c.round === league.current_round).length,
+    };
   }
   return (
     <>

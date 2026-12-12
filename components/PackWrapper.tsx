@@ -17,8 +17,9 @@ export default function PackWrapper({
     <div
       ref={ref}
       className={'half ' + side}
-      style={pack.cover ? { backgroundImage: `url("${pack.cover.art}")` } : undefined}
     >
+      {/* An <img>, not a CSS background, so off-screen packs (the Packs page has dozens) load only when scrolled to. */}
+      {pack.cover && <img className="half-art" src={pack.cover.art} alt="" loading="lazy" decoding="async" draggable={false} />}
       <span>
         {pack.name}
         {pack.cover && <small>Art by {pack.cover.artist}, © Wizards of the Coast</small>}

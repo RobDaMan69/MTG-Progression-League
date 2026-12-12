@@ -1,6 +1,7 @@
 import 'server-only';
 import { supabaseServer } from './supabase/server';
 import { fillCardDetails } from './cardCache';
+import { after } from 'next/server';
 import type { Rarity } from './packs';
 
 export interface CollectionCard {
@@ -29,14 +30,23 @@ const one = (x: any) => (Array.isArray(x) ? x[0] : x);
 /** A player's pulls in a league, as far as the visitor may see them. */
 export async function getCollection(leagueId: string, userId: string) {
   const db = await supabaseServer();
-  const select = () =>
-    db
-      .from('pulls')
-      .select('id, card_name, rarity, round, opened_pack_id, cards(img, type_line, mana_cost, cmc, colors)')
-      .eq('league_id', leagueId)
-      .eq('user_id', userId)
-      .order('id');
-  let [{ data: pulls }, { data: packs }] = await Promise.all([
+  // A page of 1000 at a time (the API's row limit): a collection passes 1000 cards after enough rounds.
+  const select = async () => {
+    const all: any[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data } = await db
+        .from('pulls')
+        .select('id, card_name, rarity, round, opened_pack_id, cards(img, type_line, mana_cost, cmc, colors)')
+        .eq('league_id', leagueId)
+        .eq('user_id', userId)
+        .order('id')
+        .range(from, from + 999);
+      all.push(...(data ?? []));
+      if ((data ?? []).length < 1000) break;
+    }
+    return { data: all };
+  };
+  const [{ data: pulls }, { data: packs }] = await Promise.all([
     select(),
     db
       .from('opened_packs')
@@ -46,10 +56,9 @@ export async function getCollection(leagueId: string, userId: string) {
       .order('opened_at', { ascending: false }),
   ]);
   const names = [...new Set((pulls ?? []).filter((p: any) => one(p.cards)?.type_line == null).map((p: any) => p.card_name))];
-  if (names.length) {
-    await fillCardDetails(names);
-    ({ data: pulls } = await select());
-  }
+  // Cards still without type and colours (rare: starting a league looks them up)
+  // are looked up after the page is sent, so the page never waits on Scryfall.
+  if (names.length) after(() => fillCardDetails(names, db));
 
   const byName = new Map<string, CollectionCard>();
   const byPack = new Map<string, OpenedPack['cards']>();

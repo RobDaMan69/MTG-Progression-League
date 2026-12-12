@@ -1,11 +1,10 @@
-import { supabaseServer } from '@/lib/supabase/server';
+import { getMyInvites } from '@/lib/todo';
 import Avatar from './Avatar';
 import { AnswerInvite } from './Invites';
 
 /** League invites waiting for the signed-in player's answer. Renders nothing if there are none. */
 export default async function InviteList() {
-  const db = await supabaseServer();
-  const { data: invites } = await db.rpc('my_invites');
+  const invites = await getMyInvites();
   if (!(invites ?? []).length) return null;
   return (
     <section>

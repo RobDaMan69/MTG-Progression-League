@@ -7,25 +7,24 @@ export default async function LeaguePacksPage({ params }: { params: Promise<{ id
   const { id } = await params;
   const league = (await getLeague(id))!;
   const picking = league.isCreator && league.inSetup;
-  const [packs, mine, defaults, cases] = await Promise.all([
+  // Master Pack rounds: players only see the cards of packs they've unlocked this round.
+  const secret = league.settings.openingMode === 'master' && !league.isCreator && !league.inSetup;
+  const db = await supabaseServer();
+  const [packs, mine, defaults, cases, { data: unlocks }] = await Promise.all([
     getLeaguePacks(id, !league.inSetup, { cards: !picking }),
     picking ? getMyPacks() : [],
     picking ? getDefaultPacks() : [],
     picking ? getCases() : [],
+    secret
+      ? db.rpc('unlocked_packs', { p_league: id, p_user: league.me, p_round: league.current_round })
+      : Promise.resolve({ data: [] }),
   ]);
 
   if (picking) {
     return <LeaguePackPicker leagueId={id} myPacks={mine} defaultPacks={defaults} chosen={packs.map((p) => p.id!)} masterMode={league.settings.openingMode === 'master'} cases={cases} />;
   }
 
-  // Master Pack rounds: players only see the cards of packs they've unlocked this round.
-  const secret = league.settings.openingMode === 'master' && !league.isCreator && !league.inSetup;
-  const unlocked = new Set<string>();
-  if (secret) {
-    const db = await supabaseServer();
-    const { data } = await db.rpc('unlocked_packs', { p_league: id, p_user: league.me, p_round: league.current_round });
-    for (const u of (data ?? []) as { league_pack_id: string }[]) unlocked.add(u.league_pack_id);
-  }
+  const unlocked = new Set(((unlocks ?? []) as { league_pack_id: string }[]).map((u) => u.league_pack_id));
   const hidden = (p: (typeof packs)[number]) =>
     !secret
       ? undefined

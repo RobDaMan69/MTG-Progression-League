@@ -50,9 +50,13 @@ export async function getMatches(leagueId: string): Promise<Match[]> {
 }
 
 /** Confirmed results in normal rounds (playoffs don't count), best first. */
-export async function getStandings(leagueId: string, names: Map<string, string>): Promise<Standing[]> {
+export async function getStandings(
+  leagueId: string,
+  namesOrLater: Map<string, string> | Promise<Map<string, string>>,
+): Promise<Standing[]> {
   const db = await supabaseServer();
-  const { data } = await db.rpc('standings', { p_league: leagueId });
+  // Names only sort ties, so the query doesn't wait for them.
+  const [{ data }, names] = await Promise.all([db.rpc('standings', { p_league: leagueId }), namesOrLater]);
   return ((data ?? []) as any[])
     .map((r) => ({
       userId: r.user_id as string,

@@ -1,6 +1,9 @@
 'use client';
-import { useState } from 'react';
-import { supabaseBrowser } from '@/lib/supabase/browser';
+import { useEffect, useState } from 'react';
+
+// The Supabase client is the biggest script on this page, and only needed once
+// a sign-in button is pressed: it loads after the page is up, not with it.
+const client = () => import('@/lib/supabase/browser').then((m) => m.supabaseBrowser());
 
 /** Email first, then Discord and Google. Signing in the first time makes the account. */
 export default function LoginForm({ next, error }: { next: string; error?: string }) {
@@ -8,11 +11,15 @@ export default function LoginForm({ next, error }: { next: string; error?: strin
   const [msg, setMsg] = useState(error ?? '');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 1500));
+    idle(() => void import('@/lib/supabase/browser'));
+  }, []);
   const back = () => `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
   const oauth = async (provider: 'discord' | 'google') => {
     setBusy(true);
-    const { error } = await supabaseBrowser().auth.signInWithOAuth({ provider, options: { redirectTo: back() } });
+    const { error } = await (await client()).auth.signInWithOAuth({ provider, options: { redirectTo: back() } });
     if (error) {
       setMsg(error.message);
       setBusy(false);
@@ -22,7 +29,7 @@ export default function LoginForm({ next, error }: { next: string; error?: strin
   const emailLink = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const { error } = await supabaseBrowser().auth.signInWithOtp({ email, options: { emailRedirectTo: back() } });
+    const { error } = await (await client()).auth.signInWithOtp({ email, options: { emailRedirectTo: back() } });
     setBusy(false);
     setSent(!error);
     setMsg(error ? emailError(error) : `Check ${email} for a sign-in link. Open it in this same browser.`);

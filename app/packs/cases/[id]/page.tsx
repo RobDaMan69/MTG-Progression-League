@@ -9,9 +9,13 @@ export const metadata = { title: 'Case · Progression League' };
 
 export default async function CasePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const user = await requireProfile(`/packs/cases/${id}`);
+  const [user, cases, mine, defaults] = await Promise.all([
+    requireProfile(`/packs/cases/${id}`),
+    getCases(),
+    getMyPacks(),
+    getDefaultPacks(),
+  ]);
   if (!user) redirect(`/login?next=/packs/cases/${id}`);
-  const [cases, mine, defaults] = await Promise.all([getCases(), getMyPacks(), getDefaultPacks()]);
   const c = cases.find((x) => x.id === id);
   if (!c) notFound();
 

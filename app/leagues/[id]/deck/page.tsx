@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getBasics, getDeck, getLeague, getRoundProgress } from '@/lib/leagueData';
 import { getCollection } from '@/lib/collection';
+import { myId } from '@/lib/supabase/server';
 import { deckSize } from '@/lib/deck';
 import DeckBuilder, { DeckListView } from '@/components/DeckBuilder';
 import CopyDeck from '@/components/CopyDeck';
@@ -15,19 +16,29 @@ export default async function DeckPage({
 }) {
   const { id } = await params;
   const { player } = await searchParams;
-  const league = (await getLeague(id))!;
+  // Everything at once, alongside the league. The latest deck is the current
+  // round's or an earlier one (no deck is ever ahead of the league's round).
+  // If `player` turns out not to be in the league, yours is asked for again.
+  const wanted = (/^[0-9a-f-]{36}$/i.test(player ?? '') ? player : await myId()) ?? '';
+  const LATEST = 1_000_000;
+  const [league, guessCollection, guessDeck, basics, progressEvery] = await Promise.all([
+    getLeague(id).then((l) => l!),
+    getCollection(id, wanted),
+    getDeck(id, wanted, LATEST),
+    getBasics(),
+    getRoundProgress(id),
+  ]);
   if (league.inSetup || !league.round) return <section>Decks are built once the league has started.</section>;
 
   const viewing = league.players.find((p) => p.id === player) ?? league.players.find((p) => p.id === league.me)!;
   const isMe = viewing.id === league.me;
   const round = league.round.number;
   const building = league.round.state === 'opening' || league.round.state === 'building';
-  const [{ cards }, deck, basics, progressAll] = await Promise.all([
-    getCollection(id, viewing.id),
-    getDeck(id, viewing.id, round),
-    getBasics(),
-    building ? getRoundProgress(id) : null,
-  ]);
+  const [{ cards }, deck] =
+    viewing.id === wanted
+      ? [guessCollection, guessDeck]
+      : await Promise.all([getCollection(id, viewing.id), getDeck(id, viewing.id, round)]);
+  const progressAll = building ? progressEvery : null;
   const info = Object.fromEntries([...basics, ...cards].map((c: any) => [c.name, c]));
 
   const switcher = (

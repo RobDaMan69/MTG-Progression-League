@@ -7,8 +7,7 @@ import { requireProfile } from '@/lib/profile';
 
 export default async function PackPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  await requireProfile(`/packs/${id}`);
-  const found = await getPack(id);
+  const [, found] = await Promise.all([requireProfile(`/packs/${id}`), getPack(id)]);
   if (!found) notFound();
   return (
     <>

@@ -1,5 +1,5 @@
 import { headers } from 'next/headers';
-import { supabaseServer } from '@/lib/supabase/server';
+import { myId, supabaseServer } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { getLeague, getLeaguePacks, getPendingInvites, getRoundProgress } from '@/lib/leagueData';
 import Avatar from '@/components/Avatar';
@@ -13,25 +13,33 @@ import Standings, { Winners } from '@/components/Standings';
 
 export default async function LeaguePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const league = (await getLeague(id))!;
+  const db = await supabaseServer();
+  const me = await myId();
+  const leagueP = getLeague(id).then((l) => l!);
+  // Everything this page shows, loaded at the same time as the league itself:
+  // each query only needs the league's id (what doesn't apply is ignored below).
+  const [league, packs, h, progressAll, standingsAll, matchesAll, craftRows, invitesAll] = await Promise.all([
+    leagueP,
+    getLeaguePacks(id),
+    headers(),
+    getRoundProgress(id),
+    getStandings(id, leagueP.then((l) => new Map((l?.players ?? []).map((p) => [p.id, p.name])))),
+    getMatches(id),
+    db.from('crafts').select('round').eq('league_id', id).eq('user_id', me ?? '').is('card_name', null),
+    getPendingInvites(id),
+  ]);
   const s = league.settings;
   const short = league.players.length < s.minPlayers;
   const names = new Map(league.players.map((p) => [p.id, p.name]));
   const playing = league.status === 'active' && league.round?.state === 'playing';
   const playoff = league.round?.kind === 'playoff';
-  const db = await supabaseServer();
-  // Everything this page shows, loaded at the same time.
-  const [packs, h, progress, standings, allMatches, crafts, invites] = await Promise.all([
-    getLeaguePacks(id, !league.inSetup),
-    headers(),
-    league.inSetup ? null : getRoundProgress(id),
-    league.inSetup ? [] : getStandings(id, names),
-    playing ? getMatches(id) : [],
-    league.inSetup
-      ? null
-      : db.from('crafts').select('id').eq('league_id', id).eq('user_id', league.me).eq('round', league.current_round).is('card_name', null),
-    league.inSetup ? getPendingInvites(id) : [],
-  ]);
+  const progress = league.inSetup ? null : progressAll;
+  const standings = league.inSetup ? [] : standingsAll;
+  const allMatches = playing ? matchesAll : [];
+  const crafts = league.inSetup
+    ? null
+    : { data: ((craftRows.data ?? []) as any[]).filter((c) => c.round === league.current_round) };
+  const invites = league.inSetup ? invitesAll : [];
   const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('host')}`;
   const openMatches = allMatches.filter(
     (m) => m.round === league.round!.number && m.playerB && !m.confirmed && (m.playerA === league.me || m.playerB === league.me),

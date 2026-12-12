@@ -24,9 +24,12 @@ export async function savePackType(id: string | null, pack: unknown): Promise<Re
   const { data, error } = await s.rpc('save_pack_type', { p_id: id, p_pack: clean });
   if (error) return { ok: false, error: friendly(error) };
   const names = clean.cards.map((c) => c.name);
-  await fillCardDetails(names);
-  // Home screen art and credits: looked up after the save has answered.
-  after(() => fillCardArt(names, s));
+  // Card types (for sorting and filters) and the home screen's art and credits:
+  // looked up after the save has answered, so saving never waits on Scryfall.
+  after(async () => {
+    await fillCardDetails(names, s);
+    await fillCardArt(names, s);
+  });
   revalidatePath('/packs');
   return { ok: true, id: data as string };
 }

@@ -1,5 +1,5 @@
 import { getLeague, getLeaguePacks, getRoundProgress } from '@/lib/leagueData';
-import { supabaseServer } from '@/lib/supabase/server';
+import { myId, supabaseServer } from '@/lib/supabase/server';
 import { packsForRound } from '@/lib/settings';
 import OpenPacks from '@/components/OpenPacks';
 import { cookies } from 'next/headers';
@@ -9,35 +9,44 @@ const REASONS: Record<string, string> = { unbeaten: 'winning every match last ro
 
 export default async function OpenPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const league = (await getLeague(id))!;
+  const db = await supabaseServer();
+  const meId = (await myId()) ?? '';
+  const leagueP = getLeague(id).then((l) => l!);
+  // Everything at once, alongside the league. This player's rows for every
+  // round are a handful, so they're filtered to the current round here instead
+  // of waiting for the league to say which round that is.
+  const [league, packs, progress, { data: openedAll }, { data: craftsAll }, { data: bonusAll }, { data: masterPullsAll }, { data: unlocks }] =
+    await Promise.all([
+      leagueP,
+      getLeaguePacks(id, true, { cards: true }),
+      getRoundProgress(id),
+      db.from('opened_packs').select('league_pack_id, round').eq('league_id', id).eq('user_id', meId),
+      // Missing table (migration 0010 not run yet) just means no crafts.
+      db.from('crafts').select('card_name, round').eq('league_id', id).eq('user_id', meId),
+      db.from('round_bonus').select('*').eq('league_id', id).eq('user_id', meId),
+      db
+        .from('pulls')
+        .select('card_name, rarity, position, round, cards(img), opened_packs!inner(league_pack_id, opened_at, league_packs!inner(is_master))')
+        .eq('league_id', id)
+        .eq('user_id', meId)
+        .eq('opened_packs.league_packs.is_master', true),
+      leagueP.then(async (l): Promise<{ data: { league_pack_id: string; card_name: string }[] | null }> =>
+        l.settings.openingMode === 'master' && !l.inSetup
+          ? await db.rpc('unlocked_packs', { p_league: id, p_user: meId, p_round: l.current_round })
+          : { data: [] },
+      ),
+    ]);
   if (league.inSetup) return <section>Packs open once the league starts.</section>;
   const state = league.round?.state;
   const round = league.current_round;
   if (state !== 'opening' && state !== 'building') return <section>Pack opening is closed for round {round}.</section>;
 
-  const db = await supabaseServer();
   const masterMode = league.settings.openingMode === 'master';
-  const [packs, progress, { data: mine }, { data: crafts }, { data: bonus }, { data: unlocks }] = await Promise.all([
-    getLeaguePacks(id, true, { cards: true }),
-    getRoundProgress(id),
-    db.from('opened_packs').select('league_pack_id').eq('league_id', id).eq('user_id', league.me).eq('round', round),
-    // Missing table (migration 0010 not run yet) just means no crafts.
-    db.from('crafts').select('card_name').eq('league_id', id).eq('user_id', league.me).eq('round', round),
-    db.from('round_bonus').select('*').eq('league_id', id).eq('user_id', league.me).eq('round', round).maybeSingle(),
-    masterMode
-      ? db.rpc('unlocked_packs', { p_league: id, p_user: league.me, p_round: round })
-      : Promise.resolve({ data: [] as { league_pack_id: string; card_name: string }[] }),
-  ]);
+  const mine = ((openedAll ?? []) as any[]).filter((o) => o.round === round);
+  const crafts = ((craftsAll ?? []) as any[]).filter((c) => c.round === round);
+  const bonus = ((bonusAll ?? []) as any[]).find((b) => b.round === round);
   const masterPack = masterMode ? packs.find((p) => p.master) : undefined;
-  const { data: masterPulls } = masterPack
-    ? await db
-        .from('pulls')
-        .select('card_name, rarity, position, cards(img), opened_packs!inner(league_pack_id, opened_at)')
-        .eq('league_id', id)
-        .eq('user_id', league.me)
-        .eq('round', round)
-        .eq('opened_packs.league_pack_id', masterPack.id!)
-    : { data: [] };
+  const masterPulls = masterPack ? ((masterPullsAll ?? []) as any[]).filter((p) => p.round === round) : [];
   const masterCards = ((masterPulls ?? []) as any[]).map((p) => ({
     name: p.card_name as string,
     rarity: p.rarity,

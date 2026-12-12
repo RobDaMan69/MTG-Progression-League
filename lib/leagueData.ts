@@ -146,37 +146,75 @@ export const getDefaultPacks = cache(async (): Promise<Pack[]> => {
 export async function getPack(id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const db = await supabaseServer();
-  const [me, { data }] = await Promise.all([myId(), db.from('pack_types').select(PACK_FIELDS).eq('id', id).maybeSingle()]);
+  const [me, { data }, def] = await Promise.all([
+    myId(),
+    db.from('pack_types').select(PACK_FIELDS).eq('id', id).maybeSingle(),
+    db.rpc('is_default_pack', { pt: id }),
+  ]);
   if (!data) return null;
   const mine = data.owner_id === me;
-  const isDefault = !mine && !!(await db.rpc('is_default_pack', { pt: id })).data;
-  return { pack: toPack(data), mine, isDefault };
+  return { pack: toPack(data), mine, isDefault: !mine && !!def.data };
+}
+
+/** Every card of a league's packs, a page at a time, by pack id (filtered by league, so no pack ids are needed first). */
+async function leagueCards(db: Awaited<ReturnType<typeof supabaseServer>>, leagueId: string, started: boolean) {
+  const byPack = new Map<string, CardRow[]>();
+  for (let from = 0; ; from += PAGE) {
+    const q = started
+      ? db
+          .from('league_pack_cards')
+          .select('league_pack_id, card_name, rarity, position, cards(img), league_packs!inner(league_id, is_master)')
+          .eq('league_packs.league_id', leagueId)
+          .eq('league_packs.is_master', false)
+          .order('league_pack_id')
+          .order('card_name')
+      : db
+          .from('pack_type_cards')
+          .select('pack_type_id, card_name, rarity, position, cards(img), pack_types!inner(league_pack_types!inner(league_id))')
+          .eq('pack_types.league_pack_types.league_id', leagueId)
+          .order('pack_type_id')
+          .order('card_name');
+    const { data } = await q.range(from, from + PAGE - 1);
+    for (const r of (data ?? []) as any[]) {
+      const id = (r.league_pack_id ?? r.pack_type_id) as string;
+      byPack.set(id, [...(byPack.get(id) ?? []), r]);
+    }
+    if ((data ?? []).length < PAGE) break;
+  }
+  return byPack;
 }
 
 /**
  * The packs a league's players may open: the chosen packs during setup, the
  * league's own copies after it starts. With `cards`, each pack's card list is
  * loaded too, except the Master Pack's (players never see it; it has a count).
+ * Leave `started` out when it isn't known yet: both lists are asked for at
+ * once (they're small) and the league's own copies win if there are any, so
+ * the page doesn't have to wait for the league first.
  */
-export async function getLeaguePacks(leagueId: string, started = false, { cards = false } = {}): Promise<Pack[]> {
+export async function getLeaguePacks(
+  leagueId: string,
+  started?: boolean,
+  { cards = false }: { cards?: boolean } = {},
+): Promise<Pack[]> {
   const db = await supabaseServer();
-  if (started) {
-    const { data } = await db
-      .from('league_packs')
-      .select('*, league_pack_cards(count)')
+  const own = () =>
+    db.from('league_packs').select('*, league_pack_cards(count)').eq('league_id', leagueId).order('position');
+  const chosen = () =>
+    db
+      .from('league_pack_types')
+      .select(`added_at, pack_types(${SUMMARY_FIELDS}, pack_type_cards(count))`)
       .eq('league_id', leagueId)
-      .order('position');
-    const rows = (data ?? []) as any[];
-    const lists = cards ? await cardsOf(db, 'league_pack_cards', rows.filter((t) => !t.is_master).map((t) => t.id)) : null;
-    return rows.map((t) => toPack(t, lists && !t.is_master ? (lists.get(t.id) ?? []) : undefined));
-  }
-  const { data } = await db
-    .from('league_pack_types')
-    .select(`added_at, pack_types(${SUMMARY_FIELDS}, pack_type_cards(count))`)
-    .eq('league_id', leagueId)
-    .order('added_at');
-  const rows = (data ?? []).map((r: any) => one(r.pack_types)).filter(Boolean);
-  const lists = cards ? await cardsOf(db, 'pack_type_cards', rows.map((t) => t.id)) : null;
+      .order('added_at');
+  const [ownRes, chosenRes, lists] = await Promise.all([
+    started === false ? null : own(),
+    started === true ? null : chosen(),
+    cards && started !== undefined ? leagueCards(db, leagueId, started) : null,
+  ]);
+  const ownRows = (ownRes?.data ?? []) as any[];
+  if (started === true || (started === undefined && ownRows.length))
+    return ownRows.map((t) => toPack(t, lists && !t.is_master ? (lists.get(t.id) ?? []) : undefined));
+  const rows = ((chosenRes?.data ?? []) as any[]).map((r) => one(r.pack_types)).filter(Boolean);
   return rows.map((t: any) => toPack(t, lists ? (lists.get(t.id) ?? []) : undefined));
 }
 

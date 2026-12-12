@@ -12,9 +12,14 @@ import { cookies } from 'next/headers';
 export const metadata = { title: 'Packs · Progression League' };
 
 export default async function PacksPage() {
-  const user = await requireProfile('/packs');
+  const [user, packs, defaults, cases, jar] = await Promise.all([
+    requireProfile('/packs'),
+    getMyPacks(),
+    getDefaultPacks(),
+    getCases(),
+    cookies(),
+  ]);
   if (!user) redirect('/login?next=/packs');
-  const [packs, defaults, cases, jar] = await Promise.all([getMyPacks(), getDefaultPacks(), getCases(), cookies()]);
   const byId = new Map([...packs, ...defaults].map((p) => [p.id!, p]));
   const myCases = cases.filter((c) => c.mine);
   const defaultCases = cases.filter((c) => !c.mine);

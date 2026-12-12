@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireProfile } from '@/lib/profile';
+import { myId } from '@/lib/supabase/server';
 import { getDeckHistory, getMatchHistory } from '@/lib/history';
 import Avatar from '@/components/Avatar';
 import { deckText } from '@/lib/deck';
@@ -11,9 +12,13 @@ const pct = (w: number, l: number, d: number) => (w + l + d ? Math.round((w / (w
 const WORD = { win: 'Won', loss: 'Lost', draw: 'Drew' } as const;
 
 export default async function HistoryPage() {
-  const user = await requireProfile('/history');
+  const me = (await myId()) ?? '';
+  const [user, { matches, opponents, total, name }, decks] = await Promise.all([
+    requireProfile('/history'),
+    getMatchHistory(me),
+    getDeckHistory(me),
+  ]);
   if (!user) redirect('/login?next=/history');
-  const [{ matches, opponents, total, name }, decks] = await Promise.all([getMatchHistory(user.id), getDeckHistory(user.id)]);
 
   return (
     <>
