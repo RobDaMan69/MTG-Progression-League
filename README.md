@@ -193,6 +193,9 @@ Then open http://localhost:3000.
   packs and the default packs can go in your cases; the default packs' owner's cases are visible to everyone,
   read-only. Pages: the Cases section of `/packs`, `/packs/cases/[id]`. The league pack picker has Select all /
   Clear all and a button per case that ticks all its packs (`setLeaguePacks`).
+- `supabase/migrations/0025_card_cache_batch.sql`: `save_card_cache(jsonb)` saves looked-up card data for many
+  cards in one call (`lib/cardCache.ts`, 500 per call). Starting a league no longer waits for Scryfall: the card
+  types for its packs are looked up in the background (`after()`).
 
 ## Keeping it fast
 

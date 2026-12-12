@@ -36,3 +36,18 @@ update site_config set home_pack = null, default_packs_owner = null;
 delete from pack_types where name = 'Zz Big';
 delete from cards where name like 'Zz Art %';
 
+
+-- Card data saved for many cards at once.
+set role authenticated;
+select test.as_user('alice');
+reset role;
+insert into cards (name, img) values ('Zz Batch A', 'https://cards.scryfall.io/a.jpg'), ('Zz Batch B', 'https://cards.scryfall.io/b.jpg');
+set role authenticated;
+select save_card_cache('[{"name":"Zz Batch A","type_line":"Creature — Elf","mana_cost":"{G}","cmc":1,"colors":["G"]},
+                         {"name":"Zz Batch B","art":"https://cards.scryfall.io/art_crop/b.jpg","artist":"Someone"}]');
+select test.ok((select type_line || cmc || colors[1] from cards where name = 'Zz Batch A') = 'Creature — Elf1G', 'details saved');
+select test.ok((select artist from cards where name = 'Zz Batch B') = 'Someone' and (select type_line from cards where name = 'Zz Batch B') is null, 'only what was given changes');
+set role anon;
+select test.must_fail($$select save_card_cache('[]')$$, 'permission denied');
+reset role;
+delete from cards where name like 'Zz Batch %';

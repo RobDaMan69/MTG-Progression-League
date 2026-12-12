@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { friendly, type Result } from '@/lib/errors';
 import { fillCardDetails } from '@/lib/cardCache';
+import { after } from 'next/server';
 import { normalizePrefs } from '@/lib/prefs';
 import { DEFAULT_SETTINGS, normalizeSettings, settingsProblems } from '@/lib/settings';
 
@@ -133,11 +134,24 @@ export async function startLeague(leagueId: string): Promise<Result> {
   const s = await supabaseServer();
   const { error } = await s.rpc('start_league', { p_league: leagueId });
   if (error) return { ok: false, error: friendly(error) };
-  const { data: cards } = await s
-    .from('league_pack_cards')
-    .select('card_name, league_packs!inner(league_id)')
-    .eq('league_packs.league_id', leagueId);
-  await fillCardDetails((cards ?? []).map((c) => c.card_name));
+  // Card types and colours for the collection filters: looked up after the
+  // league has started, so the button doesn't wait on Scryfall.
+  after(async () => {
+    const names = new Set<string>();
+    for (let from = 0; ; from += 1000) {
+      const { data } = await s
+        .from('league_pack_cards')
+        .select('card_name, league_packs!inner(league_id, is_master)')
+        .eq('league_packs.league_id', leagueId)
+        .eq('league_packs.is_master', false)
+        .order('card_name')
+        .order('league_pack_id')
+        .range(from, from + 999);
+      for (const c of data ?? []) names.add(c.card_name);
+      if ((data ?? []).length < 1000) break;
+    }
+    await fillCardDetails([...names], s);
+  });
   revalidatePath(`/leagues/${leagueId}`, 'layout');
   return { ok: true };
 }
