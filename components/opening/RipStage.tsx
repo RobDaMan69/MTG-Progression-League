@@ -1,5 +1,8 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+/** The real Magic card back, shown while cards spin. Same URL as `.pcard .back` in screens.css. */
+const CARD_BACK = 'https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg';
 import { createPortal } from 'react-dom';
 import { RARITIES, type Card, type Pack } from '@/lib/packs';
 import { capitalize } from '@/lib/cardSort';
@@ -57,6 +60,8 @@ export default function RipStage({
   useEffect(() => {
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    // Load the card back now, so it is ready before the first card flips.
+    new Image().src = CARD_BACK;
     return () => {
       document.body.style.overflow = overflow;
     };
