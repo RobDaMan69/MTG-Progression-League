@@ -78,6 +78,7 @@ export default function CustomizeForm({ initial }: { initial: Prefs }) {
         <label>
           <input type="checkbox" checked={p.motion} onChange={(e) => set({ motion: e.target.checked })} /> Slowly drifting
         </label>
+        <p className="muted">Site slow on this computer? Press Lite in the top bar to turn the effects off here only.</p>
       </section>
       <section>
         <h2>Home screen art</h2>

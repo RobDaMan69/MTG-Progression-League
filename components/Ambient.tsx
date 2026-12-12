@@ -2,7 +2,8 @@
 import { useEffect } from 'react';
 
 const IDLE_MS = 3 * 60 * 1000;
-const FPS = 10;
+// The drift moves 1 to 4 pixels a second, so 4 steps a second still look smooth.
+const FPS = 4;
 
 const ease = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2; // ease-in-out
 /** 0→1→0… over `period` seconds, eased: like a CSS `alternate` animation. */
@@ -15,10 +16,10 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 /**
  * The background's slow drift (nebula and stars), and when to stop it.
  *
- * The drift moves less than a pixel per frame, so it's stepped 10 times a
- * second from here instead of by CSS animations: the browser then repaints
- * the (screen-sized) background 10 times a second instead of at the display's
- * full refresh rate, which matters on big and fast monitors.
+ * The drift moves less than a pixel per step, so it's stepped 4 times a
+ * second from here instead of by CSS animations: each step makes the browser
+ * redraw the whole screen, so on older laptops every step saved counts.
+ * Lite mode (`data-lite` on <html>, components/LiteToggle) stops it.
  *
  * Everything ambient pauses (`data-idle` on <html>, see globals.css) while the
  * window isn't focused, the tab is hidden, or nobody has touched the page for a
@@ -35,7 +36,7 @@ export default function Ambient() {
     let elapsed = 0;
     let since = performance.now();
     let ticker: ReturnType<typeof setInterval> | undefined;
-    const still = () => reduce.matches || root.dataset.motion === 'off';
+    const still = () => reduce.matches || root.dataset.motion === 'off' || root.dataset.lite === 'on';
     const draw = () => {
       const now = performance.now();
       elapsed += (now - since) / 1000;

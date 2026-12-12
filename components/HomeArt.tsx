@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import type { FeaturedArt } from '@/lib/prefs';
 
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const still = () =>
+  matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.lite === 'on';
 const EVERY = 15000;
 
 /**
@@ -24,6 +25,8 @@ export default function HomeArt({
   // Two layers: the one showing and the one fading in.
   // Lives in the root layout, so it stays mounted (same card, no restart) as you move between pages.
   const home = usePathname() === '/';
+  const homeRef = useRef(home);
+  homeRef.current = home;
   const [pool, setPool] = useState<FeaturedArt[]>([]);
   useEffect(() => {
     if (fixed) return;
@@ -92,7 +95,9 @@ export default function HomeArt({
     if (fixed || pool.length < 2) return;
     const t = setInterval(() => {
       // Hidden or paused (components/Ambient): keep the current card, decode nothing.
-      if (document.hidden || document.documentElement.hasAttribute('data-idle')) return;
+      // Also only on home: elsewhere the art is a dim backdrop, and a crossfade
+      // there would redraw the whole screen for nothing.
+      if (document.hidden || document.documentElement.hasAttribute('data-idle') || !homeRef.current) return;
       const next = pick();
       const img = new Image();
       img.src = next.art;
@@ -121,16 +126,27 @@ export default function HomeArt({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pool, fixed]);
 
+  // The tilt toward the pointer: home only (elsewhere every pointer move would
+  // redraw the screen), at most once a frame, and not in Lite mode.
   useEffect(() => {
-    if (still()) return;
-    const move = (e: PointerEvent) => {
-      const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5;
+    if (!home || still()) return;
+    let x = 0, y = 0, queued = 0;
+    const apply = () => {
+      queued = 0;
       box.current?.style.setProperty('--rx', `${(-y * 8).toFixed(2)}deg`);
       box.current?.style.setProperty('--ry', `${(x * 10).toFixed(2)}deg`);
     };
-    addEventListener('pointermove', move);
-    return () => removeEventListener('pointermove', move);
-  }, []);
+    const move = (e: PointerEvent) => {
+      x = e.clientX / innerWidth - 0.5;
+      y = e.clientY / innerHeight - 0.5;
+      if (!queued) queued = requestAnimationFrame(apply);
+    };
+    addEventListener('pointermove', move, { passive: true });
+    return () => {
+      removeEventListener('pointermove', move);
+      cancelAnimationFrame(queued);
+    };
+  }, [home]);
 
   const current = layers[front];
   const empty = !layers[0] && !layers[1];

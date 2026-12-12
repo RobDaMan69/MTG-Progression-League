@@ -399,7 +399,7 @@ body:has(.homepage) .main>footer.site{display:none}
 }
 
 /* ===== Big moments: crafting and a new round (sleek, sci-fi) ===== */
-.overlay.fxo{overflow-x:hidden;background:radial-gradient(ellipse at 50% 50%,#0b1024e6,#03040af5 70%);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-family:var(--font-menu),sans-serif;color:#fff}
+.overlay.fxo{overflow-x:hidden;background:radial-gradient(ellipse at 50% 50%,#0b1024f0,#03040afa 70%);font-family:var(--font-menu),sans-serif;color:#fff}
 .overlay.fxo .hint{font-size:.8rem;letter-spacing:.2em;text-transform:uppercase;opacity:.55}
 .fxstreak{position:fixed;width:90px;height:2px;margin-top:-1px;transform-origin:0 50%;pointer-events:none;z-index:60;border-radius:2px;
   background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--hl) 80%,#fff));box-shadow:0 0 8px var(--hl)}

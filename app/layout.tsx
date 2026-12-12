@@ -10,6 +10,9 @@ import MainMenu from '@/components/MainMenu';
 import HomeArt from '@/components/HomeArt';
 import Ambient from '@/components/Ambient';
 import Icon from '@/components/Icon';
+import LiteToggle from '@/components/LiteToggle';
+import { LITE_COOKIE } from '@/lib/lite';
+import { cookies } from 'next/headers';
 import './globals.css';
 import './screens.css';
 
@@ -30,6 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if (me) for (const p of [getMyLeagues(me, true), getMatchHistory(me), getMyInvites()]) p.catch(() => {});
   const user = await currentUser();
   const prefs = normalizePrefs(user?.prefs);
+  const lite = (await cookies()).get(LITE_COOKIE)?.value === '1';
   return (
     <html
       lang="en"
@@ -37,6 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       style={prefsStyle(prefs) as React.CSSProperties}
       data-bg={prefs.background}
       data-motion={prefs.motion ? 'on' : 'off'}
+      data-lite={lite ? 'on' : 'off'}
     >
       <body>
         <div className="cosmos" aria-hidden>
@@ -70,6 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   </Suspense>
                   Invites
                 </Link>
+                <LiteToggle initial={lite} />
                 <Link href="/customize" className="mdicon" title="Customize">
                   <Icon name="edit" />
                   Customize
@@ -83,6 +89,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </div>
             ) : (
               <div className="mdtop inline">
+                <LiteToggle initial={lite} />
                 <Link href="/login" className="mdicon">
                   <Icon name="signin" />
                   Sign in

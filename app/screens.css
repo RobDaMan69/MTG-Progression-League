@@ -641,3 +641,30 @@ details.rounds[open]>summary{margin-bottom:8px}
   .champ .rays{opacity:1}
 }
 @media(max-width:600px){.cpulls{padding:0}.cfan{margin:0 -14px}.cfan img{width:21vw}}
+
+/* ===== Lite mode (components/LiteToggle): for older or slower computers =====
+   Off: everything that keeps the browser redrawing (the moving background and
+   its nebula layers, the art behind pages, ambient gloss and shimmer, big
+   blurs and animated glows). Static looks, colours and the pack opening stay. */
+:root[data-lite=on] .nebula{display:none}
+:root[data-lite=on] :is(.nebula,.stars,.heroart .float,.heroart .shine::before,.heroart .streaks::before,.half::after,.champ .rays){will-change:auto}
+:root[data-lite=on] .heroart.away{display:none}
+:root[data-lite=on] .heroart :is(.aura,.sparks,.streaks,.shine){display:none}
+:root[data-lite=on] .heroart .float{animation:none}
+:root[data-lite=on] .heroart .tilt{transform:none;transition:none}
+:root[data-lite=on] .heroart img{filter:none}
+:root[data-lite=on] .heroart .layer{transition-duration:.4s}
+:root[data-lite=on] :is(.shelf,.summary,.mastershelf) .half::after,
+:root[data-lite=on] .shelf :is(.packlink,.tile):is(:hover,:focus-visible,:focus-within) .half::after{animation:none;opacity:0}
+:root[data-lite=on] .packlink .booster{filter:none;transition:transform .2s}
+:root[data-lite=on] :is(a,label).packlink:is(:hover,:focus-visible) .booster{filter:none}
+:root[data-lite=on] .sk{animation:none;background:#ffffff14}
+:root[data-lite=on] :is(.roundgo .glow.ready,.fab.forging .grid,.rstart .speed i){animation:none}
+:root[data-lite=on] .champ .rays{animation:raysin 1.2s .55s ease-out forwards}
+:root[data-lite=on] .mdicon .glyph{filter:none}
+.mdicon[aria-pressed=true]{color:var(--hl)}
+.liteoffer{position:fixed;right:18px;bottom:18px;z-index:60;max-width:320px;padding:14px 16px;background:#0d0b1df2;color:#fff;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hl) 55%,transparent),0 10px 30px #000a;
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+.liteoffer p{margin:0 0 10px;font-size:.92rem;line-height:1.4}
+.liteoffer div{display:flex;gap:8px}
