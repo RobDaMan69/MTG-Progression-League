@@ -157,6 +157,13 @@ a.packlink:focus-visible{outline:0}
 .packname{font:700 .9rem/1.25 var(--font-menu),sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .packmeta{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .packmeta b{color:#fff;font-weight:700}
+.packslot{position:relative;display:grid}
+.tiledel{position:absolute;top:8px;right:10px;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;cursor:pointer;color:#fff;
+  background:#140a10d9;box-shadow:inset 0 0 0 1px #ffffff2e;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));
+  opacity:0;transition:opacity .2s,background .2s}
+.packslot:hover .tiledel,.packslot:focus-within .tiledel{opacity:1}
+.tiledel:hover,.tiledel:focus-visible{background:#b3202a;outline:0}
+@media (hover:none){.tiledel{opacity:1}}
 .newtile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:250px;margin:6px 4px 10px;cursor:pointer;color:#ffffffb0;
   font:700 .82rem var(--font-menu),sans-serif;letter-spacing:.16em;text-transform:uppercase;background:#ffffff06;border:0;
   box-shadow:inset 0 0 0 1px #ffffff1f;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));transition:background .2s,color .2s,box-shadow .2s}

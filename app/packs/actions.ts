@@ -39,7 +39,8 @@ export async function deletePackType(id: string): Promise<Result> {
   const s = await supabaseServer();
   const { data, error } = await s.from('pack_types').delete().eq('id', id).select('id');
   if (error || !data?.length) return { ok: false, error: friendly(error ?? { message: 'permission denied' }) };
-  revalidatePath('/packs');
+  // Its places in cases go with it (on delete cascade), so case pages refresh too.
+  revalidatePath('/packs', 'layout');
   return { ok: true };
 }
 

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { freshPack, WORKSHOP_COUNT_COOKIE, type Pack } from '@/lib/packs';
 import { parseBackup } from '@/lib/backup';
 import { downloadBackup } from '@/lib/download';
-import { exportMyPacks, savePackType } from '@/app/packs/actions';
+import { deletePackType, exportMyPacks, savePackType } from '@/app/packs/actions';
 import { BROWSER_KEY } from './PackWorkshop';
 import PackTile from './PackTile';
 
@@ -13,6 +13,7 @@ export default function PackLibrary({ packs, browserCount = 0 }: { packs: Pack[]
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [browserPacks, setBrowserPacks] = useState<Pack[]>([]);
+  const [gone, setGone] = useState<Set<string>>(new Set());
   // From the workshop's cookie, read on the server, so the banner is there from the first paint.
   const [showBrowser, setShowBrowser] = useState(browserCount > 0);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -49,6 +50,25 @@ export default function PackLibrary({ packs, browserCount = 0 }: { packs: Pack[]
     return done === incoming.length;
   };
 
+  const remove = async (p: Pack) => {
+    if (!confirm(`Delete “${p.name}”? It also leaves your cases, and leagues that haven’t started lose it.`)) return;
+    setGone((g) => new Set(g).add(p.id!));
+    const r = await deletePackType(p.id!);
+    if (r.ok) {
+      setMsg(`Deleted “${p.name}”.`);
+      router.refresh();
+    } else {
+      setGone((g) => {
+        const n = new Set(g);
+        n.delete(p.id!);
+        return n;
+      });
+      setMsg(`Could not delete “${p.name}”: ${r.error}`);
+    }
+  };
+
+  const shown = packs.filter((p) => !gone.has(p.id!));
+
   const newPack = async () => {
     setBusy(true);
     const r = await savePackType(null, freshPack());
@@ -62,7 +82,7 @@ export default function PackLibrary({ packs, browserCount = 0 }: { packs: Pack[]
   return (
     <section>
       <h2>
-        Your packs<span className="side">{packs.length}</span>
+        Your packs<span className="side">{shown.length}</span>
       </h2>
       {showBrowser && (
         <div className="banner">
@@ -88,8 +108,15 @@ export default function PackLibrary({ packs, browserCount = 0 }: { packs: Pack[]
           </span>
           New pack
         </button>
-        {packs.map((p) => (
-          <PackTile key={p.id} pack={p} href={`/packs/${p.id}`} title={`Edit ${p.name}`} />
+        {shown.map((p) => (
+          <div key={p.id} className="packslot">
+            <PackTile pack={p} href={`/packs/${p.id}`} title={`Edit ${p.name}`} />
+            <button className="raw tiledel" onClick={() => remove(p)} title={`Delete ${p.name}`} aria-label={`Delete ${p.name}`}>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
+                <path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h1.5v-8H10zm3.5 0v8H15v-8h-1.5z" fill="currentColor" />
+              </svg>
+            </button>
+          </div>
         ))}
       </div>
       <div className="toolstrip">
