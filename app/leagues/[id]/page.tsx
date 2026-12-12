@@ -1,7 +1,8 @@
 import { headers } from 'next/headers';
 import { myId, supabaseServer } from '@/lib/supabase/server';
 import Link from 'next/link';
-import { getLeague, getLeaguePacks, getPendingInvites, getRoundProgress } from '@/lib/leagueData';
+import { getChampion, getLeague, getLeaguePacks, getPendingInvites, getRoundProgress } from '@/lib/leagueData';
+import Champion from '@/components/Champion';
 import Avatar from '@/components/Avatar';
 import { CancelInvite } from '@/components/Invites';
 import { packsForRound, settingsProblems } from '@/lib/settings';
@@ -87,10 +88,12 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
   let hero: { kicker: string; big: string; sub?: React.ReactNode; ctas?: React.ReactNode };
   if (league.status === 'complete') {
     const w = league.winners.map((u) => names.get(u) ?? 'Player');
+    const champ = await getChampion(id);
     hero = {
       kicker: 'League complete',
       big: w.length ? `${w.join(' & ')} ${w.length > 1 ? 'share the win' : 'wins'}` : 'No winner',
       sub: `First to ${s.winsToWin} wins.`,
+      ctas: champ ? <Champion leagueId={id} data={champ} me={league.me} replay /> : undefined,
     };
   } else if (league.inSetup) {
     hero = {

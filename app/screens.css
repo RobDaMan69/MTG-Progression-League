@@ -594,3 +594,43 @@ details.rounds[open]>summary{margin-bottom:8px}
 .decks details[open] summary::before{content:"–"}
 .decks summary .muted{font-size:.85rem}
 @media(max-width:600px){.stats.record4{grid-template-columns:repeat(2,minmax(0,1fr))}.mlist.hist li{grid-template-columns:56px minmax(0,1fr)}.mlist.hist .res{grid-column:2}}
+
+/* ---------- The league's end: the champion ---------- */
+.overlay.champ{display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#0d1230f7,#020309fc 70%)}
+.champ .sweep{position:fixed;left:50%;top:38%;height:2px;width:100vw;margin-top:-1px;background:linear-gradient(90deg,transparent,#fff 30%,#fff 70%,transparent);
+  box-shadow:0 0 14px 3px #f5c84c;transform:translateX(-50%) scaleX(0);animation:slice .55s cubic-bezier(.7,0,.2,1) forwards,slicefade .5s .7s forwards;pointer-events:none}
+.champ .rays{position:fixed;left:50%;top:38%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;pointer-events:none;opacity:0;
+  background:repeating-conic-gradient(from 0deg,#f5c84c1c 0 4deg,transparent 4deg 14deg);
+  -webkit-mask:radial-gradient(circle,#000 0,#0008 22%,transparent 55%);mask:radial-gradient(circle,#000 0,#0008 22%,transparent 55%);
+  animation:raysin 1.2s .55s ease-out forwards,raysturn 90s linear infinite;will-change:transform}
+.cstage{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 16px 40px;text-align:center;max-width:100vw}
+.crest{display:flex;gap:22px;justify-content:center;margin-bottom:10px;animation:crestin .9s .6s cubic-bezier(.2,.9,.25,1.15) both}
+.cav{position:relative;display:block;filter:drop-shadow(0 0 26px #f5c84c88)}
+.cav::after{content:"";position:absolute;inset:-7px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);z-index:-1;
+  background:linear-gradient(160deg,#fff3c2,#f5c84c 40%,#c8792b)}
+.cav .avatar,.cav .avatar-fallback{display:block}
+.ckick{font:700 .9rem var(--font-menu),sans-serif;letter-spacing:.42em;text-transform:uppercase;color:#f5c84c;animation:fadeup .5s 1.05s both}
+.cname{margin:0;padding:0;border:0;font:700 clamp(2.4rem,7vw,5rem)/1 var(--font-menu),sans-serif;text-transform:uppercase;letter-spacing:.03em;white-space:normal;overflow:visible;
+  background:linear-gradient(180deg,#fff 25%,#ffe08a 60%,#f59e2b);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 24px #f5a62b66);animation:numin .8s 1.15s cubic-bezier(.2,.9,.2,1) both}
+.cname::after,.cname::before{display:none!important}
+.crec{display:flex;gap:.25em;align-items:baseline;font:700 1.6rem var(--font-menu),sans-serif;font-variant-numeric:tabular-nums;color:#fff;animation:fadeup .5s 1.4s both}
+.crec i{font-style:normal;color:var(--dim)}
+.cpulls{display:flex;justify-content:center;margin-top:22px;padding:0 20px}
+.cfan{display:block;margin:0 -14px;transform-origin:50% 120%}
+.cfan img{display:block;width:min(150px,22vw);aspect-ratio:488/680;border-radius:5%;box-shadow:0 12px 30px #000c;animation:fanin .6s cubic-bezier(.2,.9,.25,1.1) both}
+.cfan img.mythic{box-shadow:0 12px 30px #000c,0 0 22px #ff8a3d88}
+.cfan img.rare{box-shadow:0 12px 30px #000c,0 0 16px #f5c84c66}
+.champ .hint{margin-top:18px;animation:fadeup .5s 2.4s both}
+.overlay.champ.out{animation:champout .42s ease-in forwards}
+@keyframes raysin{to{opacity:1}}
+@keyframes raysturn{to{transform:rotate(360deg)}}
+@keyframes crestin{from{opacity:0;transform:translateY(40px) scale(.6)}to{opacity:1;transform:none}}
+@keyframes fanin{from{opacity:0;transform:translateY(60px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes champout{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  .champ *,.champ *::before,.champ *::after{animation:none!important}
+  .champ .sweep{display:none}
+  .champ .rays{opacity:1}
+}
+@media(max-width:600px){.cpulls{padding:0}.cfan{margin:0 -14px}.cfan img{width:21vw}}

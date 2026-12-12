@@ -9,7 +9,7 @@ export function sounds() {
   try {
     ctx = new AudioContext();
   } catch {
-    return { resume() {}, scan() {}, chime() {}, sweep() {}, arrive() {}, charge() {}, slash() {}, shimmer() {} };
+    return { resume() {}, scan() {}, chime() {}, sweep() {}, arrive() {}, charge() {}, slash() {}, shimmer() {}, fanfare() {} };
   }
   const c = ctx;
   const out = c.createDynamicsCompressor();
@@ -89,6 +89,20 @@ export function sounds() {
     shimmer(mythic = false) {
       const base = mythic ? [1319, 1760, 2349] : [1175, 1568];
       base.forEach((f, i) => tone(f, i * 0.06, 0.9, 'sine', 0.05));
+    },
+    /** The league's end: a rising brassy arpeggio that lands on a wide major chord, with sparkle on top. */
+    fanfare() {
+      [262, 330, 392].forEach((f, i) => {
+        tone(f, i * 0.14, 0.32, 'sawtooth', 0.05, undefined, 0.02);
+        tone(f * 2, i * 0.14, 0.32, 'square', 0.012, undefined, 0.02);
+      });
+      tone(65, 0.42, 3.2, 'sine', 0.24, undefined, 0.05);
+      [262, 392, 523, 659, 784, 1047].forEach((f, i) => {
+        tone(f, 0.42 + i * 0.03, 3.2, 'sawtooth', 0.028, undefined, 0.12);
+        tone(f * 1.006, 0.42 + i * 0.03, 3.2, 'sawtooth', 0.022, undefined, 0.12);
+      });
+      whoosh(0.4, 0.8, 0.1);
+      [2093, 2637, 3136, 4186].forEach((f, i) => tone(f, 0.9 + i * 0.1, 1.2, 'sine', 0.035));
     },
     /** A wide synth chord swelling in under the new round's title. */
     arrive() {

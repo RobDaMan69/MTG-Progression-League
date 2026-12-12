@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
-import { getLeague } from '@/lib/leagueData';
+import { getChampion, getLeague } from '@/lib/leagueData';
+import Champion from '@/components/Champion';
 import LeagueTabs from '@/components/LeagueTabs';
 import { requireProfile } from '@/lib/profile';
 import { myId, supabaseServer } from '@/lib/supabase/server';
@@ -26,6 +27,7 @@ export default async function LeagueLayout({ children, params }: { children: Rea
     db.from('crafts').select('round').eq('league_id', id).eq('user_id', me ?? '').is('card_name', null),
   ]);
   if (!league) notFound();
+  const champ = league.status === 'complete' ? await getChampion(id) : null;
   const active = league.status === 'active' && !!league.round;
   let rewards = { packs: 0, reasons: [] as string[], crafts: 0 };
   if (active) {
@@ -45,6 +47,7 @@ export default async function LeagueLayout({ children, params }: { children: Rea
         active={active}
         rewards={rewards}
       />
+      {champ && <Champion leagueId={id} data={champ} me={league.me} />}
       <ScreenHead
         kicker={
           <>

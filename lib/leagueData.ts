@@ -304,3 +304,39 @@ export const getCases = cache(async (): Promise<PackCase[]> => {
       .map((p: any) => p.pack_type_id as string),
   }));
 });
+
+/**
+ * A finished league's champion(s) for the finale: picture, name and record,
+ * and the first winner's best pulls (mythics, then rares; five at most).
+ * Pulls the visitor can't see (the league's privacy setting) are just left out.
+ */
+export const getChampion = cache(async (leagueId: string) => {
+  const league = await getLeague(leagueId);
+  if (!league || league.status !== 'complete' || !league.winners.length) return null;
+  const db = await supabaseServer();
+  const first = league.winners[0];
+  const [{ data: rows }, { data: pulls }] = await Promise.all([
+    db.rpc('standings', { p_league: leagueId }),
+    db
+      .from('pulls')
+      .select('card_name, rarity, cards(img)')
+      .eq('league_id', leagueId)
+      .eq('user_id', first)
+      .in('rarity', ['mythic', 'rare'])
+      .order('rarity', { ascending: true }) // 'mythic' sorts before 'rare'
+      .limit(40),
+  ]);
+  const rec = new Map(((rows ?? []) as any[]).map((r) => [r.user_id as string, r]));
+  const seen = new Set<string>();
+  const best = ((pulls ?? []) as any[])
+    .map((p) => ({ name: p.card_name as string, rarity: p.rarity as string, img: (Array.isArray(p.cards) ? p.cards[0] : p.cards)?.img as string }))
+    .filter((c) => c.img && !seen.has(c.name) && seen.add(c.name))
+    .slice(0, 5);
+  return {
+    winners: league.winners.map((id) => {
+      const p = league.players.find((x) => x.id === id);
+      return { id, name: p?.name ?? 'Player', avatar: p?.avatar ?? null, wins: rec.get(id)?.wins ?? 0, losses: rec.get(id)?.losses ?? 0 };
+    }),
+    pulls: best,
+  };
+});
