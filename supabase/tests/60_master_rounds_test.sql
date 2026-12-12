@@ -47,6 +47,7 @@ select test.ok((select string_agg(card_name, ',' order by card_name) from league
   = 'A-C,A-R,K-C,L-C,L-R', 'league master pack: only the league''s cards');
 select test.ok((select name || size || (odds -> 'rare' ->> 'g') from league_packs where id = test.mv('LM')) = 'Master Pack11', 'master pack from the league settings');
 select test.ok((select source_id is null and position = 0 from league_packs where id = test.mv('LM')), 'made by the league, shown first');
+select test.ok((select odds -> 'upgrade' = '{"chance":10,"rare":70,"mythic":30}' from league_packs where id = test.mv('LM')), 'master pack upgrade odds');
 select test.ok((select count(*) from league_packs where league_id = test.mv('league')) = 4, 'three packs and the master');
 select test.ok((select allowed from round_progress(test.mv('league')) where user_id = auth.uid()) = 5, '2 master + 3 packs');
 
@@ -75,3 +76,32 @@ select test.as_user('dave');
 select test.ok((select count(*) from unlocked_packs(test.mv('league'), '00000000-0000-0000-0000-00000000000c', 1)) = 0, 'unlocks are private');
 reset role;
 select 'master round tests passed';
+
+-- The roller's upgrades: 10 cards = 6 commons, 3 uncommons, 1 guaranteed rare;
+-- each common or uncommon slot has 10% to be a rare (70%) or mythic (30%).
+reset role;
+create temp table _rolls as
+  with pool as (
+    select array_agg(r order by n) rars from (
+      select n, case when n <= 400 then 'common' when n <= 700 then 'uncommon' when n <= 900 then 'rare' else 'mythic' end r
+        from generate_series(1, 1000) n) x)
+  select t, (select array_agg(pool.rars[i]) from unnest(roll_indexes(pool.rars, 10,
+           '{"common":{"g":6,"w":70},"uncommon":{"g":3,"w":20},"rare":{"g":1,"w":8},"mythic":{"g":0,"w":2},
+             "upgrade":{"chance":10,"rare":70,"mythic":30}}')) i) got
+    from pool, generate_series(1, 3000) t;
+select test.ok((select bool_and(array_length(got, 1) = 10) from _rolls), 'always 10 cards');
+select test.ok((select bool_and((select count(*) from unnest(got) x where x in ('rare', 'mythic')) >= 1) from _rolls), 'always a rare or better');
+select test.ok((select bool_and((select count(*) from unnest(got) x where x = 'common') <= 6
+                            and (select count(*) from unnest(got) x where x = 'uncommon') <= 3) from _rolls), 'commons and uncommons only lose slots');
+create temp table _up as
+  select (select count(*) from _rolls, unnest(got) x where x in ('rare', 'mythic')) - (select count(*) from _rolls) as upgraded,
+         (select count(*) from _rolls, unnest(got) x where x = 'mythic') as mythics,
+         (select count(*) * 9 from _rolls) as slots;
+select test.ok((select upgraded::numeric / slots between 0.085 and 0.115 from _up), 'about 10% of slots upgraded');
+select test.ok((select mythics::numeric / upgraded between 0.25 and 0.35 from _up), 'about 30% of upgrades are mythic');
+-- Without upgrade odds nothing changes.
+select test.ok((select bool_and(x = 'common') from unnest((select array_agg(r) from (select 'common'::text r from generate_series(1, 6)) y)) x), 'sanity');
+select test.ok((with pool as (select array['common','common','common','rare','mythic'] rars)
+  select (select array_agg(pool.rars[i] order by pool.rars[i]) from unnest(roll_indexes(pool.rars, 3, '{"common":{"g":3,"w":0},"uncommon":{"g":0,"w":0},"rare":{"g":0,"w":0},"mythic":{"g":0,"w":0}}')) i)
+    = array['common','common','common'] from pool), 'no upgrade odds: rolls as before');
+select 'upgrade tests passed';

@@ -36,7 +36,7 @@ export function parsePack(p: any, where = 'Pack'): Pack {
     size: Math.floor(p.size),
     odds: Object.fromEntries(
       RARITIES.map((r) => [r, { g: Math.floor(p.odds[r].g), w: p.odds[r].w }]),
-    ) as Pack['odds'],
+    ) as unknown as Pack['odds'],
     cards,
   };
   if (p.cover && typeof p.cover.art === 'string')

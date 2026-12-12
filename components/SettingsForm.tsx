@@ -147,7 +147,11 @@ export default function SettingsForm({
                 <Num label="Cards per Master Pack" value={s.masterSize} range={LIMITS.masterSize} onChange={(n) => set({ masterSize: n })} />{' '}
                 cards, including at least{' '}
                 <Num label="Guaranteed rares per Master Pack" value={s.masterRares} range={LIMITS.masterRares} onChange={(n) => set({ masterRares: n })} />{' '}
-                rare(s).
+                rare(s). The rest are commons and up to 3 uncommons, and each of those has a{' '}
+                <Num label="Upgrade chance (%)" value={s.masterUpgrade} range={LIMITS.percent} onChange={(n) => set({ masterUpgrade: n })} />
+                % chance to be a rare or mythic instead (
+                <Num label="Mythic share of upgrades (%)" value={s.masterMythic} range={LIMITS.percent} onChange={(n) => set({ masterMythic: n })} />
+                % mythic, the rest rare).
               </p>
               <p className="muted">
                 The league makes its Master Pack when it starts: one copy of every card from the packs on the Packs tab.

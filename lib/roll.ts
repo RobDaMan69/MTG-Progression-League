@@ -6,6 +6,10 @@ import { RARITIES, type Odds, type Rarity } from './packs';
  * 1. For each rarity (common → mythic), draw its guaranteed count first.
  * 2. Fill the remaining slots: pick a rarity in proportion to the weights,
  *    then a random card of that rarity.
+ * Upgrades (odds.upgrade, optional): each common or uncommon slot, guaranteed or
+ * not, first has `chance` % to become a rare or mythic slot (by the rare : mythic
+ * weights, skipping one with no cards left; with neither left it stays as it was).
+ *
  * 3. No card appears twice. A rarity with no cards left (or weight 0) is
  *    skipped and the odds renormalize across the others.
  *
@@ -28,17 +32,27 @@ export function rollPack<T extends { rarity: Rarity }>(
     out.push(list.splice(i, 1)[0]);
   };
   const weight = (r: Rarity) => Math.max(0, odds[r]?.w ?? 0);
+  const up = odds.upgrade;
+  /** A common or uncommon slot may turn into a rare or mythic one. */
+  const slot = (r: Rarity): Rarity => {
+    if (!up || (r !== 'common' && r !== 'uncommon') || !(rng() * 100 < up.chance)) return r;
+    const uw = { rare: Math.max(0, up.rare), mythic: Math.max(0, up.mythic) };
+    const live = (['rare', 'mythic'] as const).filter((x) => pool[x].length && uw[x] > 0);
+    if (!live.length) return r;
+    let x = rng() * live.reduce((s, k) => s + uw[k], 0);
+    return live.find((k) => (x -= uw[k]) < 0) ?? live[live.length - 1];
+  };
 
   for (const r of RARITIES) {
     const g = Math.max(0, Math.floor(odds[r]?.g ?? 0));
-    for (let i = 0; i < g && pool[r].length && out.length < size; i++) take(r);
+    for (let i = 0; i < g && pool[r].length && out.length < size; i++) take(slot(r));
   }
 
   while (out.length < size) {
     const live = RARITIES.filter((r) => pool[r].length && weight(r) > 0);
     if (!live.length) break;
     let x = rng() * live.reduce((s, r) => s + weight(r), 0);
-    take(live.find((r) => (x -= weight(r)) < 0) ?? live[live.length - 1]);
+    take(slot(live.find((r) => (x -= weight(r)) < 0) ?? live[live.length - 1]));
   }
   return out;
 }

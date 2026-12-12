@@ -196,6 +196,10 @@ Then open http://localhost:3000.
 - `supabase/migrations/0025_card_cache_batch.sql`: `save_card_cache(jsonb)` saves looked-up card data for many
   cards in one call (`lib/cardCache.ts`, 500 per call). Starting a league no longer waits for Scryfall: the card
   types for its packs are looked up in the background (`after()`).
+- `supabase/migrations/0026_master_pack_upgrades.sql`: league Master Packs are 10 cards (6 common, 3 uncommon,
+  1 guaranteed rare) and each common or uncommon slot has a 10% chance to be a rare (70%) or mythic (30%) instead.
+  The roller (`roll_indexes`, and `lib/roll.ts`) supports optional `odds.upgrade = {chance, rare, mythic}`;
+  packs without it roll as before. Leagues already running keep their Master Pack's odds.
 
 ## Keeping it fast
 

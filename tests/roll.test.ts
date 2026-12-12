@@ -19,7 +19,7 @@ const make = (counts: Partial<Record<Rarity, number>>) =>
   );
 
 const odds = (o: Partial<Record<Rarity, [number, number]>>): Odds =>
-  Object.fromEntries(RARITIES.map((r) => [r, { g: o[r]?.[0] ?? 0, w: o[r]?.[1] ?? 0 }])) as Odds;
+  Object.fromEntries(RARITIES.map((r) => [r, { g: o[r]?.[0] ?? 0, w: o[r]?.[1] ?? 0 }])) as unknown as Odds;
 
 const DEFAULT = odds({ common: [10, 70], uncommon: [3, 20], rare: [1, 8], mythic: [0, 2] });
 const count = (cards: { rarity: Rarity }[], r: Rarity) => cards.filter((c) => c.rarity === r).length;
@@ -113,5 +113,50 @@ describe('rollPack', () => {
     const pool = make({ common: 5, rare: 5 });
     expect(rollPack(pool, 4, DEFAULT, () => 0.9999999999)).toHaveLength(4);
     expect(rollPack(pool, 4, DEFAULT, () => 0)).toHaveLength(4);
+  });
+
+  describe('Master Pack upgrades', () => {
+    const MASTER: Odds = {
+      ...odds({ common: [6, 70], uncommon: [3, 20], rare: [1, 8], mythic: [0, 2] }),
+      upgrade: { chance: 10, rare: 70, mythic: 30 },
+    };
+    const pool = make({ common: 400, uncommon: 300, rare: 200, mythic: 100 });
+
+    it('keeps 10 cards and the guaranteed rare, and upgrades about 10% of the other slots', () => {
+      const rng = seeded(7);
+      let slots = 0;
+      let upgraded = 0;
+      let mythics = 0;
+      const N = 4000;
+      for (let n = 0; n < N; n++) {
+        const out = rollPack(pool, 10, MASTER, rng);
+        expect(out).toHaveLength(10);
+        const high = count(out, 'rare') + count(out, 'mythic');
+        expect(high).toBeGreaterThanOrEqual(1);
+        expect(count(out, 'common')).toBeLessThanOrEqual(6);
+        expect(count(out, 'uncommon')).toBeLessThanOrEqual(3);
+        slots += 9;
+        upgraded += high - 1;
+        mythics += count(out, 'mythic');
+      }
+      expect(upgraded / slots).toBeGreaterThan(0.09);
+      expect(upgraded / slots).toBeLessThan(0.11);
+      // Every mythic comes from an upgrade (the guaranteed slot is a rare): 30% of upgrades.
+      expect(mythics / upgraded).toBeGreaterThan(0.26);
+      expect(mythics / upgraded).toBeLessThan(0.34);
+    });
+
+    it('keeps the slot as it was when no rares or mythics are left', () => {
+      const out = rollPack(make({ common: 20, uncommon: 10 }), 9, { ...MASTER, upgrade: { chance: 100, rare: 70, mythic: 30 } }, seeded(3));
+      expect(out).toHaveLength(9);
+      expect(count(out, 'common')).toBe(6);
+    });
+
+    it('does nothing without upgrade odds', () => {
+      const a = rollPack(pool, 10, odds({ common: [6, 0], uncommon: [3, 0], rare: [1, 0] }), seeded(5));
+      expect(count(a, 'common')).toBe(6);
+      expect(count(a, 'uncommon')).toBe(3);
+      expect(count(a, 'rare')).toBe(1);
+    });
   });
 });

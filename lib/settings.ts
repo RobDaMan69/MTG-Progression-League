@@ -16,6 +16,10 @@ export interface LeagueSettings {
    *  cards per pack, and how many of them are guaranteed rares. */
   masterSize: number;
   masterRares: number;
+  /** Each common or uncommon slot of a Master Pack has masterUpgrade % to be a rare or mythic
+   *  instead; masterMythic % of those are mythics. */
+  masterUpgrade: number;
+  masterMythic: number;
   /** Which packs are available is stored separately (league_pack_types).
    *  'any': choose any available pack types. 'limited': at most maxPerPackType of each per round. */
   packChoice: 'any' | 'limited';
@@ -44,6 +48,8 @@ export const DEFAULT_SETTINGS: LeagueSettings = {
   masterPacks: 3,
   masterSize: 10,
   masterRares: 1,
+  masterUpgrade: 10,
+  masterMythic: 30,
   packChoice: 'any',
   maxPerPackType: 2,
   winsToWin: 10,
@@ -72,6 +78,7 @@ export const LIMITS = {
   masterPacks: [1, 10],
   masterSize: [1, 30],
   masterRares: [1, 5],
+  percent: [0, 100],
   perType: [1, 50],
 } as const;
 
@@ -109,6 +116,8 @@ export function normalizeSettings(raw: unknown): LeagueSettings {
     masterPacks: int(s.masterPacks, LIMITS.masterPacks, d.masterPacks),
     masterSize: int(s.masterSize, LIMITS.masterSize, d.masterSize),
     masterRares: int(s.masterRares, LIMITS.masterRares, d.masterRares),
+    masterUpgrade: int(s.masterUpgrade, LIMITS.percent, d.masterUpgrade),
+    masterMythic: int(s.masterMythic, LIMITS.percent, d.masterMythic),
     packChoice: pick(s.packChoice, CHOICES.packChoice, d.packChoice),
     maxPerPackType: int(s.maxPerPackType, LIMITS.perType, d.maxPerPackType),
     winsToWin: int(s.winsToWin, LIMITS.wins, d.winsToWin),

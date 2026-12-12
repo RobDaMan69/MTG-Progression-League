@@ -40,7 +40,8 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ openingMode: 'free' }).openingMode).toBe('free');
     expect(normalizeSettings({ openingMode: 'master', masterPacks: 0 })).toMatchObject({ openingMode: 'master', masterPacks: 1 });
     expect(normalizeSettings({ rewards: { unbeatenPacks: 9, winlessCrafts: 0 } }).rewards).toEqual({ unbeatenPacks: 5, winlessCrafts: 0 });
-    expect(normalizeSettings({})).toMatchObject({ masterSize: 10, masterRares: 1 });
+    expect(normalizeSettings({})).toMatchObject({ masterSize: 10, masterRares: 1, masterUpgrade: 10, masterMythic: 30 });
+    expect(normalizeSettings({ masterUpgrade: 150, masterMythic: -5 })).toMatchObject({ masterUpgrade: 100, masterMythic: 0 });
     expect(normalizeSettings({ masterSize: 99, masterRares: 0 })).toMatchObject({ masterSize: 30, masterRares: 1 });
     expect(settingsProblems(normalizeSettings({ masterSize: 2, masterRares: 3 }))).toContain('A Master Pack can’t guarantee more rares than it has cards.');
   });
