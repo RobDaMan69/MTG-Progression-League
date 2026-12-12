@@ -74,3 +74,66 @@ export const moxfieldList = (cards: Card[]) =>
     .sort((a, b) => RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity) || a.name.localeCompare(b.name))
     .map((c) => `1 ${c.name} #${capitalize(c.rarity)}`)
     .join('\n');
+
+/** One line of an imported list: the card's name and, if the list says, its rarity. */
+export interface ListEntry {
+  name: string;
+  rarity: Card['rarity'] | null;
+  line: string;
+}
+
+const RARITY_WORD: Record<string, Card['rarity']> = {
+  common: 'common', commons: 'common', c: 'common',
+  uncommon: 'uncommon', uncommons: 'uncommon', u: 'uncommon',
+  rare: 'rare', rares: 'rare', r: 'rare',
+  mythic: 'mythic', mythics: 'mythic', 'mythic rare': 'mythic', 'mythic rares': 'mythic', m: 'mythic',
+};
+// Long words only for headers, so a card can't be mistaken for one.
+const rarityOf = (s: string, short = false) => {
+  const w = s.toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const r = RARITY_WORD[w];
+  return r && (short || w.length > 1) ? r : null;
+};
+
+/**
+ * Reads a card list as Moxfield exports it (or a plain list of names):
+ * "1 Lightning Bolt (LEA) 161 *F* #Common #!Burn". The quantity, set, number
+ * and foil marks are dropped; a tag naming a rarity (#Common, #Uncommon, #Rare,
+ * #Mythic, with or without Moxfield's "!" for global tags) sets the card's
+ * rarity. A header line naming a rarity ("Rare", "// Rares", "Mythic (4)")
+ * gives the cards under it that rarity, unless their own tag says otherwise.
+ * Other headers ("Sideboard", "Commander (1)") end that. Each card once.
+ */
+export function parseCardList(text: string): ListEntry[] {
+  const out: ListEntry[] = [];
+  const seen = new Set<string>();
+  let section: Card['rarity'] | null = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    // Headers: "// Rare", "Rares (12)", "SIDEBOARD:", "Commander".
+    const head = line.replace(/^\/\/\s*/, '').replace(/\s*\(\d+\)\s*$/, '').replace(/:$/, '').trim();
+    const headRarity = rarityOf(head);
+    if (headRarity || line.startsWith('//') || /:$/.test(line) || /^(deck|sideboard|maybeboard|commanders?|companions?|considering|tokens?|main(board)?)$/i.test(head)) {
+      section = headRarity;
+      continue;
+    }
+    const hash = line.search(/\s#/);
+    let body = hash < 0 ? line : line.slice(0, hash);
+    const tags = hash < 0 ? [] : line.slice(hash).split(/\s#/).map((t) => t.replace(/^#?!?/, '').trim()).filter(Boolean);
+    let rarity: Card['rarity'] | null = null;
+    for (const t of tags) {
+      rarity = rarityOf(t, true) ?? rarityOf(t.split(' ')[0], true);
+      if (rarity) break;
+    }
+    body = body
+      .replace(/^\d+\s*x?\s+/i, '') // "1 " or "1x "
+      .replace(/\s+\*[A-Z]+\*/g, '') // *F*, *E*
+      .replace(/\s+\([A-Za-z0-9]{2,6}\)(\s+[A-Za-z0-9★-]+)?\s*$/, '') // (SET) 123
+      .trim();
+    if (!body || seen.has(body.toLowerCase())) continue;
+    seen.add(body.toLowerCase());
+    out.push({ name: body, rarity: rarity ?? section, line });
+  }
+  return out;
+}

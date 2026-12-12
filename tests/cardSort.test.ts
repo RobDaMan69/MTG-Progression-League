@@ -62,3 +62,41 @@ describe('Moxfield export', () => {
     );
   });
 });
+
+describe('parseCardList', () => {
+  it('reads Moxfield lines with rarity tags', async () => {
+    const { parseCardList } = await import('../lib/cardSort');
+    const got = parseCardList(
+      [
+        '1 Lightning Bolt (LEA) 161 #Common',
+        '1x Shivan Dragon (LEA) 174 *F* #!Burn #!Rare',
+        '2 Fire // Ice (APC) 128 #mythic rare',
+        '1 Llanowar Elves #U',
+        'Savannah Lions',
+        '1 Lightning Bolt #Rare',
+      ].join('\n'),
+    );
+    expect(got.map(({ name, rarity }) => [name, rarity])).toEqual([
+      ['Lightning Bolt', 'common'],
+      ['Shivan Dragon', 'rare'],
+      ['Fire // Ice', 'mythic'],
+      ['Llanowar Elves', 'uncommon'],
+      ['Savannah Lions', null],
+    ]);
+  });
+  it('uses rarity headers and skips other headers', async () => {
+    const { parseCardList } = await import('../lib/cardSort');
+    const got = parseCardList('// Rares\n1 Shivan Dragon\n1 Serra Angel #Uncommon\nMythic (1)\n1 Sol Ring\nSideboard\n1 Island\n\nCommander (1)\n1 Atraxa, Praetors\' Voice (2XM) 190');
+    expect(got.map(({ name, rarity }) => [name, rarity])).toEqual([
+      ['Shivan Dragon', 'rare'],
+      ['Serra Angel', 'uncommon'],
+      ['Sol Ring', 'mythic'],
+      ['Island', null],
+      ["Atraxa, Praetors' Voice", null],
+    ]);
+  });
+  it('reads back its own Moxfield export', async () => {
+    const { parseCardList } = await import('../lib/cardSort');
+    expect(parseCardList(moxfieldList(cards)).map((e) => e.rarity).sort()).toEqual(cards.map((c) => c.rarity).sort());
+  });
+});

@@ -5,6 +5,7 @@ import {
   SORTS,
   capitalize,
   moxfieldList,
+  parseCardList,
   sortCards,
   type CardFacts,
   type SortKey,
@@ -49,38 +50,62 @@ export default function PackEditor({
       },
     }));
 
-  const importList = async () => {
-    const names = list
-      .split("\n")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const rarity = addAs,
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  /** Adds a pasted or uploaded list (plain names or a Moxfield export with rarity tags). */
+  const importList = async (text = list) => {
+    const entries = parseCardList(text);
+    if (!entries.length) return;
+    const fallback = addAs,
       failed: string[] = [],
-      added: Card[] = [];
+      found: (Card & { tagged: boolean })[] = [];
     setBusy(true);
-    for (const [i, n] of names.entries()) {
-      setStatus(`Looking up ${i + 1} of ${names.length}`);
-      try {
-        const res = await fetch(
-          "/api/scryfall/oldest?name=" + encodeURIComponent(n),
-        );
-        const body = await res.json();
-        if (!res.ok) throw new Error(body.error ?? "error " + res.status);
-        added.push({ name: body.name, img: body.img, rarity });
-      } catch (e: any) {
-        failed.push(`${n} (${e.message})`);
+    let done = 0,
+      next = 0;
+    const worker = async () => {
+      while (next < entries.length) {
+        const e = entries[next++];
+        try {
+          const res = await fetch("/api/scryfall/oldest?name=" + encodeURIComponent(e.name));
+          const body = await res.json();
+          if (!res.ok) throw new Error(body.error ?? "error " + res.status);
+          found.push({ name: body.name, img: body.img, rarity: e.rarity ?? fallback, tagged: !!e.rarity });
+        } catch {
+          failed.push(e.line);
+        }
+        setStatus(`Looking up ${++done} of ${entries.length}`);
       }
-    }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, entries.length) }, worker));
+    // Keep the list's order, not the order the lookups came back in.
+    const order = new Map(entries.map((e, i) => [e.name.toLowerCase(), i]));
+    const rank = (n: string) => order.get(n.toLowerCase()) ?? order.size;
+    found.sort((a, b) => rank(a.name) - rank(b.name));
+    // Counted against the cards as they are now (the update itself may run later).
+    const had = new Map(p.cards.map((c) => [c.name, c.rarity]));
+    const added = found.filter((c) => !had.has(c.name)).length;
+    const changed = found.filter((c) => c.tagged && had.has(c.name) && had.get(c.name) !== c.rarity).length;
     update((x) => {
       const cards = [...x.cards];
-      for (const c of added)
-        if (!cards.some((y) => y.name === c.name)) cards.push(c);
+      for (const { tagged, ...c } of found) {
+        const i = cards.findIndex((y) => y.name === c.name);
+        if (i < 0) cards.push(c);
+        else if (tagged && cards[i].rarity !== c.rarity) cards[i] = { ...cards[i], rarity: c.rarity };
+      }
       return { ...x, cards };
     });
+    const untagged = found.filter((c) => !c.tagged).length;
     setBusy(false);
-    setList(failed.map((f) => f.replace(/ \([^()]*\)$/, "")).join("\n"));
+    setList(failed.join("\n"));
     setStatus(
-      failed.length ? "Could not add: " + failed.join(", ") : "Cards added.",
+      [
+        `Added ${added} card${added === 1 ? "" : "s"}`,
+        changed ? `${changed} rarit${changed === 1 ? "y" : "ies"} updated` : "",
+        untagged ? `${untagged} without a rarity tag added as ${fallback}` : "",
+        failed.length ? `${failed.length} not found (left in the box)` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ") + ".",
     );
   };
 
@@ -271,20 +296,34 @@ export default function PackEditor({
               />
             </div>
             <div className="pe-paste">
-              <h3 className="pe-sub">Paste a list</h3>
+              <h3 className="pe-sub">Import a list</h3>
               <label className="pe-field">
-                <span>Card names, one per line (added as {addAs})</span>
+                <span>Names or a Moxfield export · #Rare-style tags set rarity · untagged: {addAs}</span>
                 <textarea
                   rows={4}
-                  placeholder={"Savannah Lions\nLightning Bolt"}
+                  placeholder={"1 Lightning Bolt #Common\n1 Shivan Dragon #Rare\nSavannah Lions"}
                   value={list}
                   onChange={(e) => setList(e.target.value)}
                 />
               </label>
               <div className="pe-row">
-                <button onClick={importList} disabled={busy || !list.trim()}>
+                <button onClick={() => importList()} disabled={busy || !list.trim()}>
                   Add cards
                 </button>
+                <label className={"button ghost small" + (busy ? " off" : "")}>
+                  Import file
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    accept=".txt,text/plain"
+                    disabled={busy}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (f) await importList(await f.text());
+                      if (fileInput.current) fileInput.current.value = "";
+                    }}
+                  />
+                </label>
                 <span role="status" className="muted">
                   {status}
                 </span>
