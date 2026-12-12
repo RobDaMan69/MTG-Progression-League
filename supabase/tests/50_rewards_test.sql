@@ -95,38 +95,9 @@ select save_deck(test.rv('league'), '[{"name":"Swamp","qty":3}]');
 select lock_my_deck(test.rv('league'));
 select test.must_fail($$select craft_card(test.rv('league'), test.rv('LP'), 'R1')$$, 'deck is locked');
 
--- ------------------------------------------------------------ master pack
+-- ------------------------------------------------------------ no designer master packs
 select test.as_user('alice');
--- A second pack: C1 again (as uncommon here) and a new card.
-insert into r select 'Q', save_pack_type(null, $j${"name":"Second","size":2,
-  "odds":{"common":{"g":0,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}},
-  "cards":[{"name":"C1","img":"https://cards.scryfall.io/c1.jpg","rarity":"uncommon"},
-           {"name":"Z1","img":"https://cards.scryfall.io/z1.jpg","rarity":"rare"}]}$j$);
-insert into r select 'M', create_master_pack();
-select test.ok(create_master_pack() = test.rv('M'), 'only one master pack');
-select test.ok((select name from pack_types where id = test.rv('M')) = 'Master Pack', 'named Master Pack');
-select test.ok((select count(*) = count(distinct card_name) from pack_type_cards where pack_type_id = test.rv('M')), 'one copy each');
-select test.ok((select count(distinct c.card_name) from pack_type_cards c join pack_types t on t.id = c.pack_type_id
-                 where t.owner_id = auth.uid() and not t.is_master)
-             = (select count(*) from pack_type_cards where pack_type_id = test.rv('M')), 'every card from every pack');
-select test.ok((select count(*) from pack_type_cards where pack_type_id = test.rv('M') and card_name in ('C1', 'C2', 'R1', 'M1', 'Z1')) = 5, 'all five');
-select test.ok((select rarity from pack_type_cards where pack_type_id = test.rv('M') and card_name = 'C1') = 'common', 'rarity from the first pack');
--- Adding a card to a pack adds it to the master; its own list can't be edited.
-select save_pack_type(test.rv('Q'), $j${"name":"Second","size":2,
-  "odds":{"common":{"g":0,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}},
-  "cards":[{"name":"C1","img":"https://cards.scryfall.io/c1.jpg","rarity":"uncommon"},
-           {"name":"Z1","img":"https://cards.scryfall.io/z1.jpg","rarity":"rare"},
-           {"name":"Z2","img":"https://cards.scryfall.io/z2.jpg","rarity":"mythic"}]}$j$);
-select test.ok((select count(*) from pack_type_cards where pack_type_id = test.rv('M') and card_name = 'Z2') = 1, 'new card added');
-select save_pack_type(test.rv('M'), '{"name":"Everything","size":10,"odds":{"common":{"g":5,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}},"cards":[]}');
-select test.ok((select name || size from pack_types where id = test.rv('M')) = 'Everything10', 'master settings editable');
-select test.ok((select count(*) from pack_type_cards where pack_type_id = test.rv('M')) >= 6, 'master cards kept');
--- Deleting a pack takes away cards only it had.
-delete from pack_types where id = test.rv('Q');
-select test.ok((select count(*) from pack_type_cards where pack_type_id = test.rv('M') and card_name in ('Z1', 'Z2')) = 0, 'deleted pack''s cards gone');
-select test.ok((select count(*) from pack_type_cards where pack_type_id = test.rv('M') and card_name = 'C1') = 1, 'shared card kept');
--- Bob can't see it.
-select test.as_user('bob');
-select test.ok((select count(*) from pack_types where id = test.rv('M')) = 0, 'master pack private');
+select test.must_fail($$select create_master_pack()$$, 'does not exist');
+select test.must_fail($$insert into pack_types (name, size, odds, is_master) values ('M', 1, '{"common":{"g":0,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}}', true)$$, 'no_designer_master');
 reset role;
 select 'reward tests passed';

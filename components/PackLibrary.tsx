@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { freshPack, WORKSHOP_COUNT_COOKIE, type Pack } from '@/lib/packs';
 import { parseBackup } from '@/lib/backup';
 import { downloadBackup } from '@/lib/download';
-import { createMasterPack, savePackType } from '@/app/packs/actions';
+import { exportMyPacks, savePackType } from '@/app/packs/actions';
 import { BROWSER_KEY } from './PackWorkshop';
 import PackWrapper from './PackWrapper';
 
@@ -67,8 +67,7 @@ export default function PackLibrary({ packs, browserCount = 0 }: { packs: Pack[]
           <Link key={p.id} href={`/packs/${p.id}`} className="packlink" title={`Edit ${p.name}`}>
             <PackWrapper pack={p} />
             <span className="muted">
-              {p.master ? 'Every card from your packs · ' : ''}
-              {p.size} per pack · {p.cards.length} cards
+              {p.size} per pack · {p.count ?? p.cards.length} cards
             </span>
           </Link>
         ))}
@@ -77,24 +76,7 @@ export default function PackLibrary({ packs, browserCount = 0 }: { packs: Pack[]
       <p>
         <button onClick={newPack} disabled={busy}>
           New pack
-        </button>{' '}
-        {packs.length > 0 && !packs.some((p) => p.master) && (
-          <button
-            disabled={busy}
-            title="A pack with one copy of every card from all your packs, kept up to date"
-            onClick={async () => {
-              setBusy(true);
-              const r = await createMasterPack();
-              if (r.ok) router.push(`/packs/${r.id}`);
-              else {
-                setMsg(r.error);
-                setBusy(false);
-              }
-            }}
-          >
-            Make a Master Pack
-          </button>
-        )}
+        </button>
       </p>
       {showBrowser && (
         <p>
@@ -110,7 +92,20 @@ export default function PackLibrary({ packs, browserCount = 0 }: { packs: Pack[]
         </p>
       )}
       <p>
-        <button onClick={() => downloadBackup(packs)} disabled={!packs.length}>
+        <button
+          disabled={busy || !packs.length}
+          onClick={async () => {
+            setBusy(true);
+            setMsg('Preparing the backup…');
+            try {
+              downloadBackup(await exportMyPacks());
+              setMsg('');
+            } catch {
+              setMsg('Could not make the backup. Try again.');
+            }
+            setBusy(false);
+          }}
+        >
           Download all as a backup
         </button>{' '}
         <label>

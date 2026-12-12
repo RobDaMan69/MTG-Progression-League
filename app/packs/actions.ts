@@ -5,6 +5,8 @@ import { parsePack } from '@/lib/backup';
 import { friendly, type Result } from '@/lib/errors';
 import { fillCardArt, fillCardDetails } from '@/lib/cardCache';
 import { after } from 'next/server';
+import { getMyPacksFull } from '@/lib/leagueData';
+import type { Pack } from '@/lib/packs';
 
 const uuid = (x: unknown): x is string => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x);
 
@@ -38,11 +40,7 @@ export async function deletePackType(id: string): Promise<Result> {
   return { ok: true };
 }
 
-/** Make your Master Pack (every card from all your packs), or open the one you have. */
-export async function createMasterPack(): Promise<Result<{ id: string }>> {
-  const s = await supabaseServer();
-  const { data, error } = await s.rpc('create_master_pack');
-  if (error) return { ok: false, error: friendly(error) };
-  revalidatePath('/packs');
-  return { ok: true, id: data as string };
+/** All your packs with their cards, for a backup file. */
+export async function exportMyPacks(): Promise<Pack[]> {
+  return getMyPacksFull();
 }

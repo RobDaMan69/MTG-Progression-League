@@ -18,7 +18,7 @@ export default async function OpenPage({ params }: { params: Promise<{ id: strin
   const db = await supabaseServer();
   const masterMode = league.settings.openingMode === 'master';
   const [packs, progress, { data: mine }, { data: crafts }, { data: bonus }, { data: unlocks }] = await Promise.all([
-    getLeaguePacks(id, true),
+    getLeaguePacks(id, true, { cards: true }),
     getRoundProgress(id),
     db.from('opened_packs').select('league_pack_id').eq('league_id', id).eq('user_id', league.me).eq('round', round),
     // Missing table (migration 0010 not run yet) just means no crafts.

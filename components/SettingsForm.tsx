@@ -142,9 +142,15 @@ export default function SettingsForm({
                 Master Pack(s) each round. Each rare or mythic they pull unlocks every pack that card is in. Then they open the
                 packs below, in any mix of unlocked packs.
               </p>
+              <p>
+                Each Master Pack has{' '}
+                <Num label="Cards per Master Pack" value={s.masterSize} range={LIMITS.masterSize} onChange={(n) => set({ masterSize: n })} />{' '}
+                cards, including at least{' '}
+                <Num label="Guaranteed rares per Master Pack" value={s.masterRares} range={LIMITS.masterRares} onChange={(n) => set({ masterRares: n })} />{' '}
+                rare(s).
+              </p>
               <p className="muted">
-                Add your Master Pack on the Packs tab, and give it at least 1 guaranteed rare (or mythic) in its odds. In this
-                league it holds one copy of every card from the league’s other packs.
+                The league makes its Master Pack when it starts: one copy of every card from the packs on the Packs tab.
               </p>
             </>
           )}

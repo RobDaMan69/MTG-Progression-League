@@ -52,13 +52,11 @@ reset role;
 update site_config set default_packs_owner = '00000000-0000-0000-0000-00000000000b';
 set role authenticated;
 select test.as_user('bob');
-select create_master_pack();
 select save_pack_type(null, '{"name":"Guarded","size":1,"odds":{"common":{"g":1,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}},"cards":[{"name":"Zz Guard Card","img":"https://cards.scryfall.io/normal/front/a/b/ab000000-0000-0000-0000-00000000000f.jpg","rarity":"rare"}]}');
-select test.ok((select count(*) from pack_type_cards c join pack_types p on p.id = c.pack_type_id where p.owner_id = auth.uid() and p.is_master and c.card_name = 'Zz Guard Card') = 1,
-  'owner can still save, and their Master Pack follows');
+select test.ok((select count(*) from pack_type_cards c join pack_types p on p.id = c.pack_type_id where p.owner_id = auth.uid() and c.card_name = 'Zz Guard Card') = 1,
+  'owner can still save');
 
 select test.as_user('carol');
-select test.must_fail($$select sync_master_pack('00000000-0000-0000-0000-00000000000b')$$, 'only update your own');
 delete from pack_type_cards where card_name = 'Zz Guard Card';
 delete from pack_types where name = 'Guarded';
 select test.ok((select count(*) from default_packs() where name = 'Guarded') = 1, 'others can''t delete default packs');

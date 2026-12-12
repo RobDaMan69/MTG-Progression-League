@@ -6,7 +6,7 @@
 -- Aggro has 15 uncommons: "Kari Zev, Perfect Pitch" isn't a real card name, so it was left out).
 -- Card images are each card's oldest paper printing (no gold borders), as the site does it.
 -- Packs get the site's default size and odds (15 cards: 10 common, 3 uncommon, 1 rare guaranteed),
--- and the art of their first mythic as cover. Afterwards the owner's Master Pack is brought up to date.
+-- and the art of their first mythic as cover.
 --
 -- Data, per pack: n = name, a/w = cover art and artist, c = cards as [name, rarity, image path].
 do $do$
@@ -34,7 +34,7 @@ begin
 
   pos := coalesce((select max(position) from public.pack_types where owner_id = owner), 0);
   for p in select * from jsonb_array_elements(data) loop
-    if exists (select 1 from public.pack_types where owner_id = owner and name = p ->> 'n' and not is_master) then
+    if exists (select 1 from public.pack_types where owner_id = owner and name = p ->> 'n') then
       skipped := skipped || (p ->> 'n');
       continue;
     end if;
@@ -52,6 +52,5 @@ begin
     added := added + 1;
   end loop;
 
-  perform public.sync_master_pack(owner);
   raise notice 'Added % packs. Skipped (already there): %', added, skipped;
 end $do$;

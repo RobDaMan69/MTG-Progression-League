@@ -10,37 +10,29 @@ select test.ok((select count(*) from random_art()) = 1, 'random art');
 select test.ok((select art like 'https://cards.scryfall.io/%' from random_art()), 'scryfall art');
 reset role;
 
--- Home art comes from the featured Master Pack (the one with the most cards by default), all of it.
+-- Home art: every card of the featured pack if one is set, else of the default packs. One list, no row limit.
 reset role;
-select test.ok((select count(*) from home_art_pool()) =
-  (select count(distinct c.name) from pack_type_cards ptc join cards c on c.name = ptc.card_name
-    where (c.art is not null or c.img ~ '^https://cards\.scryfall\.io/normal/front/.*\.jpg') and ptc.pack_type_id = (
-      select pt.id from pack_types pt join pack_type_cards x on x.pack_type_id = pt.id
-       where pt.is_master group by pt.id, pt.created_at order by count(*) desc, pt.created_at limit 1)),
-  'home art: every card of the biggest master pack');
-update site_config set home_pack = (select id from pack_types where is_master order by created_at desc limit 1);
-select test.ok((select count(*) from home_art_pool()) =
-  (select count(distinct c.name) from pack_type_cards ptc join cards c on c.name = ptc.card_name
-    where (c.art is not null or c.img ~ '^https://cards\.scryfall\.io/normal/front/.*\.jpg') and ptc.pack_type_id = (select home_pack from site_config)),
-  'site_config.home_pack overrides');
-update site_config set home_pack = null;
+insert into cards (name, img) select 'Zz Art ' || g, 'https://cards.scryfall.io/normal/front/a/b/ab000000-0000-0000-0000-' || lpad(g::text, 12, '0') || '.jpg'
+  from generate_series(1, 1200) g;
+insert into pack_types (owner_id, name, size, odds)
+  values ('00000000-0000-0000-0000-00000000000d', 'Zz Big', 15, '{"common":{"g":0,"w":1},"uncommon":{"g":0,"w":1},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}}');
+insert into pack_type_cards (pack_type_id, card_name, rarity, position)
+  select (select id from pack_types where name = 'Zz Big'), 'Zz Art ' || g, 'common', g from generate_series(1, 1200) g;
+update site_config set home_pack = null, default_packs_owner = '00000000-0000-0000-0000-00000000000d';
+select test.ok(jsonb_array_length(home_art()) = (select count(distinct ptc.card_name) from pack_type_cards ptc join pack_types pt on pt.id = ptc.pack_type_id
+   join cards c on c.name = ptc.card_name
+  where pt.owner_id = '00000000-0000-0000-0000-00000000000d' and (c.art is not null or c.img ~ '^https://cards\.scryfall\.io/normal/front/.*\.jpg')),
+  'home art: every card of the default packs');
+select test.ok(jsonb_array_length(home_art()) >= 1200, 'more than 1000 cards');
+select test.ok((select x ->> 'art' from jsonb_array_elements(home_art()) x where x ->> 'name' = 'Zz Art 7')
+  = 'https://cards.scryfall.io/art_crop/front/a/b/ab000000-0000-0000-0000-000000000007.jpg', 'art crop worked out from the card image');
+update site_config set home_pack = (select id from pack_types where name = 'Zz Big');
+select test.ok(jsonb_array_length(home_art()) = 1200, 'site_config.home_pack overrides');
+select test.ok((select count(*) from home_art_pool()) = 1200, 'old function gives the same list');
 set role anon;
-select test.ok((select count(*) from home_art_pool()) >= 0, 'visitors can load home art');
+select test.ok(jsonb_array_length(home_art()) = 1200, 'visitors can load home art');
 reset role;
-
--- Cards cached without art still show on the home screen: art crop from the image address.
-reset role;
-insert into cards (name, img) values ('Zz Test Art', 'https://cards.scryfall.io/normal/front/a/b/ab000000-0000-0000-0000-000000000000.jpg?1');
-insert into pack_type_cards (pack_type_id, card_name, rarity)
-  select home_pack, 'Zz Test Art', 'common' from site_config where home_pack is not null
-  union all
-  select (select pt.id from pack_types pt join pack_type_cards x on x.pack_type_id = pt.id where pt.is_master
-           group by pt.id, pt.created_at order by count(*) desc, pt.created_at limit 1), 'Zz Test Art', 'common'
-   where (select home_pack from site_config) is null
-     and exists (select 1 from pack_types where is_master);
-select test.ok(not exists (select 1 from pack_types where is_master) or
-  (select art from home_art_pool() where name = 'Zz Test Art') = 'https://cards.scryfall.io/art_crop/front/a/b/ab000000-0000-0000-0000-000000000000.jpg?1',
-  'art crop worked out from the card image');
-delete from pack_type_cards where card_name = 'Zz Test Art';
-delete from cards where name = 'Zz Test Art';
+update site_config set home_pack = null, default_packs_owner = null;
+delete from pack_types where name = 'Zz Big';
+delete from cards where name like 'Zz Art %';
 

@@ -28,7 +28,7 @@ export function describeSettings(s: LeagueSettings, packTypes: { name: string }[
     `${s.minPlayers} to ${s.maxPlayers} players.`,
     ...(s.openingMode === 'master'
       ? [
-          `Each round starts with ${plural(s.masterPacks, 'Master Pack')}. Every rare or mythic you pull from them unlocks the packs that card is in; your other packs that round can be any mix of unlocked packs.`,
+          `Each round starts with ${plural(s.masterPacks, 'Master Pack')} (${s.masterSize} cards, at least ${plural(s.masterRares, 'rare')}; one copy of every card from the league’s packs). Every rare or mythic you pull from them unlocks the packs that card is in; your other packs that round can be any mix of unlocked packs.`,
           'Other packs: ' + packs.charAt(0).toLowerCase() + packs.slice(1),
         ]
       : [packs]),

@@ -24,7 +24,9 @@ export interface Pack {
   cover?: Cover;
   odds: Odds;
   cards: Card[];
-  /** The Master Pack: its cards are every card from the owner's other packs, kept up to date. */
+  /** Number of cards in the list, when the list itself wasn't loaded (cards is then empty). */
+  count?: number;
+  /** A league's Master Pack: one copy of every card from the league's other packs. */
   master?: boolean;
 }
 

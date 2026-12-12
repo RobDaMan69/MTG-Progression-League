@@ -2,7 +2,7 @@ import { requireProfile } from '@/lib/profile';
 import { supabaseServer } from '@/lib/supabase/server';
 import { after } from 'next/server';
 import { fillCardArt } from '@/lib/cardCache';
-import type { FeaturedArt } from '@/lib/prefs';
+import { loadHomeArt } from '@/lib/homeArt';
 
 /**
  * The home screen. The menu column and the featured card art (components/HomeArt,
@@ -16,8 +16,8 @@ export default async function Home() {
     // (The client is made now: request data like cookies can't be read inside after() in a page.)
     const db = await supabaseServer();
     after(async () => {
-      const { data } = await db.rpc('home_art_pool');
-      const unnamed = ((data ?? []) as FeaturedArt[]).filter((c) => c.art && !c.artist).map((c) => c.name);
+      const { pool } = await loadHomeArt(db);
+      const unnamed = pool.filter((c) => c.art && !c.artist).map((c) => c.name).slice(0, 300);
       if (unnamed.length) await fillCardArt(unnamed, db);
     });
   }

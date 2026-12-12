@@ -31,8 +31,7 @@ export default async function PacksPage() {
               <Link key={p.id} href={`/packs/${p.id}`} className="packlink" title={`See ${p.name}`}>
                 <PackWrapper pack={p} />
                 <span className="muted">
-                  {p.master ? 'Every card from these packs · ' : ''}
-                  {p.size} per pack · {p.cards.length} cards
+                  {p.size} per pack · {p.count ?? p.cards.length} cards
                 </span>
               </Link>
             ))}

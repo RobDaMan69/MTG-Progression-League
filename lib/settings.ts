@@ -12,6 +12,10 @@ export interface LeagueSettings {
    *  their rares and mythics unlock which packs the player can open for the rest of the round (packsByRound). */
   openingMode: 'free' | 'master';
   masterPacks: number;
+  /** The league's Master Pack, made when the league starts from one copy of every card in its packs:
+   *  cards per pack, and how many of them are guaranteed rares. */
+  masterSize: number;
+  masterRares: number;
   /** Which packs are available is stored separately (league_pack_types).
    *  'any': choose any available pack types. 'limited': at most maxPerPackType of each per round. */
   packChoice: 'any' | 'limited';
@@ -38,6 +42,8 @@ export const DEFAULT_SETTINGS: LeagueSettings = {
   packsByRound: [4],
   openingMode: 'master',
   masterPacks: 4,
+  masterSize: 15,
+  masterRares: 1,
   packChoice: 'any',
   maxPerPackType: 2,
   winsToWin: 10,
@@ -64,6 +70,8 @@ export const LIMITS = {
   catchUpPacks: [1, 10],
   rewards: [0, 5],
   masterPacks: [1, 10],
+  masterSize: [1, 30],
+  masterRares: [1, 5],
   perType: [1, 50],
 } as const;
 
@@ -99,6 +107,8 @@ export function normalizeSettings(raw: unknown): LeagueSettings {
     packsByRound: packs.length ? packs : [...d.packsByRound],
     openingMode: pick(s.openingMode, CHOICES.openingMode, d.openingMode),
     masterPacks: int(s.masterPacks, LIMITS.masterPacks, d.masterPacks),
+    masterSize: int(s.masterSize, LIMITS.masterSize, d.masterSize),
+    masterRares: int(s.masterRares, LIMITS.masterRares, d.masterRares),
     packChoice: pick(s.packChoice, CHOICES.packChoice, d.packChoice),
     maxPerPackType: int(s.maxPerPackType, LIMITS.perType, d.maxPerPackType),
     winsToWin: int(s.winsToWin, LIMITS.wins, d.winsToWin),
@@ -130,6 +140,8 @@ export function settingsProblems(s: LeagueSettings, playersJoined = 0): string[]
     out.push(`${playersJoined} players have already joined, so the maximum can’t be lower than that.`);
   if (s.opponentsPerRound > s.maxPlayers - 1)
     out.push(`With at most ${s.maxPlayers} players, each player can face at most ${s.maxPlayers - 1} opponents per round.`);
+  if (s.openingMode === 'master' && s.masterRares > s.masterSize)
+    out.push('A Master Pack can’t guarantee more rares than it has cards.');
   if (s.packsByRound[0] < 1 && s.openingMode === 'free') out.push('Players need to open at least one pack in round 1.');
   return out;
 }

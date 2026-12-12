@@ -10,12 +10,16 @@ export default function PackView({ pack: p, note, hidden }: { pack: Pack; note?:
         <PackWrapper pack={p} />
       </div>
       <p style={{ textAlign: 'center' }}>
-        {p.size} cards per pack{hidden ? '' : `, drawn from ${p.cards.length} cards`}
+        {p.size} cards per pack{hidden ? '' : `, drawn from ${p.count ?? p.cards.length} cards`}
         {note ? ` · ${note}` : ''}
       </p>
       {hidden ? (
         <p className="muted" style={{ textAlign: 'center' }}>
           🔒 {hidden}
+        </p>
+      ) : p.master ? (
+        <p className="muted" style={{ textAlign: 'center' }}>
+          One copy of every card from the league’s other packs.
         </p>
       ) : (
       <details>

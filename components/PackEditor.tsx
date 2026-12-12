@@ -250,14 +250,6 @@ export default function PackEditor({
           </p>
         )}
 
-        {p.master ? (
-          <p className="pe-note">
-            This is your <strong>Master Pack</strong>: one copy of every card from all
-            your other packs. It updates by itself when you change those packs. A card
-            in more than one pack gets its rarity from the pack you made first. You can
-            change its name, size, odds and art.
-          </p>
-        ) : (
           <div className="pe-add">
             <div className="pe-search">
               <h3 className="pe-sub">Search</h3>
@@ -299,16 +291,12 @@ export default function PackEditor({
               </div>
             </div>
           </div>
-        )}
 
         {p.cards.length ? (
           <div className="grid pe-cards">
             {shown.map((c) => (
               <div key={c.name} className="pe-card">
                 <img src={c.img} alt={c.name} loading="lazy" decoding="async" />
-                {p.master ? (
-                  <span className={"pe-rar " + c.rarity}>{capitalize(c.rarity)}</span>
-                ) : (
                   <div className="pe-tile">
                     <select
                       aria-label={"Rarity of " + c.name}
@@ -342,7 +330,6 @@ export default function PackEditor({
                       ✕
                     </button>
                   </div>
-                )}
               </div>
             ))}
           </div>

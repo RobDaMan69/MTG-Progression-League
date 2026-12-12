@@ -11,11 +11,13 @@ export default function LeaguePackPicker({
   myPacks,
   defaultPacks = [],
   chosen,
+  masterMode = false,
 }: {
   leagueId: string;
   myPacks: Pack[];
   defaultPacks?: Pack[];
   chosen: string[];
+  masterMode?: boolean;
 }) {
   const [on, setOn] = useState(new Set(chosen));
   const [msg, setMsg] = useState('');
@@ -44,7 +46,7 @@ export default function LeaguePackPicker({
         <input type="checkbox" checked={on.has(p.id!)} onChange={(e) => toggle(p.id!, e.target.checked)} /> {p.name}
       </span>
       <span className="muted">
-        {p.size} per pack · {p.cards.length} cards · <Link href={`/packs/${p.id}`}>{mine ? 'edit' : 'see cards'}</Link>
+        {p.size} per pack · {p.count ?? p.cards.length} cards · <Link href={`/packs/${p.id}`}>{mine ? 'edit' : 'see cards'}</Link>
       </span>
     </label>
   );
@@ -59,6 +61,12 @@ export default function LeaguePackPicker({
             {msg}
           </span>
         </p>
+        {masterMode && (
+          <p className="muted">
+            This league starts each round with Master Packs. When it starts, it makes its own Master Pack: one copy of every
+            card from the packs you tick here.
+          </p>
+        )}
         {defaultPacks.length > 0 && <h2>Your packs</h2>}
         {myPacks.length ? (
           <div className="grid">{myPacks.map((p) => tile(p, true))}</div>

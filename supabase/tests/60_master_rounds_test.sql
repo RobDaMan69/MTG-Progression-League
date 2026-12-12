@@ -23,7 +23,6 @@ insert into mr select 'control', save_pack_type(null, $j${"name":"Control","size
 select save_pack_type(null, $j${"name":"Unused","size":1,
   "odds":{"common":{"g":0,"w":0},"uncommon":{"g":0,"w":0},"rare":{"g":1,"w":1},"mythic":{"g":0,"w":0}},
   "cards":[{"name":"U-R","img":"https://cards.scryfall.io/ur.jpg","rarity":"rare"}]}$j$);
-insert into mr select 'master', create_master_pack();
 
 with x as (insert into leagues (name, settings) values ('Master test',
   '{"minPlayers":2,"maxPlayers":4,"openingMode":"master","masterPacks":2,"packsByRound":[3],"minDeckSize":3,
@@ -36,13 +35,9 @@ select test.as_user('dave');
 select join_league((select invite_code from inv6));
 select test.as_user('carol');
 
--- Start checks.
-select test.must_fail($$select start_league(test.mv('league'))$$, 'add your Master Pack');
-insert into league_pack_types (league_id, pack_type_id) values (test.mv('league'), test.mv('master'));
-select save_pack_type(test.mv('master'), '{"name":"Master Pack","size":2,"odds":{"common":{"g":2,"w":1},"uncommon":{"g":0,"w":0},"rare":{"g":0,"w":1},"mythic":{"g":0,"w":1}},"cards":[]}');
-select test.must_fail($$select start_league(test.mv('league'))$$, 'guarantee at least 1 rare or mythic');
--- Size 1, one guaranteed rare: every Master Pack gives exactly one rare.
-select save_pack_type(test.mv('master'), '{"name":"Master Pack","size":1,"odds":{"common":{"g":0,"w":1},"uncommon":{"g":0,"w":0},"rare":{"g":1,"w":1},"mythic":{"g":0,"w":0}},"cards":[]}');
+-- The league makes its own Master Pack: size 1, one guaranteed rare, so every
+-- Master Pack gives exactly one rare.
+update leagues set settings = settings || '{"masterSize":1,"masterRares":1}' where id = test.mv('league');
 select start_league(test.mv('league'));
 insert into mr select 'LM', id from league_packs where league_id = test.mv('league') and is_master;
 insert into mr select 'LL', id from league_packs where league_id = test.mv('league') and name = 'Lands';
@@ -50,6 +45,9 @@ insert into mr select 'LA', id from league_packs where league_id = test.mv('leag
 insert into mr select 'LK', id from league_packs where league_id = test.mv('league') and name = 'Control';
 select test.ok((select string_agg(card_name, ',' order by card_name) from league_pack_cards where league_pack_id = test.mv('LM'))
   = 'A-C,A-R,K-C,L-C,L-R', 'league master pack: only the league''s cards');
+select test.ok((select name || size || (odds -> 'rare' ->> 'g') from league_packs where id = test.mv('LM')) = 'Master Pack11', 'master pack from the league settings');
+select test.ok((select source_id is null and position = 0 from league_packs where id = test.mv('LM')), 'made by the league, shown first');
+select test.ok((select count(*) from league_packs where league_id = test.mv('league')) = 4, 'three packs and the master');
 select test.ok((select allowed from round_progress(test.mv('league')) where user_id = auth.uid()) = 5, '2 master + 3 packs');
 
 -- Master Packs first.

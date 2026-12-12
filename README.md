@@ -181,6 +181,12 @@ Then open http://localhost:3000.
 
 - `supabase/imports/`: one-off data imports, run by hand in the SQL Editor (not migrations).
   `2026-12-pack-lists.sql` adds the 54 packs from Pack_Lists.zip to the site owner's collection; safe to re-run.
+- `supabase/migrations/0022_league_master_packs.sql`: **Master Packs only exist in leagues.** Designers' Master
+  Packs are deleted (running leagues keep their own copy) and saving a pack no longer rebuilds one.
+  `start_league()` in Master Pack mode makes the league's Master Pack: one copy of every card from the packs the
+  league launched with, `masterSize` cards with `masterRares` guaranteed rares (league settings, default 15 and 1),
+  cover art from its first mythic. `home_art()` returns the home screen's art pool as one jsonb list (the default
+  packs' cards, or `site_config.home_pack`'s), so the API's 1000-row limit no longer cuts it to 1000 cards.
 
 ## Keeping it fast
 
@@ -196,6 +202,9 @@ Then open http://localhost:3000.
 - No layout shift after loading: anything the browser remembers that changes the layout is also put in a cookie
   so the server can render it right the first time (`msd_…` for a closed Master Pack summary, `wsp` for how many
   workshop packs this browser holds). Card images reserve their space with `aspect-ratio`.
+- Pack lists (Packs page, league pack picker, league overview and settings) load each pack's card count, not its
+  cards (`getMyPacks`, `getDefaultPacks`, `getLeaguePacks` in `lib/leagueData.ts`). Card lists load only where
+  they're shown, a page of 1000 rows at a time; "Download all as a backup" fetches them when clicked.
 - Links are `next/link` (prefetched when they scroll into view); pages that navigate after a save prefetch where
   they're going (`router.prefetch`). Long image grids load lazily.
 - Scryfall lookups that only matter later (artist credits) run with `after()`, once the response has gone.

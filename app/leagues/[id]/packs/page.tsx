@@ -8,13 +8,13 @@ export default async function LeaguePacksPage({ params }: { params: Promise<{ id
   const league = (await getLeague(id))!;
   const picking = league.isCreator && league.inSetup;
   const [packs, mine, defaults] = await Promise.all([
-    getLeaguePacks(id, !league.inSetup),
+    getLeaguePacks(id, !league.inSetup, { cards: !picking }),
     picking ? getMyPacks() : [],
     picking ? getDefaultPacks() : [],
   ]);
 
   if (picking) {
-    return <LeaguePackPicker leagueId={id} myPacks={mine} defaultPacks={defaults} chosen={packs.map((p) => p.id!)} />;
+    return <LeaguePackPicker leagueId={id} myPacks={mine} defaultPacks={defaults} chosen={packs.map((p) => p.id!)} masterMode={league.settings.openingMode === 'master'} />;
   }
 
   // Master Pack rounds: players only see the cards of packs they've unlocked this round.
