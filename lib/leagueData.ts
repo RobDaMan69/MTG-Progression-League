@@ -64,6 +64,11 @@ const PACK_FIELDS = `${SUMMARY_FIELDS}, pack_type_cards(card_name, rarity, posit
 const PAGE = 1000;
 const one = (x: any) => (Array.isArray(x) ? x[0] : x);
 
+const MASTER_COVER = {
+  art: 'https://cards.scryfall.io/art_crop/front/b/0/b0faa7f2-b547-42c4-a810-839da50dadfe.jpg?1783948669',
+  artist: 'Christopher Rush',
+};
+
 type CardRow = { pack: string; card_name: string; rarity: string; position: number; cards: unknown };
 
 function toPack(t: any, cards?: CardRow[]): Pack {
@@ -75,7 +80,13 @@ function toPack(t: any, cards?: CardRow[]): Pack {
     name: t.name,
     size: t.size,
     odds: t.odds as Odds,
-    ...(t.cover_art ? { cover: { art: t.cover_art, artist: t.cover_artist ?? '' } } : {}),
+    // A Master Pack's cover is always Black Lotus, even in leagues started
+    // before that was the stored default.
+    ...(t.is_master
+      ? { cover: MASTER_COVER }
+      : t.cover_art
+        ? { cover: { art: t.cover_art, artist: t.cover_artist ?? '' } }
+        : {}),
     ...(t.colors ? { colors: t.colors } : {}),
     cards: (list ?? [])
       .slice()
