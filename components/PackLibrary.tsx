@@ -1,4 +1,5 @@
 'use client';
+import { ask } from '@/lib/ask';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { freshPack, WORKSHOP_COUNT_COOKIE, type Pack } from '@/lib/packs';
@@ -51,7 +52,7 @@ export default function PackLibrary({ packs, browserCount = 0 }: { packs: Pack[]
   };
 
   const remove = async (p: Pack) => {
-    if (!confirm(`Delete “${p.name}”? It also leaves your cases, and leagues that haven’t started lose it.`)) return;
+    if (!(await ask({ title: `Delete “${p.name}”?`, body: 'It also leaves your cases, and leagues that haven’t started lose it.', ok: 'Delete', danger: true }))) return;
     setGone((g) => new Set(g).add(p.id!));
     const r = await deletePackType(p.id!);
     if (r.ok) {

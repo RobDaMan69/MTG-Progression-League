@@ -5,6 +5,7 @@ import LeagueTabs from '@/components/LeagueTabs';
 import { requireProfile } from '@/lib/profile';
 import { myId, supabaseServer } from '@/lib/supabase/server';
 import RoundAnnouncer from '@/components/RoundAnnouncer';
+import OverviewRewards from '@/components/OverviewRewards';
 import StartNextRound from '@/components/StartNextRound';
 import ScreenHead from '@/components/ScreenHead';
 
@@ -61,6 +62,9 @@ export default async function LeagueLayout({ children, params }: { children: Rea
         <LeagueTabs id={id} started={!league.inSetup} done={league.status === 'complete'} />
         {active && league.isCreator && <StartNextRound leagueId={id} round={league.current_round} ready={league.round!.state === 'complete'} />}
       </div>
+      {active && league.round!.state === 'opening' && (rewards.packs > 0 || rewards.crafts > 0) && (
+        <OverviewRewards leagueId={id} rewards={rewards} />
+      )}
       {children}
     </>
   );

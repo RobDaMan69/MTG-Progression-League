@@ -1,4 +1,5 @@
 'use client';
+import { ask } from '@/lib/ask';
 import { useState } from 'react';
 import { startLeague } from '@/app/leagues/actions';
 
@@ -12,7 +13,7 @@ export default function StartLeague({ leagueId, waiting }: { leagueId: string; w
         className="big"
         disabled={busy || waiting.length > 0}
         onClick={async () => {
-          if (!confirm('Start the league now? Settings, players and packs can’t be changed afterwards.')) return;
+          if (!(await ask({ title: 'Start the league?', body: 'Settings, players and packs can’t be changed afterwards.', ok: 'Start' }))) return;
           setBusy(true);
           const r = await startLeague(leagueId);
           if (!r.ok) setMsg(r.error);

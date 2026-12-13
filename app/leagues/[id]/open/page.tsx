@@ -1,11 +1,12 @@
 import { getLeague, getLeaguePacks, getRoundProgress } from '@/lib/leagueData';
 import { myId, supabaseServer } from '@/lib/supabase/server';
-import { packsForRound } from '@/lib/settings';
 import OpenPacks from '@/components/OpenPacks';
 import { cookies } from 'next/headers';
 import CraftPanel from '@/components/CraftPanel';
+import RewardStrip from '@/components/RewardStrip';
+import CraftReady from '@/components/CraftReady';
 
-const REASONS: Record<string, string> = { unbeaten: 'winning every match last round', catch_up: 'being behind the leader' };
+const REASONS: Record<string, string> = { unbeaten: 'You won every match last round.', catch_up: 'A catch-up pack, for being behind the leader.' };
 
 export default async function OpenPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -59,27 +60,58 @@ export default async function OpenPage({ params }: { params: Promise<{ id: strin
   const allowed = me?.allowed ?? 0;
   const perType: Record<string, number> = {};
   for (const o of mine ?? []) perType[o.league_pack_id] = (perType[o.league_pack_id] ?? 0) + 1;
-  const extra = allowed - packsForRound(league.settings, round) - (masterMode ? league.settings.masterPacks : 0);
+  // The bonus row says how many extra packs this round has (they're already in `allowed`).
+  const extra = Math.min(bonus?.packs ?? 0, allowed);
   const reasons: string[] = (bonus?.reasons ?? []).map((r: string) => REASONS[r]).filter(Boolean);
+
+  const packsLeft = Math.max(0, allowed - (mine?.length ?? 0));
+  const craftsLeft = crafts.filter((c) => !c.card_name).length;
+  const crafted = crafts.map((c) => c.card_name).filter(Boolean) as string[];
+  const locked = !!me?.locked;
+  const s = (n: number) => (n === 1 ? '' : 's');
 
   return (
     <>
-      {extra > 0 && (
-        <div className="banner">
-          <span className="tagchip hl">Bonus</span>
-          <span>
-            +{extra} pack{extra === 1 ? '' : 's'} this round{reasons.length ? ` for ${reasons.join(' and ')}` : ''}.
-          </span>
-        </div>
-      )}
-      {(crafts ?? []).length > 0 && (
+      {extra > 0 &&
+        (packsLeft > 0 ? (
+          <RewardStrip
+            kind="pack"
+            title={`+${extra} extra pack${s(extra)}`}
+            text={`${reasons.join(' ') || 'A bonus for this round.'} You open ${allowed} pack${s(allowed)} this round instead of ${allowed - extra}.`}
+          />
+        ) : (
+          <RewardStrip kind="pack" done title={`+${extra} extra pack${s(extra)} opened`} text="Your bonus was part of this round’s packs." />
+        ))}
+      {crafts.length > 0 &&
+        (craftsLeft === 0 ? (
+          <RewardStrip kind="craft" done title={`Crafted: ${crafted.join(', ')}`} text="It’s in your collection." />
+        ) : locked ? (
+          <RewardStrip kind="craft" done title={`${craftsLeft} craft${s(craftsLeft)} not used`} text="Your deck is locked, so crafting is closed for this round." />
+        ) : packsLeft > 0 ? (
+          <RewardStrip
+            kind="craft"
+            title={`${craftsLeft} craft${s(craftsLeft)} coming`}
+            text={`You lost every match last round. Once you’ve opened your ${packsLeft} remaining pack${s(packsLeft)}, pick any rare from the packs you opened. Use it before you lock your deck.`}
+          />
+        ) : (
+          <RewardStrip
+            kind="craft"
+            title={`${craftsLeft} craft${s(craftsLeft)} ready`}
+            text="Pick any rare from the packs you opened this round. Use it before you lock your deck."
+            href="#craft"
+            action="Craft now"
+          />
+        ))}
+      {craftsLeft > 0 && packsLeft === 0 && !locked && <CraftReady leagueId={id} round={round} crafts={craftsLeft} />}
+      {/* Before the packs are opened the strip above says it all. */}
+      {crafts.length > 0 && (packsLeft === 0 || locked) && (
         <CraftPanel
           leagueId={id}
           left={(crafts ?? []).filter((c) => !c.card_name).length}
           crafted={(crafts ?? []).map((c) => c.card_name).filter(Boolean) as string[]}
           openedPacks={packs.filter((p) => perType[p.id!] && !p.master)}
           locked={!!me?.locked}
-          packsLeft={Math.max(0, allowed - (mine?.length ?? 0))}
+          packsLeft={packsLeft}
         />
       )}
       {state === 'building' && <div className="banner">Everyone has opened their packs for round {round}.</div>}
@@ -92,6 +124,7 @@ export default async function OpenPage({ params }: { params: Promise<{ id: strin
           packs={packs}
           opened={mine?.length ?? 0}
           allowed={allowed}
+          bonus={Math.max(0, extra)}
           perType={perType}
           maxPerType={league.settings.packChoice === 'limited' ? league.settings.maxPerPackType : null}
           master={masterMode ? { count: league.settings.masterPacks, unlocked, cards: masterCards } : undefined}

@@ -1,4 +1,5 @@
 'use client';
+import { ask } from '@/lib/ask';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Pack } from '@/lib/packs';
@@ -94,7 +95,7 @@ export default function CaseEditor({
             className="danger small"
             disabled={busy}
             onClick={async () => {
-              if (!confirm(`Delete the case “${saved}”? Its packs stay in your collection.`)) return;
+              if (!(await ask({ title: `Delete the case “${saved}”?`, body: 'The packs in it aren’t deleted.', ok: 'Delete', danger: true }))) return;
               setBusy(true);
               const r = await deleteCase(id);
               if (r.ok) router.push('/packs');

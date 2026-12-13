@@ -20,7 +20,7 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
  * Lives on every league page. The first time a player sees a new round (when
  * they come back, or while they're here: it checks every 20 seconds), a light
  * line slices across the screen and opens into a band announcing the round,
- * with a synth swell; then a pop-up lists any extra packs or crafts.
+ * with a synth swell; then any extra packs or crafts are revealed, big.
  */
 export default function RoundAnnouncer({
   leagueId,
@@ -76,6 +76,14 @@ export default function RoundAnnouncer({
     };
   }, [show]);
 
+  useEffect(() => {
+    if (show !== 'rewards') return;
+    const fx = sounds();
+    fx.resume();
+    fx.arrive();
+    if (!still()) burst(innerWidth / 2, innerHeight / 2, 30);
+  }, [show]);
+
   if (!show || typeof document === 'undefined') return null;
   const next = () => {
     if (show !== 'banner') return setShow(null);
@@ -111,51 +119,40 @@ export default function RoundAnnouncer({
           <div className="hint">Click anywhere to continue</div>
         </div>
       ) : (
-        <div className="modal rewards" onClick={(e) => e.stopPropagation()}>
-          <h2>Your rewards for round {round}</h2>
-          {rewards.packs > 0 && (
-            <div className="reward">
-              <span className="icon" aria-hidden>
-                +{rewards.packs}
-              </span>
-              <span>
-                <strong>
-                  {rewards.packs} extra pack{rewards.packs === 1 ? '' : 's'}
-                </strong>
-                <br />
-                <span className="muted">
+        <div className="rewardreveal" role="document" onClick={(e) => e.stopPropagation()}>
+          <span className="rrkick">Round {round} · Rewards</span>
+          <h2>You earned {rewards.packs > 0 && rewards.crafts > 0 ? 'rewards' : 'a reward'}</h2>
+          <div className="rrtiles">
+            {rewards.packs > 0 && (
+              <div className="rrtile pack">
+                <span className="rrbig">+{rewards.packs}</span>
+                <span className="rrname">Extra pack{rewards.packs === 1 ? '' : 's'}</span>
+                <span className="rrwhy">
                   {rewards.reasons.includes('unbeaten') && 'You won every match last round. '}
-                  {rewards.reasons.includes('catch_up') && 'Catch-up packs, for being behind. '}
-                  They’re added to what you can open this round.
+                  {rewards.reasons.includes('catch_up') && 'Catch-up, for being behind the leader. '}
+                  {rewards.packs === 1 ? 'It’s' : 'They’re'} added to the packs you open this round.
                 </span>
-              </span>
-            </div>
-          )}
-          {rewards.crafts > 0 && (
-            <div className="reward">
-              <span className="icon" aria-hidden>
-                ◆
-              </span>
-              <span>
-                <strong>
-                  {rewards.crafts} craft{rewards.crafts === 1 ? '' : 's'}
-                </strong>
-                <br />
-                <span className="muted">
-                  Tough round! Once you’ve opened all your packs, pick any rare from one of them and it’s yours. Use it
-                  before you lock your deck.
+              </div>
+            )}
+            {rewards.crafts > 0 && (
+              <div className="rrtile craft">
+                <span className="rrbig">◆ {rewards.crafts}</span>
+                <span className="rrname">Craft{rewards.crafts === 1 ? '' : 's'}</span>
+                <span className="rrwhy">
+                  You lost every match last round. Once you’ve opened all your packs, pick any rare from them. Use{' '}
+                  {rewards.crafts === 1 ? 'it' : 'them'} before you lock your deck.
                 </span>
-              </span>
-            </div>
-          )}
-          <p>
-            <Link className="button" href={`/leagues/${leagueId}/open`} onClick={() => setShow(null)}>
-              Go open packs
-            </Link>{' '}
+              </div>
+            )}
+          </div>
+          <div className="rrbtns">
+            <Link className="button" href={`/leagues/${leagueId}/open`} onClick={() => setShow(null)} autoFocus>
+              Open packs
+            </Link>
             <button className="secondary" onClick={() => setShow(null)}>
               Later
             </button>
-          </p>
+          </div>
         </div>
       )}
     </div>,

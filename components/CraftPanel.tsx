@@ -1,4 +1,5 @@
 'use client';
+import { ask } from '@/lib/ask';
 import { useState } from 'react';
 import type { Pack } from '@/lib/packs';
 import { capitalize } from '@/lib/cardSort';
@@ -40,7 +41,7 @@ export default function CraftPanel({
     .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <section>
+    <section id="craft" className="craftpanel">
       <h2 style={{ marginTop: 0 }}>Craft a card</h2>
       <p>
         You lost every match last round, so you can craft{' '}
@@ -81,8 +82,8 @@ export default function CraftPanel({
                 <div className={'tag ' + c.rarity}>{capitalize(c.rarity)}</div>
                 <button
                   disabled={busy}
-                  onClick={() => {
-                    if (!confirm(`Craft ${c.name}? It goes into your collection, and crafts can’t be undone.`)) return;
+                  onClick={async () => {
+                    if (!(await ask({ title: `Craft ${c.name}?`, body: 'It goes into your collection. A craft can’t be undone.', ok: 'Craft' }))) return;
                     setBusy(true);
                     setMsg('');
                     setForging(c);

@@ -411,6 +411,7 @@ a.button.small{padding:6px 16px;font-size:.78rem}
   .packlink .booster,.tile .booster{transform:scale(.68);margin:-41px -26px -39px}
   a.packlink:hover .booster,label.packlink:hover .booster,a.packlink:focus-visible .booster{transform:scale(.7) translateY(-4px)}
   .tile:not(.locked):not(.master) .booster:hover{transform:scale(.7)}
+  .tile.master .booster{margin:0}
   .pickgrid .tick{top:10px;right:10px}
   .newtile{min-height:168px;margin:2px}
   .tabrow{max-width:100%}
@@ -720,3 +721,60 @@ details.rounds[open]>summary{margin-bottom:8px}
 .terms section li+li{margin-top:6px}
 .terms .fcp{padding:10px 14px;border-left:3px solid var(--hl);background:#ffffff08}
 .authsub.small{font-size:.85rem}
+
+/* ------------------------------------------------------------ round rewards */
+.rewardstrip{position:relative;display:flex;align-items:center;gap:16px 20px;flex-wrap:wrap;margin:0 0 16px;padding:16px 20px;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--rc) 26%,#0b1030),#0b1030 70%);
+  box-shadow:inset 4px 0 0 var(--rc),0 0 0 1px color-mix(in srgb,var(--rc) 45%,transparent),0 0 24px color-mix(in srgb,var(--rc) 22%,transparent);
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.rewardstrip.pack{--rc:var(--hl)}
+.rewardstrip.craft{--rc:#c8a2ff}
+.rewardstrip.done{--rc:#ffffff55;opacity:.8}
+.rsicon{flex:none;display:grid;place-items:center;width:56px;height:62px;font:700 1.9rem/1 var(--font-menu),sans-serif;color:#05060e;background:var(--rc);
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.rsbody{flex:1 1 240px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.rskick{font:700 .7rem var(--font-menu),sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--rc)}
+.rstitle{font:700 1.45rem/1.15 var(--font-menu),sans-serif;text-transform:uppercase;letter-spacing:.03em;color:#fff}
+.rstext{color:#ffffffc8}
+.rsgo{flex:none}
+.rewardstrip:not(.done) .rsicon{animation:rspulse 2.4s ease-in-out infinite}
+@keyframes rspulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.craftpanel{scroll-margin-top:16px}
+.bonusnote{color:var(--hl);font-weight:700}
+.pips i.b{background:color-mix(in srgb,var(--hl) 30%,transparent);outline:1px dashed var(--hl);outline-offset:-3px}
+.pips i.b.done{background:var(--hl);outline:0}
+
+/* The big reward reveal: after the round banner, and when a craft is ready */
+.rewardreveal{margin:auto;width:min(720px,100%);text-align:center;color:#fff;animation:rrin .5s cubic-bezier(.2,.9,.3,1.2) both}
+.rrkick{display:block;font:700 .8rem var(--font-menu),sans-serif;letter-spacing:.3em;text-transform:uppercase;color:var(--gold-soft,#f3c969)}
+.rewardreveal h2{font-size:clamp(1.8rem,5vw,3rem);margin:6px 0 22px;text-shadow:0 0 24px color-mix(in srgb,var(--hl) 60%,transparent)}
+.rrtiles{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+.rrtile{--rc:var(--hl);flex:1 1 260px;max-width:340px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px 20px 22px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 22%,#0d1434),#090d22);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rc) 60%,transparent),0 0 40px color-mix(in srgb,var(--rc) 30%,transparent);
+  clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);animation:rrin .55s .15s cubic-bezier(.2,.9,.3,1.2) both}
+.rrtile.craft{--rc:#c8a2ff}
+.rrtile+.rrtile{animation-delay:.3s}
+.rrbig{font:700 clamp(3rem,10vw,4.6rem)/1 var(--font-menu),sans-serif;color:var(--rc);text-shadow:0 0 28px var(--rc)}
+.rrname{font:700 1.25rem var(--font-menu),sans-serif;text-transform:uppercase;letter-spacing:.08em}
+.rrwhy{color:#ffffffc0;font-size:.95rem}
+.rrbtns{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:24px}
+@keyframes rrin{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rewardreveal,.rrtile,.rewardstrip .rsicon{animation:none!important}}
+:root[data-lite=on] .rewardstrip .rsicon{animation:none}
+
+/* The site's confirm box (components/AskHost) */
+.overlay.ask{align-items:center;justify-content:center;z-index:200}
+.askbox{width:min(460px,100%);margin:auto;padding:22px 24px 20px;text-align:left}
+.askbox h2{margin:0 0 8px;font-size:1.25rem}
+.askbox p{margin:0 0 16px;color:#ffffffc8}
+.askbox.danger{box-shadow:inset 0 3px 0 #e0342b,0 20px 60px #000a}
+.asktype{display:flex;flex-direction:column;gap:6px;margin:0 0 16px}
+.asktype input{width:100%}
+.askbtns{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+@media (max-width:560px){
+  .rewardstrip{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 14px;padding:14px 14px 14px 16px}
+  .rsicon{width:42px;height:46px;font-size:1.35rem}
+  .rstitle{font-size:1.15rem}
+  .rsgo{grid-column:1/-1;justify-self:start}
+}

@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { getBasics, getDeck, getLeague, getRoundProgress } from '@/lib/leagueData';
 import { getCollection } from '@/lib/collection';
-import { myId } from '@/lib/supabase/server';
+import { myId, supabaseServer } from '@/lib/supabase/server';
 import { deckSize } from '@/lib/deck';
 import DeckBuilder, { DeckListView } from '@/components/DeckBuilder';
 import CopyDeck from '@/components/CopyDeck';
 import PlayerSwitch from '@/components/PlayerSwitch';
 import DeckVisual from '@/components/DeckVisual';
+import RewardStrip from '@/components/RewardStrip';
 
 export default async function DeckPage({
   params,
@@ -49,9 +50,25 @@ export default async function DeckPage({
   if (isMe && building && !(deck?.round === round && deck.locked)) {
     const progress = league.round.state === 'opening' ? progressAll?.get(league.me) : null;
     const unopened = progress ? progress.allowed - progress.opened : 0;
+    const { data: craftRows } = await (await supabaseServer())
+      .from('crafts')
+      .select('card_name')
+      .eq('league_id', id)
+      .eq('user_id', league.me)
+      .eq('round', round);
+    const craftsLeft = ((craftRows ?? []) as { card_name: string | null }[]).filter((c) => !c.card_name).length;
     return (
       <>
         {switcher}
+        {craftsLeft > 0 && (
+          <RewardStrip
+            kind="craft"
+            title={`${craftsLeft} craft${craftsLeft === 1 ? '' : 's'} to use`}
+            text={unopened > 0 ? 'Open your packs, then pick any rare from them. Use it before you lock your deck.' : 'Pick any rare from the packs you opened this round. Use it before you lock your deck.'}
+            href={`/leagues/${id}/open#craft`}
+            action={unopened > 0 ? 'Open packs' : 'Craft now'}
+          />
+        )}
         {unopened > 0 && (
           <div className="banner">
             {unopened} unopened pack{unopened === 1 ? '' : 's'} this round. <Link href={`/leagues/${id}/open`}>Open them</Link>
@@ -67,6 +84,7 @@ export default async function DeckPage({
           submitted={!!deck && deck.round === round}
           rules={{ minDeckSize: league.settings.minDeckSize, freeBasics: league.settings.freeBasics }}
           unopened={unopened}
+          craftsLeft={craftsLeft}
         />
       </>
     );

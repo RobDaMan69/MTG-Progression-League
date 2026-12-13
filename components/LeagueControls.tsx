@@ -1,4 +1,5 @@
 'use client';
+import { ask } from '@/lib/ask';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { addTestPlayer, deleteLeague, newInviteCode, removePlayer } from '@/app/leagues/actions';
@@ -11,7 +12,7 @@ export function PlayerButton({ leagueId, userId, label }: { leagueId: string; us
       <button
         className="link"
         onClick={async () => {
-          if (!confirm(label === 'Leave league' ? 'Leave this league?' : 'Remove this player from the league?')) return;
+          if (!(await ask(label === 'Leave league' ? { title: 'Leave this league?', ok: 'Leave', danger: true } : { title: 'Remove this player?', body: 'They leave the league.', ok: 'Remove', danger: true }))) return;
           const r = await removePlayer(leagueId, userId);
           if (r && !r.ok) setErr(r.error);
         }}
@@ -100,7 +101,7 @@ export function InviteStrip({
             <button
               className="link"
               onClick={async () => {
-                if (!confirm('Make a new code? The old link and code will stop working.')) return;
+                if (!(await ask({ title: 'Make a new code?', body: 'The old link and code stop working.', ok: 'New code' }))) return;
                 const r = await newInviteCode(leagueId);
                 setMsg(r.ok ? 'New code made.' : r.error);
               }}
@@ -141,13 +142,16 @@ export function LeagueActions({
         <button
           className="danger small"
           onClick={async () => {
-            if (started) {
-              const typed = prompt(
-                `Delete “${name}” for every player? All its rounds, pulls, decks and results go too. This can’t be undone.\n\nType the league’s name to confirm:`,
-              );
-              if (typed === null) return;
-              if (typed.trim() !== name.trim()) return setErr('The name didn’t match, so nothing was deleted.');
-            } else if (!confirm(`Delete “${name}” for everyone? This can’t be undone.`)) return;
+            const yes = await ask({
+              title: `Delete “${name}”?`,
+              body: started
+                ? 'It’s deleted for every player, with all its rounds, pulls, decks and results. This can’t be undone.'
+                : 'It’s deleted for everyone. This can’t be undone.',
+              ok: 'Delete league',
+              danger: true,
+              typeToConfirm: started ? name : undefined,
+            });
+            if (!yes) return;
             const r = await deleteLeague(leagueId);
             if (r && !r.ok) setErr(r.error);
           }}

@@ -9,6 +9,7 @@ import { getMatchHistory } from '@/lib/history';
 import MainMenu from '@/components/MainMenu';
 import HomeArt from '@/components/HomeArt';
 import ImageRetry from '@/components/ImageRetry';
+import AskHost from '@/components/AskHost';
 import Ambient from '@/components/Ambient';
 import Icon from '@/components/Icon';
 import LiteToggle from '@/components/LiteToggle';
@@ -53,6 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </div>
         <Ambient />
         <ImageRetry />
+        <AskHost />
         <HomeArt
           fixed={user ? prefs.art : null}
           legal={

@@ -1,4 +1,5 @@
 'use client';
+import { ask } from '@/lib/ask';
 import { useEffect, useRef, useState } from 'react';
 import { freshPack, WORKSHOP_COUNT_COOKIE, type Pack } from '@/lib/packs';
 import PackEditorSkeleton from './PackEditorSkeleton';
@@ -45,7 +46,7 @@ export default function PackWorkshop({ count = 1 }: { count?: number }) {
     if (!file) return;
     try {
       const d = parseBackup(await file.text());
-      if (!confirm(`Replace your ${packs.length} pack(s) with the ${d.length} in this backup?`)) return;
+      if (!(await ask({ title: 'Restore this backup?', body: `Your ${packs.length} workshop pack${packs.length === 1 ? '' : 's'} will be replaced by the ${d.length} in the backup.`, ok: 'Replace' }))) return;
       setPacks(d);
       setCur(0);
       setStatus(`Restored ${d.length} pack(s).`);
@@ -87,8 +88,8 @@ export default function PackWorkshop({ count = 1 }: { count?: number }) {
             <span className="pe-spacer" />
             <button
               className="danger small"
-              onClick={() => {
-                if (!confirm(`Delete “${p.name}”?`)) return;
+              onClick={async () => {
+                if (!(await ask({ title: `Delete “${p.name}”?`, ok: 'Delete', danger: true }))) return;
                 setPacks((all) => (all.length > 1 ? all.filter((_, i) => i !== at) : [freshPack()]));
                 setCur(0);
               }}

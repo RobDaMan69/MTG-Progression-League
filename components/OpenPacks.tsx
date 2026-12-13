@@ -35,6 +35,7 @@ export default function OpenPacks({
   perType,
   maxPerType,
   master,
+  bonus = 0,
   summaryClosed = false,
 }: {
   leagueId: string;
@@ -45,6 +46,8 @@ export default function OpenPacks({
   perType: Record<string, number>;
   maxPerType: number | null;
   master?: MasterInfo;
+  /** Extra packs this round (rewards), counted in `allowed`. */
+  bonus?: number;
   /** From the summary cookie, read on the server. */
   summaryClosed?: boolean;
 }) {
@@ -178,12 +181,13 @@ export default function OpenPacks({
                 {left}
                 <small>
                   of {allowed} pack{allowed === 1 ? '' : 's'} left
+                  {bonus > 0 && <span className="bonusnote"> · incl. +{bonus} bonus</span>}
                 </small>
               </div>
             </div>
             <div className="pips" aria-hidden>
               {Array.from({ length: allowed }, (_, i) => (
-                <i key={i} className={(master && i < master.count ? 'm' : '') + (i < opened ? ' done' : '')} />
+                <i key={i} className={(master && i < master.count ? 'm' : '') + (i >= allowed - bonus ? ' b' : '') + (i < opened ? ' done' : '')} />
               ))}
             </div>
             {maxPerType != null && <span className="muted">At most {maxPerType} of each</span>}

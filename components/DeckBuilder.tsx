@@ -1,4 +1,5 @@
 'use client';
+import { ask } from '@/lib/ask';
 import { useEffect, useMemo, useState } from 'react';
 import type { CollectionCard } from '@/lib/collection';
 import { BASICS, GROUPS, deckProblems, deckSize, deckText, groupOf, isBasic, type DeckList } from '@/lib/deck';
@@ -79,6 +80,7 @@ export default function DeckBuilder({
   submitted,
   rules,
   unopened,
+  craftsLeft = 0,
 }: {
   leagueId: string;
   round: number;
@@ -91,6 +93,8 @@ export default function DeckBuilder({
   rules: { minDeckSize: number; freeBasics: boolean };
   /** Packs this player hasn't opened yet this round. */
   unopened: number;
+  /** Crafts this player hasn't used yet this round (they go when the deck is locked). */
+  craftsLeft?: number;
 }) {
   const [deck, setDeck] = useState<DeckList>(initial);
   const [saved, setSaved] = useState(submitted && startedFrom == null);
@@ -137,10 +141,21 @@ export default function DeckBuilder({
   };
 
   const lock = async () => {
-    const warn = unopened
-      ? `You still have ${unopened} unopened pack${unopened === 1 ? '' : 's'}. You can still open them until everyone has locked, but those cards can’t go in this round’s deck. `
-      : '';
-    if (!confirm(warn + 'Lock your deck for this round? You can’t change it afterwards.')) return;
+    const warn = [
+      unopened
+        ? `You still have ${unopened} unopened pack${unopened === 1 ? '' : 's'}. You can open them until everyone has locked, but those cards can’t go in this round’s deck.`
+        : '',
+      craftsLeft
+        ? `You still have ${craftsLeft} craft${craftsLeft === 1 ? '' : 's'} to use. Locking your deck gives ${craftsLeft === 1 ? 'it' : 'them'} up.`
+        : '',
+    ].filter(Boolean);
+    const yes = await ask({
+      title: 'Lock your deck?',
+      body: [...warn, 'You can’t change it afterwards this round.'].join(' '),
+      ok: 'Lock deck',
+      danger: warn.length > 0,
+    });
+    if (!yes) return;
     setBusy(true);
     const r = await lockMyDeck(leagueId);
     setBusy(false);

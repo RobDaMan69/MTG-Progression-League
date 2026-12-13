@@ -1,4 +1,5 @@
 'use client';
+import { ask } from '@/lib/ask';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -49,7 +50,7 @@ export default function SavedPackEditor({ initial }: { initial: Pack }) {
   }, []);
 
   const remove = async () => {
-    if (!confirm(`Delete “${pack.name}”? Leagues that use it will lose it too.`)) return;
+    if (!(await ask({ title: `Delete “${pack.name}”?`, body: 'It also leaves your cases, and leagues that haven’t started lose it.', ok: 'Delete', danger: true }))) return;
     clearTimeout(timer.current);
     timer.current = undefined;
     const r = await deletePackType(initial.id!);
