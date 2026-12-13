@@ -255,6 +255,14 @@ export default function SettingsForm({
               <Opt sub name="Mythic share" hint="Of every rare-or-mythic slot.">
                 <Num label="Mythic share" unit="%" value={s.masterMythic} range={LIMITS.percent} onChange={(n) => set({ masterMythic: n })} />
               </Opt>
+              <Opt sub name="Power cards" hint="Black Lotus, the Moxen, Time Walk, Ancestral Recall, Sol Ring, Mana Crypt and Gleemox.">
+                <Switch label="Power cards in Master Packs" on={s.masterPower} onChange={(v) => set({ masterPower: v })} />
+              </Opt>
+              {s.masterPower && (
+                <Opt sub name="Power card odds" hint="1 Master Pack in this many has one.">
+                  <Num label="Master Packs per power card" unit="packs" value={s.masterPowerOdds} range={LIMITS.powerOdds} onChange={(n) => set({ masterPowerOdds: n })} />
+                </Opt>
+              )}
             </>
           )}
           {rounds.map((n, i) => {

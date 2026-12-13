@@ -47,7 +47,7 @@ select test.ok((select string_agg(card_name, ',' order by card_name) from league
   = 'A-C,A-R,K-C,L-C,L-R', 'league master pack: only the league''s cards');
 select test.ok((select name || size || (odds -> 'rare' ->> 'g') from league_packs where id = test.mv('LM')) = 'Master Pack11', 'master pack from the league settings');
 select test.ok((select source_id is null and position = 0 from league_packs where id = test.mv('LM')), 'made by the league, shown first');
-select test.ok((select odds -> 'upgrade' = '{"chance":10,"rare":70,"mythic":30,"rareSlots":true}' from league_packs where id = test.mv('LM')), 'master pack upgrade odds');
+select test.ok((select odds -> 'upgrade' = '{"chance":7,"rare":70,"mythic":30,"rareSlots":true}' from league_packs where id = test.mv('LM')), 'master pack upgrade odds');
 select test.ok((select count(*) from league_packs where league_id = test.mv('league')) = 4, 'three packs and the master');
 select test.ok((select allowed from round_progress(test.mv('league')) where user_id = auth.uid()) = 5, '2 master + 3 packs');
 

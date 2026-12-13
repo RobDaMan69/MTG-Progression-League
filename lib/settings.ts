@@ -20,6 +20,10 @@ export interface LeagueSettings {
    *  instead; masterMythic % of those are mythics. */
   masterUpgrade: number;
   masterMythic: number;
+  /** Power cards (Black Lotus, the Moxen, Time Walk…): with masterPower on, 1 Master Pack in
+   *  masterPowerOdds swaps a common or uncommon for one of them, picked at random. */
+  masterPower: boolean;
+  masterPowerOdds: number;
   /** Which packs are available is stored separately (league_pack_types).
    *  'any': choose any available pack types. 'limited': at most maxPerPackType of each per round. */
   packChoice: 'any' | 'limited';
@@ -48,8 +52,10 @@ export const DEFAULT_SETTINGS: LeagueSettings = {
   masterPacks: 3,
   masterSize: 10,
   masterRares: 1,
-  masterUpgrade: 10,
+  masterUpgrade: 7,
   masterMythic: 30,
+  masterPower: true,
+  masterPowerOdds: 300,
   packChoice: 'any',
   maxPerPackType: 2,
   winsToWin: 10,
@@ -79,6 +85,7 @@ export const LIMITS = {
   masterSize: [1, 30],
   masterRares: [1, 5],
   percent: [0, 100],
+  powerOdds: [2, 100000],
   perType: [1, 50],
 } as const;
 
@@ -118,6 +125,8 @@ export function normalizeSettings(raw: unknown): LeagueSettings {
     masterRares: int(s.masterRares, LIMITS.masterRares, d.masterRares),
     masterUpgrade: int(s.masterUpgrade, LIMITS.percent, d.masterUpgrade),
     masterMythic: int(s.masterMythic, LIMITS.percent, d.masterMythic),
+    masterPower: bool(s.masterPower, d.masterPower),
+    masterPowerOdds: int(s.masterPowerOdds, LIMITS.powerOdds, d.masterPowerOdds),
     packChoice: pick(s.packChoice, CHOICES.packChoice, d.packChoice),
     maxPerPackType: int(s.maxPerPackType, LIMITS.perType, d.maxPerPackType),
     winsToWin: int(s.winsToWin, LIMITS.wins, d.winsToWin),
