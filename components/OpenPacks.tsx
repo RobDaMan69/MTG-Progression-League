@@ -6,6 +6,7 @@ import { RARITIES, type Card, type Pack } from '@/lib/packs';
 import { capitalize } from '@/lib/cardSort';
 import { openPack } from '@/app/leagues/actions';
 import PackWrapper from './PackWrapper';
+import ManaRow from './ManaRow';
 import PackContents from './opening/PackContents';
 import RipStage from './opening/RipStage';
 
@@ -107,6 +108,7 @@ export default function OpenPacks({
         </div>
         {reason === 'Locked' && <span className="lock">Locked</span>}
         <strong>{p.name}</strong>
+        {!p.master && <ManaRow colors={p.colors} />}
         <span className="muted">
           {p.size} cards
           {isMaster ? ` · ${mastersDone} of ${master!.count} opened` : ''}

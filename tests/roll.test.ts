@@ -183,3 +183,21 @@ describe('rollPack', () => {
     });
   });
 });
+
+describe('standard booster', () => {
+  it('is 6 commons, 3 uncommons and a rare or mythic (about 30% mythic)', async () => {
+    const { standardOdds } = await import('../lib/packs');
+    const pool = (['common', 'uncommon', 'rare', 'mythic'] as const).flatMap((rarity) =>
+      Array.from({ length: 12 }, (_, i) => ({ rarity, i })),
+    );
+    let mythics = 0;
+    for (let n = 0; n < 2000; n++) {
+      const got = rollPack(pool, 10, standardOdds());
+      const count = (r: string) => got.filter((c) => c.rarity === r).length;
+      expect([got.length, count('common'), count('uncommon'), count('rare') + count('mythic')]).toEqual([10, 6, 3, 1]);
+      mythics += count('mythic');
+    }
+    expect(mythics / 2000).toBeGreaterThan(0.25);
+    expect(mythics / 2000).toBeLessThan(0.35);
+  });
+});

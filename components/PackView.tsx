@@ -1,6 +1,7 @@
 import { RARITIES, type Pack } from '@/lib/packs';
 import { capitalize } from '@/lib/cardSort';
 import PackWrapper from './PackWrapper';
+import ManaRow from './ManaRow';
 
 /**
  * Read-only view of a pack and its cards, for players: the booster beside its
@@ -17,6 +18,7 @@ export default function PackView({ pack: p, note, hidden }: { pack: Pack; note?:
       </div>
       <div className="pv-body">
         <h2>{p.name}</h2>
+        {!p.master && <ManaRow colors={p.colors} />}
         <div className="stats">
           <div className="stat">
             <span className="k">Per pack</span>

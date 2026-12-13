@@ -36,7 +36,8 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 
 ## Pack design (already prototyped)
 
-- Each pack type has a name, cards per pack, a card list, and optional cover art.
+- Each pack type has a name, cards per pack, a card list, optional cover art, and its **colours** (`colors`, mana letters in WUBRG order). The editor has the five official mana symbols (`public/mana`, from Scryfall) to click; wherever packs are listed, the five symbols sit under "x per pack · y cards", the pack's colours lit and the rest greyed (`components/ManaRow.tsx`). A league's copy of a pack takes its colours (trigger on `league_packs`).
+- **Standard booster** (new packs, the default packs, and the editor's "Standard booster" button): 10 cards = 6 guaranteed commons, 3 guaranteed uncommons and 1 rare-or-mythic slot, 70% rare / 30% mythic (`standardOdds()` in `lib/packs.ts`). The editor's odds also have two ticks: "Guaranteed rares can be mythic" (`upgrade.rareSlots`) and "Every slot has a chance to be rare or mythic" (`upgrade.chance` % per common or uncommon slot), with the rare : mythic shares to play with, and an "Average pack" line rolled from the current odds.
 - **Default packs:** every pack of the site owner's account (`site_config.default_packs_owner`) appears for every player, live (never copied) and read-only, on their Packs page and in the league pack picker. Only the owner edits them; a league copies its packs when it starts, so edits never change a running league.
 - **Cases:** folders for packs on the Packs page. A player can put their own packs and the default packs in their cases (a pack can be in several). The default packs' owner's cases show for everyone, read-only. In the league pack picker, picking a case ticks all its packs (again unticks them); "Select all" and "Clear all" work on every pack or one section.
 - On the Packs page each of your own packs has a delete button (shown on hover or focus, always on touch screens, with a confirm). Deleting a pack also takes it out of every case and out of leagues that haven't started (running leagues have their own copies).
@@ -121,7 +122,8 @@ Write the pack roller as a plain function with tests first. Everything else depe
 An array of pack objects:
 
 ```
-{ name, size, cover: { art, artist } | undefined,
-  odds: { common: {g, w}, uncommon: {g, w}, rare: {g, w}, mythic: {g, w} },
+{ name, size, cover: { art, artist } | undefined, colors: "WUBRG" subset | undefined,
+  odds: { common: {g, w}, uncommon: {g, w}, rare: {g, w}, mythic: {g, w},
+          upgrade: { chance, rare, mythic, rareSlots } | undefined },
   cards: [{ name, img, rarity }] }
 ```

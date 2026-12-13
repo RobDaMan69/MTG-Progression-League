@@ -57,7 +57,9 @@ export const getLeague = cache(async (id: string) => {
 // Lists show packs without their cards (a count instead), so a page with many
 // packs stays light. Card lists are loaded separately and in pages: the API
 // returns at most 1000 rows per request.
-const SUMMARY_FIELDS = 'id, name, size, odds, cover_art, cover_artist, owner_id, position, created_at';
+// Every column of a pack row (all small). `*` rather than a list, so a column a
+// migration adds (like `colors`) shows up once it exists and nothing breaks before.
+const SUMMARY_FIELDS = '*';
 const PACK_FIELDS = `${SUMMARY_FIELDS}, pack_type_cards(card_name, rarity, position, cards(img))`;
 const PAGE = 1000;
 const one = (x: any) => (Array.isArray(x) ? x[0] : x);
@@ -74,6 +76,7 @@ function toPack(t: any, cards?: CardRow[]): Pack {
     size: t.size,
     odds: t.odds as Odds,
     ...(t.cover_art ? { cover: { art: t.cover_art, artist: t.cover_artist ?? '' } } : {}),
+    ...(t.colors ? { colors: t.colors } : {}),
     cards: (list ?? [])
       .slice()
       .sort((a, b) => a.position - b.position)

@@ -1,6 +1,16 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { RARITIES, type Card, type Pack, type Rarity } from "@/lib/packs";
+import {
+  MANA,
+  MANA_NAMES,
+  RARITIES,
+  standardOdds,
+  type Card,
+  type Pack,
+  type Rarity,
+  type Upgrade,
+} from "@/lib/packs";
+import { rollPack } from "@/lib/roll";
 import {
   SORTS,
   capitalize,
@@ -40,6 +50,19 @@ export default function PackEditor({
     () => sortCards(p.cards, sort, facts, desc),
     [p.cards, sort, facts, desc],
   );
+
+  // The optional rare-or-mythic odds. Off (no upgrade object) when neither option is on.
+  const up: Upgrade = p.odds.upgrade ?? { chance: 0, rare: 70, mythic: 30 };
+  const setUp = (change: Partial<Upgrade>) =>
+    update((x) => {
+      const next: Upgrade = { ...(x.odds.upgrade ?? { chance: 0, rare: 70, mythic: 30 }), ...change };
+      const odds = { ...x.odds };
+      if (next.chance > 0 || next.rareSlots) odds.upgrade = next;
+      else delete odds.upgrade;
+      return { ...x, odds };
+    });
+  const upOn = up.chance > 0 || !!up.rareSlots;
+  const average = useAverage(p);
 
   const setOdds = (r: Rarity, k: "g" | "w", v: string) =>
     update((x) => ({
@@ -153,6 +176,31 @@ export default function PackEditor({
             </label>
           </div>
 
+          <h3 className="pe-sub">Colours</h3>
+          <div className="pe-mana" role="group" aria-label="Colours this pack represents">
+            {MANA.map((m) => {
+              const on = (p.colors ?? "").includes(m);
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  className={"raw" + (on ? " on" : "")}
+                  aria-pressed={on}
+                  title={MANA_NAMES[m]}
+                  onClick={() =>
+                    update((x) => {
+                      const cur = x.colors ?? "";
+                      const next = cur.includes(m) ? cur.replace(m, "") : cur + m;
+                      return { ...x, colors: MANA.filter((c) => next.includes(c)).join("") };
+                    })
+                  }
+                >
+                  <img src={`/mana/${m}.svg`} alt={MANA_NAMES[m]} width={34} height={34} />
+                </button>
+              );
+            })}
+          </div>
+
           <h3 className="pe-sub">Odds</h3>
           <table className="pe-odds">
             <thead>
@@ -189,6 +237,87 @@ export default function PackEditor({
             Guaranteed cards are drawn first. Each remaining slot picks a rarity in
             proportion to the weights.
           </p>
+
+          <div className="pe-upgrade">
+            <label className="pe-check">
+              <input
+                type="checkbox"
+                checked={!!up.rareSlots}
+                onChange={(e) => setUp({ rareSlots: e.target.checked || undefined })}
+              />
+              Guaranteed rares can be mythic
+            </label>
+            <label className="pe-check">
+              <input
+                type="checkbox"
+                checked={up.chance > 0}
+                onChange={(e) => setUp({ chance: e.target.checked ? 10 : 0 })}
+              />
+              Every slot has a chance to be rare or mythic
+            </label>
+            {up.chance > 0 && (
+              <label className="pe-inline pe-chance">
+                Chance per common or uncommon slot{" "}
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={up.chance}
+                  onChange={(e) => setUp({ chance: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
+                />{" "}
+                %
+              </label>
+            )}
+            {upOn && (
+              <div className="pe-split">
+                <span className="pe-inline">Rare or mythic slot</span>
+                <label>
+                  <span className="pe-rar rare">Rare</span>
+                  <input
+                    type="number"
+                    min={0}
+                    aria-label="Rare share"
+                    value={up.rare}
+                    onChange={(e) => setUp({ rare: Math.max(0, Number(e.target.value) || 0) })}
+                  />
+                </label>
+                <label>
+                  <span className="pe-rar mythic">Mythic</span>
+                  <input
+                    type="number"
+                    min={0}
+                    aria-label="Mythic share"
+                    value={up.mythic}
+                    onChange={(e) => setUp({ mythic: Math.max(0, Number(e.target.value) || 0) })}
+                  />
+                </label>
+                <span className="muted">
+                  = {pct(up.rare, up.rare + up.mythic)} rare, {pct(up.mythic, up.rare + up.mythic)} mythic
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="pe-row pe-avg">
+            <span className="muted" role="status">
+              Average pack:{" "}
+              {RARITIES.map((r, i) => (
+                <span key={r}>
+                  {i > 0 && " · "}
+                  <span className={"pe-rar " + r}>{average[r].toFixed(average[r] < 1 && average[r] > 0 ? 2 : 1)}</span>{" "}
+                  {r}
+                </span>
+              ))}
+            </span>
+            <button
+              type="button"
+              className="small ghost"
+              onClick={() => update((x) => ({ ...x, size: 10, odds: standardOdds() }))}
+              title="10 cards: 6 commons, 3 uncommons and a rare or mythic (70% rare, 30% mythic)"
+            >
+              Standard booster
+            </button>
+          </div>
 
           <h3 className="pe-sub">Cover art</h3>
           <div className="pe-search pe-cover">
@@ -409,4 +538,25 @@ function useCardFacts(cards: Card[]) {
     return () => clearTimeout(timer);
   }, [key]);
   return facts;
+}
+
+const pct = (a: number, total: number) => (total > 0 ? Math.round((a / total) * 100) : 0) + "%";
+
+/**
+ * How many cards of each rarity an average pack holds, from rolling it many
+ * times: with the pack's own card list when it has one (a rarity with few
+ * cards runs out), else with a big made-up list.
+ */
+function useAverage(p: Pack): Record<Rarity, number> {
+  const pool = useMemo(() => {
+    if (p.cards.length) return p.cards.map((c) => ({ rarity: c.rarity }));
+    return RARITIES.flatMap((rarity) => Array.from({ length: 100 }, () => ({ rarity })));
+  }, [p.cards]);
+  return useMemo(() => {
+    const n = 800;
+    const sum = { common: 0, uncommon: 0, rare: 0, mythic: 0 } as Record<Rarity, number>;
+    for (let i = 0; i < n; i++) for (const c of rollPack(pool, p.size, p.odds)) sum[c.rarity]++;
+    for (const r of RARITIES) sum[r] /= n;
+    return sum;
+  }, [pool, p.size, p.odds]);
 }

@@ -1,4 +1,4 @@
-import { RARITIES, isRarity, type Pack } from './packs';
+import { RARITIES, cleanColors, isRarity, type Pack } from './packs';
 
 const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x) && x >= 0;
 
@@ -39,6 +39,17 @@ export function parsePack(p: any, where = 'Pack'): Pack {
     ) as unknown as Pack['odds'],
     cards,
   };
+  // Optional upgrade odds (any slot can be a rare or mythic; the rare slot's rare : mythic split).
+  const u = p.odds.upgrade;
+  if (u && typeof u === 'object' && num(u.chance) && num(u.rare) && num(u.mythic))
+    pack.odds.upgrade = {
+      chance: Math.min(100, u.chance),
+      rare: u.rare,
+      mythic: u.mythic,
+      ...(u.rareSlots === true ? { rareSlots: true } : {}),
+    };
+  const colors = cleanColors(p.colors);
+  if (colors) pack.colors = colors;
   if (p.cover && typeof p.cover.art === 'string')
     pack.cover = { art: p.cover.art, artist: String(p.cover.artist ?? '') };
   return pack;

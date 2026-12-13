@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Pack } from '@/lib/packs';
 import PackWrapper from './PackWrapper';
+import ManaRow from './ManaRow';
 
 /** A pack you can tick (for a league or a case): a ring and a badge when it's in, dimmed when it's not. */
 export default function PickTile({ pack: p, on, mine, onChange }: { pack: Pack; on: boolean; mine: boolean; onChange: (on: boolean) => void }) {
@@ -15,6 +16,7 @@ export default function PickTile({ pack: p, on, mine, onChange }: { pack: Pack; 
       <span className="packmeta">
         <b>{n}</b> card{n === 1 ? '' : 's'} · <Link href={`/packs/${p.id}`}>{mine ? 'Edit' : 'See'}</Link>
       </span>
+      <ManaRow colors={p.colors} />
     </label>
   );
 }

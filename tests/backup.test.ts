@@ -19,6 +19,16 @@ describe('parseBackup', () => {
     expect(parseBackup(JSON.stringify([plain]))[0].cover).toBeUndefined();
   });
 
+  it('keeps colours (cleaned) and upgrade odds', () => {
+    const odds = { ...pack.odds, upgrade: { chance: 150, rare: 70, mythic: 30, rareSlots: true } };
+    const [p] = parseBackup(JSON.stringify([{ ...pack, odds, colors: 'gxrw' }]));
+    expect(p.colors).toBe('WRG');
+    expect(p.odds.upgrade).toEqual({ chance: 100, rare: 70, mythic: 30, rareSlots: true });
+    const [q] = parseBackup(JSON.stringify([{ ...pack, odds: { ...pack.odds, upgrade: { chance: -1 } }, colors: 'x' }]));
+    expect(q.odds.upgrade).toBeUndefined();
+    expect(q.colors).toBeUndefined();
+  });
+
   it('rejects things that are not backups', () => {
     expect(() => parseBackup('not json')).toThrow(/valid JSON/);
     expect(() => parseBackup('{}')).toThrow(/not a pack backup/);
