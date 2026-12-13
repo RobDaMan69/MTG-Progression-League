@@ -33,10 +33,16 @@ export default function PackEditor({
   pack: p,
   update,
   top,
+  above,
+  flags,
 }: {
   pack: Pack;
   update: (fn: (p: Pack) => Pack) => void;
   top?: React.ReactNode;
+  /** Shown under the top bar (the saved editor's rarity check). */
+  above?: React.ReactNode;
+  /** Cards to mark, with why (rarity differs from other packs). */
+  flags?: Record<string, string>;
 }) {
   const [addAs, setAddAs] = useState<Rarity>("common");
   const [list, setList] = useState("");
@@ -150,6 +156,7 @@ export default function PackEditor({
   return (
     <>
       {top && <div className="pe-bar">{top}</div>}
+      {above}
 
       <section className="pe-main">
         <div className="pe-preview">
@@ -463,8 +470,13 @@ export default function PackEditor({
         {p.cards.length ? (
           <div className="grid pe-cards">
             {shown.map((c) => (
-              <div key={c.name} className="pe-card">
+              <div key={c.name} className={"pe-card" + (flags?.[c.name] ? " pe-flag" : "")}>
                 <img src={c.img} alt={c.name} loading="lazy" decoding="async" />
+                {flags?.[c.name] && (
+                  <span className="pe-flagmark" title={flags[c.name]} aria-label={flags[c.name]}>
+                    ⚠
+                  </span>
+                )}
                   <div className="pe-tile">
                     <select
                       aria-label={"Rarity of " + c.name}
@@ -555,7 +567,15 @@ function useAverage(p: Pack): Record<Rarity, number> {
   return useMemo(() => {
     const n = 800;
     const sum = { common: 0, uncommon: 0, rare: 0, mythic: 0 } as Record<Rarity, number>;
-    for (let i = 0; i < n; i++) for (const c of rollPack(pool, p.size, p.odds)) sum[c.rarity]++;
+    // A fixed seed, so the server and the browser print the same numbers.
+    let seed = 0x2f6b1c3d;
+    const rng = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    for (let i = 0; i < n; i++) for (const c of rollPack(pool, p.size, p.odds, rng)) sum[c.rarity]++;
     for (const r of RARITIES) sum[r] /= n;
     return sum;
   }, [pool, p.size, p.odds]);

@@ -354,3 +354,35 @@ export const getChampion = cache(async (leagueId: string) => {
     pulls: best,
   };
 });
+
+/**
+ * Every card's rarity in your packs and the default packs, for the rarity
+ * cross-check. Card lists only (no pictures), a page at a time.
+ */
+export async function getRarityIndex(): Promise<import('./rarityCheck').RarityIndex> {
+  const me = await myId();
+  if (!me) return { packs: [], cards: [] };
+  const [mine, defaults] = await Promise.all([getMyPacks(), getDefaultPacks()]);
+  const seen = new Set<string>();
+  const packs = [...mine.map((p) => ({ p, mine: true })), ...defaults.map((p) => ({ p, mine: false }))]
+    .filter(({ p }) => p.id && !seen.has(p.id) && !!seen.add(p.id))
+    .map(({ p, mine }) => ({ id: p.id!, name: p.name, mine }));
+  const at = new Map(packs.map((p, i) => [p.id, i]));
+  const cards: [string, Rarity, number][] = [];
+  const db = await supabaseServer();
+  for (let i = 0; i < packs.length; i += 100) {
+    const ids = packs.slice(i, i + 100).map((p) => p.id);
+    for (let from = 0; ; from += PAGE) {
+      const { data } = await db
+        .from('pack_type_cards')
+        .select('pack_type_id, card_name, rarity')
+        .in('pack_type_id', ids)
+        .order('pack_type_id')
+        .order('card_name')
+        .range(from, from + PAGE - 1);
+      for (const r of (data ?? []) as any[]) cards.push([r.card_name, r.rarity, at.get(r.pack_type_id)!]);
+      if ((data ?? []).length < PAGE) break;
+    }
+  }
+  return { packs, cards };
+}

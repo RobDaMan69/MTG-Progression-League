@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { WORKSHOP_COUNT_COOKIE } from '@/lib/packs';
 import { redirect } from 'next/navigation';
 import { requireProfile } from '@/lib/profile';
@@ -26,7 +27,13 @@ export default async function PacksPage() {
   const browserCount = Number(jar.get(WORKSHOP_COUNT_COOKIE)?.value) || 0;
   return (
     <>
-      <ScreenHead kicker="Collection" title="Packs" />
+      <ScreenHead kicker="Collection" title="Packs">
+        {packs.length > 0 && (
+          <Link href="/packs/rarities" className="button secondary small">
+            Check rarities
+          </Link>
+        )}
+      </ScreenHead>
       <PackLibrary packs={packs} browserCount={browserCount} />
       <section>
         <h2>

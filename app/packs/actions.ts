@@ -5,8 +5,10 @@ import { parsePack } from '@/lib/backup';
 import { friendly, type Result } from '@/lib/errors';
 import { fillCardArt, fillCardDetails } from '@/lib/cardCache';
 import { after } from 'next/server';
-import { getMyPacksFull } from '@/lib/leagueData';
+import { getMyPacksFull, getMyPacks, getRarityIndex } from '@/lib/leagueData';
+import { RARITIES, type Rarity } from '@/lib/packs';
 import type { Pack } from '@/lib/packs';
+import type { RarityIndex } from '@/lib/rarityCheck';
 
 const uuid = (x: unknown): x is string => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x);
 
@@ -99,4 +101,31 @@ export async function setCasePacks(caseId: string, packIds: string[], on: boolea
   if (error) return { ok: false, error: friendly(error) };
   revalidatePath('/packs', 'layout');
   return { ok: true };
+}
+
+/** Every card's rarity in your packs and the default packs (the editor's rarity check). */
+export async function rarityIndex(): Promise<RarityIndex> {
+  return getRarityIndex();
+}
+
+/**
+ * Give a card one rarity in every one of your packs (default packs you don't
+ * own are left alone). `except` skips a pack, e.g. the one open in the editor,
+ * which saves itself.
+ */
+export async function setRarityEverywhere(name: string, rarity: Rarity, except?: string): Promise<Result<{ changed: number }>> {
+  if (typeof name !== 'string' || !name || !RARITIES.includes(rarity)) return { ok: false, error: 'Unknown card or rarity.' };
+  const ids = (await getMyPacks()).map((p) => p.id!).filter((id) => id && id !== except);
+  if (!ids.length) return { ok: true, changed: 0 };
+  const s = await supabaseServer();
+  const { data, error } = await s
+    .from('pack_type_cards')
+    .update({ rarity })
+    .eq('card_name', name)
+    .neq('rarity', rarity)
+    .in('pack_type_id', ids)
+    .select('pack_type_id');
+  if (error) return { ok: false, error: friendly(error) };
+  revalidatePath('/packs', 'layout');
+  return { ok: true, changed: data?.length ?? 0 };
 }
