@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import LoginForm from '@/components/LoginForm';
 import { safeNext } from '@/lib/safeNext';
 
@@ -13,6 +14,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <section>
         <LoginForm next={next} error={sp.error} />
       </section>
+      <p className="authsub small">
+        A free fan project. By signing in you agree to the <Link href="/terms">Terms</Link>.
+      </p>
     </div>
   );
 }

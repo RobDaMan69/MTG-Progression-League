@@ -57,7 +57,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <>
               Unofficial Fan Content permitted under the{' '}
               <a href="https://company.wizards.com/en/legal/fancontentpolicy">Fan Content Policy</a>. Not approved/endorsed
-              by Wizards. Card data from <a href="https://scryfall.com">Scryfall</a>.
+              by Wizards. Card data from <a href="https://scryfall.com">Scryfall</a>. <Link href="/terms">Terms</Link>
             </>
           }
         />
@@ -102,7 +102,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             Progression League is unofficial Fan Content permitted under the{' '}
             <a href="https://company.wizards.com/en/legal/fancontentpolicy">Fan Content Policy</a>. Not approved/endorsed by
             Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card
-            images and data from <a href="https://scryfall.com">Scryfall</a>.
+            images and data from <a href="https://scryfall.com">Scryfall</a>. A free fan project.{' '}
+            <Link href="/terms">Terms</Link>
           </footer>
         </div>
       </body>
