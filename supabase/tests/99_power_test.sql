@@ -50,8 +50,6 @@ select open_pack(test.pw('on'), test.pw('mon'), gen_random_uuid()) from generate
 create temp table pwp as
   select p.opened_pack_id, p.card_name, p.rarity from pulls p
    where p.league_id = test.pw('on') and p.user_id = auth.uid();
-select (select count(distinct opened_pack_id) || ' packs ' || count(*) || ' cards ' || string_agg(card_name || ':' || rarity, ',') from pwp) as dbg \gset
-\echo :dbg
 select test.ok((select count(distinct opened_pack_id) = 3 and count(*) = 15 from pwp), 'three packs of five');
 select test.ok((select bool_and(n = 1) from (select count(*) filter (where card_name in (select name from power_cards)) n
                                                from pwp group by opened_pack_id) x), 'one power card in each pack');
