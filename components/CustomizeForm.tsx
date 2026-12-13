@@ -113,8 +113,8 @@ export default function CustomizeForm({ initial }: { initial: Prefs }) {
         >
           Save changes
         </button>{' '}
-        <button type="button" className="secondary" onClick={() => set(DEFAULT_PREFS)}>
-          Back to the defaults
+        <button type="button" className="secondary" title="Back to the default look" onClick={() => set(DEFAULT_PREFS)}>
+          Reset
         </button>{' '}
         <span role="status" className={msg === 'Saved.' ? 'ok' : 'error'}>
           {msg}

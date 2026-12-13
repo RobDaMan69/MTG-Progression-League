@@ -74,7 +74,7 @@ export default function CollectionView({
         <h2>
           {pick ? 'Your cards' : 'Collection'}
           <span className="side">
-            {total} cards{packs ? ` · ${packs.length} pack${packs.length === 1 ? '' : 's'}` : ''}
+            {total} card{total === 1 ? '' : 's'}{packs ? ` · ${packs.length} pack${packs.length === 1 ? '' : 's'}` : ''}
           </span>
         </h2>
         <div className="rcounts">

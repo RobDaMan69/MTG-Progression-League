@@ -122,7 +122,7 @@ export default async function HistoryPage() {
                   <summary>
                     <b>{d.leagueName}</b>
                     <span className="muted">
-                      Round {d.round} · {size} cards{d.locked ? '' : ' · not locked'}
+                      Round {d.round} · {size} card{size === 1 ? '' : 's'}{d.locked ? '' : ' · not locked'}
                     </span>
                   </summary>
                   <pre className="decklist">{deckText(Object.fromEntries(d.cards.map((c) => [c.name, c.qty])))}</pre>

@@ -83,7 +83,7 @@ export default function PackWorkshop({ count = 1 }: { count?: number }) {
         update={(fn) => setPacks((all) => all.map((x, i) => (i === at ? fn(x) : x)))}
         top={
           <>
-            <span className="muted">Saved automatically in this browser.</span>
+            <span className="muted">Saved in this browser.</span>
             <span className="pe-spacer" />
             <button
               className="danger small"
@@ -136,7 +136,7 @@ function WorkshopSkeleton({ count }: { count: number }) {
       <PackEditorSkeleton
         bar={
           <>
-            <span className="muted">Saved automatically in this browser.</span>
+            <span className="muted">Saved in this browser.</span>
             <span className="pe-spacer" />
             <span className="sk sk-button" style={{ width: 120, height: 30, margin: 0 }} />
           </>

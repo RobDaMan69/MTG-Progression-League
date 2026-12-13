@@ -12,7 +12,7 @@ export default function PackContents({ pack, onClose }: { pack: Pack; onClose: (
   return (
     <Modal title={`${pack.name}: what's inside`} onClose={onClose}>
       <p className="muted">
-        {pack.cards.length} cards. Each pack gives {pack.size}
+        {pack.cards.length} card{pack.cards.length === 1 ? '' : 's'}. Each pack gives {pack.size}
         {RARITIES.some((r) => pack.odds[r].g)
           ? `, including at least ${RARITIES.filter((r) => pack.odds[r].g)
               .map((r) => `${pack.odds[r].g} ${r}`)

@@ -110,7 +110,7 @@ export default function OpenPacks({
         <strong>{p.name}</strong>
         {!p.master && <ManaRow colors={p.colors} />}
         <span className="muted">
-          {p.size} cards
+          {p.size} card{p.size === 1 ? '' : 's'}
           {isMaster ? ` · ${mastersDone} of ${master!.count} opened` : ''}
           {master?.unlocked[p.id!] && !p.master ? ` · unlocked by ${master.unlocked[p.id!].join(', ')}` : ''}
           {canView && (

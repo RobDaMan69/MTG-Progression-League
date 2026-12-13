@@ -22,7 +22,7 @@ export default function PackView({ pack: p, note, hidden }: { pack: Pack; note?:
         <div className="stats">
           <div className="stat">
             <span className="k">Per pack</span>
-            <span className="v">{p.size} cards</span>
+            <span className="v">{p.size} card{p.size === 1 ? '' : 's'}</span>
           </div>
           {!hidden && (
             <div className="stat">
@@ -48,7 +48,7 @@ export default function PackView({ pack: p, note, hidden }: { pack: Pack; note?:
           <p className="muted">One copy of every card from the league’s other packs. Its pulls stay a surprise.</p>
         ) : (
           <details className="more">
-            <summary>See the {total} cards</summary>
+            <summary>See the {total === 1 ? 'card' : `${total} cards`}</summary>
             {RARITIES.map((r) => {
               const cards = p.cards.filter((c) => c.rarity === r);
               return cards.length ? (

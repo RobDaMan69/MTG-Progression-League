@@ -139,6 +139,8 @@ button.raw.switch[aria-checked=true] .knob{transform:translateX(22px);background
   clip-path:polygon(12px 0,100% 0,100% 100%,0 100%,0 12px)}
 .savebar .state{font-size:.9rem;color:var(--dim)}
 .savebar .state.dirty{color:var(--hl)}
+.savebar>span:empty{display:none}
+@media(max-width:700px){.savebar{gap:8px;padding:8px 10px;justify-content:flex-start}.savebar button{padding:8px 14px;font-size:.85rem}}
 .savebar .problems{margin:0;padding:0;list-style:none;color:#ff9a90;font-size:.88rem}
 
 /* ---------- Shelves of packs ---------- */
@@ -375,13 +377,35 @@ a.button.small{padding:6px 16px;font-size:.78rem}
 .ripstage{background:radial-gradient(ellipse 70% 60% at 50% 45%,color-mix(in srgb,var(--hl) 9%,#0b1230),#03040a 78%)}
 /* Card backs: the real Magic card back (Scryfall's image, preloaded by RipStage) */
 .pcard .back{border:0;background:#1a120b url("https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg") center/cover no-repeat}
-.ripstage .pcard{width:min(170px,40vw,calc((100vh - 190px) / 3 * .717))}
+.ripstage .pcard{width:min(170px,40vw,calc((100vh - 190px) / 3 * .717));width:min(170px,40vw,calc((100dvh - 190px) / 3 * .717))}
 .ripstage .spread{gap:12px 14px}
 .banner .tagchip{margin:0}
 .emptynote{color:var(--dim);text-align:center;padding:34px 24px;letter-spacing:.02em}
 
+/* League tabs stay on one row at every width: when they don't fit they scroll
+   sideways, and the edge with more tabs past it fades out. */
+.tabrow nav.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabrow nav.tabs::-webkit-scrollbar{display:none}
+.tabrow nav.tabs a{white-space:nowrap;flex:none}
+.tabrow nav.tabs[data-more=r]{mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+.tabrow nav.tabs[data-more=l]{mask-image:linear-gradient(270deg,#000 calc(100% - 36px),transparent)}
+.tabrow nav.tabs[data-more=lr]{mask-image:linear-gradient(90deg,transparent,#000 36px calc(100% - 36px),transparent)}
+@media(max-width:1100px){.tabrow nav.tabs a{padding-inline:10px;font-size:.88rem;letter-spacing:.04em}}
+
+/* Touch screens: fingers need bigger targets than a mouse pointer. */
+@media(pointer:coarse){
+  :root button.raw.pip{width:32px;height:32px}
+  .mdicon{min-width:44px}
+  .backlink{padding:10px 0;margin:-10px 0 -4px}
+  label .packmeta a,button.link{padding:8px 4px;margin:-8px -4px}
+  details>summary{padding-block:8px}
+}
+
 /* Phones */
 @media(max-width:600px){
+  .grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+  .overlay{padding:12px}
+  .modal{padding:16px}
   section{padding:16px}
   .shelf{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px 8px}
   .packlink .booster,.tile .booster{transform:scale(.68);margin:-41px -26px -39px}
@@ -390,9 +414,8 @@ a.button.small{padding:6px 16px;font-size:.78rem}
   .pickgrid .tick{top:10px;right:10px}
   .newtile{min-height:168px;margin:2px}
   .tabrow{max-width:100%}
-  .tabrow nav.tabs{flex:none;width:100%;min-width:0;max-width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  .tabrow nav.tabs::-webkit-scrollbar{display:none}
-  .tabrow nav.tabs a{white-space:nowrap;padding:12px 12px 11px}
+  .tabrow nav.tabs{flex:none;width:100%;max-width:100%}
+  .tabrow nav.tabs a{padding:12px 10px 11px;font-size:.85rem;letter-spacing:.04em}
   .track span{letter-spacing:.06em;font-size:.58rem}
   .lhero{padding:20px 18px;min-height:0}
   .lhero .art{width:80%;opacity:.45}
