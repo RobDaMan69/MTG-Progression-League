@@ -63,7 +63,7 @@ export default function PackWorkshop({ count = 1 }: { count?: number }) {
       <div className="ws-tabs" role="tablist" aria-label="Your packs">
         {packs.map((x, i) => (
           <button key={i} role="tab" aria-selected={i === at} className="ws-tab" onClick={() => setCur(i)}>
-            <span className="ws-name">{x.name || 'Untitled'}</span>
+            <span className="ws-name">{x.name || 'New pack'}</span>
             <span className="ws-n">{x.cards.length}</span>
           </button>
         ))}

@@ -51,13 +51,18 @@ export interface Pack {
   colors?: string;
 }
 
-/** A standard booster: 6 commons, 3 uncommons and 1 rare-or-mythic slot (70% rare, 30% mythic). */
+/**
+ * The default odds for every pack: 10 cards = 6 commons, 3 uncommons and 1
+ * rare-or-mythic slot (70% rare, 30% mythic); every common or uncommon slot
+ * has a 7% chance to be a rare or mythic instead. Any slots past 10 pick
+ * rare or mythic, 7 : 3.
+ */
 export const standardOdds = (): Odds => ({
-  common: { g: 6, w: 70 },
-  uncommon: { g: 3, w: 20 },
-  rare: { g: 1, w: 8 },
-  mythic: { g: 0, w: 2 },
-  upgrade: { chance: 0, rare: 70, mythic: 30, rareSlots: true },
+  common: { g: 6, w: 0 },
+  uncommon: { g: 3, w: 0 },
+  rare: { g: 1, w: 7 },
+  mythic: { g: 0, w: 3 },
+  upgrade: { chance: 7, rare: 70, mythic: 30, rareSlots: true },
 });
 
 export const freshPack = (): Pack => ({

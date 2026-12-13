@@ -185,19 +185,29 @@ describe('rollPack', () => {
 });
 
 describe('standard booster', () => {
-  it('is 6 commons, 3 uncommons and a rare or mythic (about 30% mythic)', async () => {
+  it('is 10 cards with at least one rare or mythic, and a 7% upgrade on each common or uncommon slot', async () => {
     const { standardOdds } = await import('../lib/packs');
     const pool = (['common', 'uncommon', 'rare', 'mythic'] as const).flatMap((rarity) =>
       Array.from({ length: 12 }, (_, i) => ({ rarity, i })),
     );
-    let mythics = 0;
-    for (let n = 0; n < 2000; n++) {
+    let mythics = 0, top = 0, upgraded = 0;
+    const N = 3000;
+    for (let n = 0; n < N; n++) {
       const got = rollPack(pool, 10, standardOdds());
       const count = (r: string) => got.filter((c) => c.rarity === r).length;
-      expect([got.length, count('common'), count('uncommon'), count('rare') + count('mythic')]).toEqual([10, 6, 3, 1]);
+      expect(got.length).toBe(10);
+      expect(count('rare') + count('mythic')).toBeGreaterThanOrEqual(1);
+      expect(count('common')).toBeLessThanOrEqual(6);
+      expect(count('uncommon')).toBeLessThanOrEqual(3);
       mythics += count('mythic');
+      top += count('rare') + count('mythic');
+      if (count('common') + count('uncommon') < 9) upgraded++;
     }
-    expect(mythics / 2000).toBeGreaterThan(0.25);
-    expect(mythics / 2000).toBeLessThan(0.35);
+    // 1 + 9 × 7% ≈ 1.63 rares or mythics a pack, 30% of them mythic.
+    expect(top / N).toBeGreaterThan(1.5);
+    expect(top / N).toBeLessThan(1.76);
+    expect(mythics / N).toBeGreaterThan(0.4);
+    expect(mythics / N).toBeLessThan(0.58);
+    expect(upgraded / N).toBeGreaterThan(0.4);
   });
 });
