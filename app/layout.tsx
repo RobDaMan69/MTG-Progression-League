@@ -8,6 +8,7 @@ import { getMyInvites, getMyLeagues } from '@/lib/todo';
 import { getMatchHistory } from '@/lib/history';
 import MainMenu from '@/components/MainMenu';
 import HomeArt from '@/components/HomeArt';
+import ImageRetry from '@/components/ImageRetry';
 import Ambient from '@/components/Ambient';
 import Icon from '@/components/Icon';
 import LiteToggle from '@/components/LiteToggle';
@@ -51,6 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="stars near" />
         </div>
         <Ambient />
+        <ImageRetry />
         <HomeArt
           fixed={user ? prefs.art : null}
           legal={

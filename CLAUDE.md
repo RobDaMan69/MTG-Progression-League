@@ -77,7 +77,7 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 
 - Card art is the **oldest available printing**. Query: `!"Name" game:paper -border:gold` with `unique=prints&order=released&dir=asc`, take the first result.
 - Live search bar: type 3 or more letters, debounce about 600 ms, show card images with an "Add" button under each. Search with `name:"word"` per word and `game:paper not:reprint -border:gold`.
-- Cache card data (name, image URLs, artist) in the database after the first lookup. Do not call Scryfall on every page load.
+- Cache card data (name, image URLs, artist) in the database after the first lookup. Scryfall's image server can turn away part of a big burst of images, and browsers never retry a failed image, so `components/ImageRetry.tsx` (in the root layout) retries any failed Scryfall image a few times with growing waits. Do not call Scryfall on every page load.
 - Be polite: at most 10 requests per second, send a descriptive `User-Agent` and an `Accept` header from server code.
 - Show the artist credit when displaying cropped art. Check Wizards' Fan Content Policy before charging money for anything.
 - `/terms` (public, linked from every footer, the home screen's small print and the sign-in page) says plainly: a free, non-commercial fan project that makes no money (no payments, ads, sponsors or donations), unofficial Fan Content under the Fan Content Policy (with its full notice), built with generative AI (code, design, sounds, text; never the card art), what data is kept and who sees it, and no guarantees. Keep it true when features change.
