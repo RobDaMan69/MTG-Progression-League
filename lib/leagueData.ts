@@ -62,6 +62,19 @@ export const getLeague = cache(async (id: string) => {
 const SUMMARY_FIELDS = '*';
 const PACK_FIELDS = `${SUMMARY_FIELDS}, pack_type_cards(card_name, rarity, position, cards(img))`;
 const PAGE = 1000;
+
+/**
+ * The account whose packs and cases are "yours": the default packs' owner for
+ * a default pack editor (migration 0034), otherwise you.
+ */
+export const packOwnerIds = cache(async (): Promise<string[]> => {
+  const me = await myId();
+  if (!me) return [];
+  const db = await supabaseServer();
+  const { data, error } = await db.rpc('pack_owner');
+  // An editor keeps any private packs they made before, too.
+  return !error && typeof data === 'string' && data !== me ? [data, me] : [me];
+});
 const one = (x: any) => (Array.isArray(x) ? x[0] : x);
 
 const MASTER_COVER = {
@@ -125,13 +138,13 @@ async function cardsOf(
 
 /** Your pack collection, without card lists (each pack has a card count). */
 export const getMyPacks = cache(async (): Promise<Pack[]> => {
-  const me = await myId();
-  if (!me) return [];
+  const me = await packOwnerIds();
+  if (!me.length) return [];
   const db = await supabaseServer();
   const { data } = await db
     .from('pack_types')
     .select(`${SUMMARY_FIELDS}, pack_type_cards(count)`)
-    .eq('owner_id', me)
+    .in('owner_id', me)
     .order('position')
     .order('created_at');
   return (data ?? []).map((t) => toPack(t));
@@ -139,10 +152,10 @@ export const getMyPacks = cache(async (): Promise<Pack[]> => {
 
 /** Your packs with every card, for a backup. */
 export async function getMyPacksFull(): Promise<Pack[]> {
-  const me = await myId();
-  if (!me) return [];
+  const me = await packOwnerIds();
+  if (!me.length) return [];
   const db = await supabaseServer();
-  const { data } = await db.from('pack_types').select(SUMMARY_FIELDS).eq('owner_id', me).order('position').order('created_at');
+  const { data } = await db.from('pack_types').select(SUMMARY_FIELDS).in('owner_id', me).order('position').order('created_at');
   const cards = await cardsOf(db, 'pack_type_cards', (data ?? []).map((t) => t.id));
   return (data ?? []).map((t) => toPack(t, cards.get(t.id) ?? []));
 }
@@ -161,12 +174,12 @@ export async function getPack(id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const db = await supabaseServer();
   const [me, { data }, def] = await Promise.all([
-    myId(),
+    packOwnerIds(),
     db.from('pack_types').select(PACK_FIELDS).eq('id', id).maybeSingle(),
     db.rpc('is_default_pack', { pt: id }),
   ]);
   if (!data) return null;
-  const mine = data.owner_id === me;
+  const mine = me.includes(data.owner_id);
   return { pack: toPack(data), mine, isDefault: !mine && !!def.data };
 }
 
@@ -301,8 +314,8 @@ export interface PackCase {
 
 /** Your cases (folders of packs) and the default packs owner's, read-only. Empty before migration 0024. */
 export const getCases = cache(async (): Promise<PackCase[]> => {
-  const me = await myId();
-  if (!me) return [];
+  const me = await packOwnerIds();
+  if (!me.length) return [];
   const db = await supabaseServer();
   const { data } = await db
     .from('pack_cases')
@@ -312,7 +325,7 @@ export const getCases = cache(async (): Promise<PackCase[]> => {
   return ((data ?? []) as any[]).map((c) => ({
     id: c.id,
     name: c.name,
-    mine: c.owner_id === me,
+    mine: me.includes(c.owner_id),
     packIds: [...(c.pack_case_packs ?? [])]
       .sort((a: any, b: any) => String(a.added_at).localeCompare(String(b.added_at)))
       .map((p: any) => p.pack_type_id as string),
