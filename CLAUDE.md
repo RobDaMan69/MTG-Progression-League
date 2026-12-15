@@ -67,6 +67,12 @@ Nothing about the rules should be hard-coded. Store every value below on the lea
 - Customize: button colour, highlight colour, background (and whether it drifts), fixed home art, name and picture (Lite mode is the top bar's button, not a saved pref). Stored in `profiles.prefs`, checked by `lib/prefs.ts`.
 - Colours from Magic: deep space background, red buttons, gold headings and links. A calm, slowly drifting nebula and star background (still for `prefers-reduced-motion`).
 
+## Discord bot
+
+- The site is the bot; nothing else runs. Players who signed in with Discord (their id from `auth.identities`) get direct messages, as long as they share a Discord server with the bot: round N started (packs to open, extra packs, crafts), their pairings once every deck is locked (with report buttons), a reminder 24 hours into a round if their deck isn't locked, and a request to confirm when an opponent reports. `/report` (works in servers and DMs) lists their open matches with Won / Lost / Draw buttons (best of three: Won 2-0, Won 2-1, Lost 1-2, Lost 0-2, Draw 1-1) and Confirm buttons; buttons run the site's own `report_result` / `confirm_result` as that player.
+- Migration 0035: triggers fill `discord_outbox`; `bot_take`, `bot_matches`, `bot_report`, `bot_confirm` only work with `site_config.bot_secret` (readable only from the SQL Editor). pg_cron calls `/api/discord/tick` every 10 minutes, and actions that start rounds, lock decks or report send at once. `/api/discord/interactions` checks Discord's Ed25519 signature (`lib/discordVerify.ts`); messages are built in `lib/discordMessages.ts`, sent by `lib/discord.ts`.
+- Vercel env: `DISCORD_BOT_TOKEN`, `DISCORD_APP_ID`, `DISCORD_PUBLIC_KEY`, `BOT_SECRET` (same text as `site_config.bot_secret`). Without them the bot does nothing. On its first run it registers `/report` and sets its picture to `public/bot-avatar.png` (the tab icon at 512px).
+
 ## Testing alone
 
 - The creator can add **test bots** in setup. Bots don't open packs or build decks, the round never waits on them, a result reported against a bot is confirmed at once, and two bots' match gets a random winner.

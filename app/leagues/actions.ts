@@ -5,6 +5,10 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { friendly, type Result } from '@/lib/errors';
 import { fillCardDetails } from '@/lib/cardCache';
 import { after } from 'next/server';
+import { deliver } from '@/lib/discord';
+
+/** Sends any Discord messages the change queued (round start, pairings, a report to confirm). */
+const notify = () => after(() => deliver().then(() => undefined, () => undefined));
 import { normalizePrefs } from '@/lib/prefs';
 import { DEFAULT_SETTINGS, normalizeSettings, settingsProblems } from '@/lib/settings';
 
@@ -134,6 +138,7 @@ export async function startLeague(leagueId: string): Promise<Result> {
   const s = await supabaseServer();
   const { error } = await s.rpc('start_league', { p_league: leagueId });
   if (error) return { ok: false, error: friendly(error) };
+  notify();
   // Card types and colours for the collection filters: looked up after the
   // league has started, so the button doesn't wait on Scryfall.
   after(async () => {
@@ -205,6 +210,7 @@ export async function lockMyDeck(leagueId: string): Promise<Result> {
   const s = await supabaseServer();
   const { error } = await s.rpc('lock_my_deck', { p_league: leagueId });
   if (error) return { ok: false, error: friendly(error) };
+  notify();
   revalidatePath(`/leagues/${leagueId}`, 'layout');
   return { ok: true };
 }
@@ -227,6 +233,7 @@ export async function reportResult(
     p_their_games: theirGames,
   });
   if (error) return { ok: false, error: friendly(error) };
+  notify();
   revalidatePath(`/leagues/${leagueId}`, 'layout');
   return { ok: true };
 }
@@ -350,6 +357,7 @@ export async function startNextRound(leagueId: string): Promise<Result> {
   const s = await supabaseServer();
   const { error } = await s.rpc('start_next_round', { p_league: leagueId });
   if (error) return { ok: false, error: friendly(error) };
+  notify();
   revalidatePath(`/leagues/${leagueId}`, 'layout');
   return { ok: true };
 }

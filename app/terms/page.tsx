@@ -73,6 +73,11 @@ export default function TermsPage() {
             pulls, decks and match results.
           </li>
           <li>
+            If you sign in with Discord, the league’s Discord bot uses your Discord account to message you about your
+            leagues (a new round, your pairings, a reminder to lock your deck, a result to confirm) and lets you
+            report results from Discord. It only sends league messages, and only if you share a Discord server with it.
+          </li>
+          <li>
             Other players in your leagues see your name, picture, record, results, and (as each league’s rules allow)
             your collection and decks. Your email isn’t shown to other players.
           </li>

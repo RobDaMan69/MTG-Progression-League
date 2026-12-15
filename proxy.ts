@@ -29,5 +29,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Everything except static files, images and the card search API.
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|api/scryfall|.*\\.(?:png|jpg|svg|ico)$).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|api/scryfall|api/discord|.*\\.(?:png|jpg|svg|ico)$).*)'],
 };
